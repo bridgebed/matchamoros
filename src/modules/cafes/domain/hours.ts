@@ -1,0 +1,85 @@
+/**
+ * Reglas de horario de una cafetería. Dominio puro: sin React ni Supabase.
+ * Un día puede tener varios turnos y un turno puede cruzar la medianoche
+ * (por ejemplo 18:00 a 01:00).
+ */
+
+/** 0 = domingo ... 6 = sábado, igual que `Date.getDay()` y que la tabla `cafe_hours`. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface OpeningShift {
+  weekday: Weekday;
+  /** "HH:MM" en hora local de la cafetería. */
+  opensAt: string;
+  /** "HH:MM" en hora local. Si es menor o igual a `opensAt`, cierra al día siguiente. */
+  closesAt: string;
+}
+
+export interface LocalMoment {
+  weekday: Weekday;
+  /** Minutos desde la medianoche local. */
+  minutes: number;
+}
+
+const MINUTES_PER_DAY = 24 * 60;
+
+export function parseTime(value: string): number {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  if (!match) throw new Error(`Hora inválida: "${value}" (se espera HH:MM)`);
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/** Convierte un instante a día de la semana y minutos en la zona horaria dada. */
+export function toLocalMoment(date: Date, timeZone: string): LocalMoment {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  return {
+    weekday: weekdays.indexOf(get("weekday")) as Weekday,
+    minutes: Number(get("hour")) * 60 + Number(get("minute")),
+  };
+}
+
+function shiftCovers(shift: OpeningShift, moment: LocalMoment): boolean {
+  const opens = parseTime(shift.opensAt);
+  const closes = parseTime(shift.closesAt);
+  const crossesMidnight = closes <= opens;
+
+  if (shift.weekday === moment.weekday) {
+    return crossesMidnight
+      ? moment.minutes >= opens
+      : moment.minutes >= opens && moment.minutes < closes;
+  }
+
+  const previousDay = ((moment.weekday + 6) % 7) as Weekday;
+  return crossesMidnight && shift.weekday === previousDay && moment.minutes < closes;
+}
+
+/** ¿La cafetería está abierta en ese momento local? */
+export function isOpenAtMoment(
+  shifts: readonly OpeningShift[],
+  moment: LocalMoment,
+): boolean {
+  if (moment.minutes < 0 || moment.minutes >= MINUTES_PER_DAY) {
+    throw new Error("Minutos fuera de rango");
+  }
+  return shifts.some((shift) => shiftCovers(shift, moment));
+}
+
+/** ¿La cafetería está abierta en ese instante, según su zona horaria? */
+export function isOpenAt(
+  shifts: readonly OpeningShift[],
+  date: Date,
+  timeZone: string,
+): boolean {
+  return isOpenAtMoment(shifts, toLocalMoment(date, timeZone));
+}

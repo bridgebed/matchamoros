@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Matchamoros
 
-## Getting Started
+PWA de cultura de café local en Matamoros: un **diario de café** privado y un **directorio público** de cafeterías con mapa, filtros y "Voy a tener suerte".
 
-First, run the development server:
+Stack: Next.js (App Router) + TypeScript · Tailwind CSS · Supabase (Postgres + PostGIS, Auth, RLS, Storage) · Vercel.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Estructura
+
+```
+src/
+  app/                 Rutas de Next.js (solo componen módulos)
+  modules/             Dominio por módulo; se importan solo por su index.ts
+    auth/              Enlace mágico y cierre de sesión
+    cafes/             Reglas de cafeterías (horarios, "abierto ahora")
+  shared/              Config, clientes de Supabase y UI común
+  proxy.ts             Refresca la sesión y protege /diario
+supabase/
+  migrations/          Esquema, políticas RLS y funciones (SQL versionado)
+  seed.sql             Catálogo inicial de atributos
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Puesta en marcha
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
+2. En **Authentication > Users > Add user**, crea tu usuario con tu correo. El registro público está cerrado desde la app (`shouldCreateUser: false`), así que solo entran los usuarios que crees aquí.
+3. En **Authentication > URL Configuration**, pon `Site URL` con tu dominio de Vercel y agrega a **Redirect URLs**: `http://localhost:3000/auth/callback` y `https://TU-APP.vercel.app/auth/callback`.
+4. Aplica la migración y el seed. Con la CLI:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref TU_PROJECT_REF
+   npm run db:push
+   npx supabase db push --include-seed
+   ```
+   O copia el contenido de `supabase/migrations/*.sql` y luego `supabase/seed.sql` en el **SQL Editor**.
+5. Hazte administrador (después de crear tu usuario):
+   ```sql
+   update public.profiles set is_admin = true
+   where id = (select id from auth.users where email = 'TU_CORREO');
+   ```
 
-## Learn More
+### 2. Local
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local   # llena URL y publishable key (Project Settings > API Keys)
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 3. Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Importa el repo en [vercel.com/new](https://vercel.com/new).
+2. Agrega las variables `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. Cada push a `main` se publica solo.
 
-## Deploy on Vercel
+### 4. GitHub Actions
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `CI`: lint, typecheck, pruebas y build en cada push y PR.
+- `Mantener Supabase activo`: llama a `public.ping()` cada día para que el plan Free no pause el proyecto. Necesita los secretos `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (Settings > Secrets and variables > Actions).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run lint` | ESLint, incluye la regla de fronteras entre módulos |
+| `npm run typecheck` | Tipos de rutas + TypeScript |
+| `npm test` | Pruebas de dominio con Vitest |
+| `npm run build` | Build de producción |
+| `npm run db:push` | Aplica migraciones al proyecto de Supabase enlazado |
+| `npm run db:types` | Genera los tipos de la base de datos |
+
+## Reglas del proyecto
+
+- La seguridad de los datos vive en las políticas RLS, no solo en la interfaz.
+- Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna.
+- `domain/` no importa React ni Supabase: se prueba con Vitest.
+- Entre módulos se importa solo desde `@/modules/<modulo>`.

@@ -1,0 +1,21 @@
+name: Mantener Supabase activo
+
+# El plan Free de Supabase pausa proyectos tras 1 semana sin actividad.
+# Una consulta diaria a public.ping() lo evita.
+on:
+  schedule:
+    - cron: "0 14 * * *" # 08:00 en Matamoros
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Llamar public.ping()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then echo "Faltan secretos, se omite."; exit 0; fi
+          curl --fail -sS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}'
