@@ -26,9 +26,22 @@ supabase/
 ### 1. Supabase
 
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
-2. En **Authentication > Users > Add user**, crea tu usuario con tu correo. El registro público está cerrado desde la app (`shouldCreateUser: false`), así que solo entran los usuarios que crees aquí.
+2. En **Authentication > Users > Add user**, crea tu usuario con correo y contraseña (marca *Auto Confirm User*). La app no tiene registro público: solo entran los usuarios que crees aquí. Para ponerle contraseña a un usuario que ya existe, usa el SQL Editor:
+   ```sql
+   update auth.users
+   set encrypted_password = extensions.crypt('TU_CONTRASEÑA', extensions.gen_salt('bf'))
+   where email = 'TU_CORREO';
+   ```
+   Después puedes cambiarla desde la app en **Mi diario > Mi cuenta**.
 3. En **Authentication > URL Configuration**, pon `Site URL` con tu dominio de Vercel y agrega a **Redirect URLs**: `http://localhost:3000/auth/callback` y `https://TU-APP.vercel.app/auth/callback`.
-4. Aplica la migración y el seed. Con la CLI:
+4. El login es con correo y contraseña. Si la olvidas, la app manda un código por correo. En **Authentication > Emails > Magic Link**, cambia la plantilla para que incluya el código de 6 dígitos y un enlace que funcione en cualquier navegador:
+   ```html
+   <h2>Entra a Matchamoros</h2>
+   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Abrir mi diario</a></p>
+   <p>O escribe este código en la app: <strong>{{ .Token }}</strong></p>
+   ```
+   Con la plantilla por defecto el enlace solo funciona si se abre en el mismo navegador donde se pidió (flujo PKCE), y falla si la app está instalada como PWA.
+5. Aplica la migración y el seed. Con la CLI:
    ```bash
    npx supabase login
    npx supabase link --project-ref TU_PROJECT_REF
@@ -36,7 +49,7 @@ supabase/
    npx supabase db push --include-seed
    ```
    O copia el contenido de `supabase/migrations/*.sql` y luego `supabase/seed.sql` en el **SQL Editor**.
-5. Hazte administrador (después de crear tu usuario):
+6. Hazte administrador (después de crear tu usuario):
    ```sql
    update public.profiles set is_admin = true
    where id = (select id from auth.users where email = 'TU_CORREO');

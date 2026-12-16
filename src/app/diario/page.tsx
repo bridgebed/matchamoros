@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { signOut } from "@/modules/auth";
 import { createClient } from "@/shared/lib/supabase/server";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 
@@ -23,11 +22,12 @@ export default function JournalPage() {
       >
         Mis cafeterías
       </Link>
-      <form action={signOut}>
-        <button type="submit" className="min-h-12 w-full rounded-xl border border-coffee font-semibold text-coffee">
-          Cerrar sesión
-        </button>
-      </form>
+      <Link
+        href="/diario/cuenta"
+        className="flex min-h-12 items-center justify-center rounded-xl border border-coffee font-semibold text-coffee"
+      >
+        Mi cuenta
+      </Link>
     </PageShell>
   );
 }
