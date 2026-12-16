@@ -14,8 +14,8 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/modules/*/*", "!@/modules/*/server"],
-              message: "Importa el módulo por su index ('@/modules/<modulo>') o por su API de servidor ('@/modules/<modulo>/server').",
+              group: ["@/modules/*/*", "!@/modules/*/server", "!@/modules/*/domain"],
+              message: "Importa el módulo por su index ('@/modules/<modulo>'), su API de servidor ('@/modules/<modulo>/server') o su dominio puro ('@/modules/<modulo>/domain').",
             },
           ],
         },

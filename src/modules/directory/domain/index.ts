@@ -1,0 +1,8 @@
+// Dominio puro del directorio.
+export { buildFilters, isOpenNow, passesFilters, type FilterSpec } from "./filters";
+export { directionsLinks, distanceKm, formatDistance } from "./geo";
+export { LUCKY_RADIUS_KM, pickLucky } from "./lucky";
+export { runDirectoryQuery, type DirectoryQuery, type DirectoryResult } from "./query";
+export { matchesQuery, normalizeText } from "./search";
+export { OPEN_STATE_LABELS, openState, weeklySchedule } from "./status";
+export type * from "./types";

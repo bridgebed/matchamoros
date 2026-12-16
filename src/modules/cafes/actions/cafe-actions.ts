@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { invalidateDirectory } from "@/shared/lib/cache-tags";
 import { runAction, validationError } from "@/shared/lib/actions";
 import type { ActionResult } from "@/shared/lib/errors";
 import { getCafeRepository } from "../data";
@@ -26,9 +27,11 @@ export async function saveCafe(_prev: ActionResult<{ id: string }> | null, formD
     if (typeof id === "string" && idSchema.safeParse(id).success) {
       await repo.update(id, parsed.data);
       refresh();
+    invalidateDirectory();
       return { ok: true, data: { id }, message: "Guardado." };
     }
     const created = await repo.create(parsed.data);
+    invalidateDirectory();
     return { ok: true, data: created };
   });
 
@@ -45,6 +48,7 @@ export async function saveCafeHours(cafeId: string, hours: unknown): Promise<Act
   return runAction(async () => {
     await (await getCafeRepository()).replaceHours(parsedId.data, parsed.data);
     refresh();
+    invalidateDirectory();
     return { ok: true, data: undefined, message: "Horarios guardados." };
   });
 }
@@ -58,6 +62,7 @@ export async function saveCafeAttributes(cafeId: string, attributes: unknown): P
   return runAction(async () => {
     await (await getCafeRepository()).replaceAttributes(parsedId.data, parsed.data);
     refresh();
+    invalidateDirectory();
     return { ok: true, data: undefined, message: "Atributos guardados." };
   });
 }

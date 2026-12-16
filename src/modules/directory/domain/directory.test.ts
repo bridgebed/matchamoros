@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import type { LocalMoment } from "@/modules/cafes/domain";
+import { buildFilters, passesFilters } from "./filters";
+import { directionsLinks, distanceKm, formatDistance } from "./geo";
+import { pickLucky } from "./lucky";
+import { runDirectoryQuery } from "./query";
+import { matchesQuery, normalizeText } from "./search";
+import type { DirectoryCafe } from "./types";
+
+const CENTER = { lat: 25.8697, lng: -97.5027 };
+const wednesday10am: LocalMoment = { weekday: 3, minutes: 10 * 60 };
+const wednesday11pm: LocalMoment = { weekday: 3, minutes: 23 * 60 };
+
+const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
+  id: over.slug ?? "x",
+  slug: "x",
+  name: "Café",
+  description: null,
+  address: null,
+  neighborhood: null,
+  city: "Matamoros",
+  phone: null,
+  instagram: null,
+  website: null,
+  priceLevel: null,
+  status: "active",
+  lat: CENTER.lat,
+  lng: CENTER.lng,
+  hours: [{ weekday: 3, opensAt: "08:00", closesAt: "20:00" }],
+  attributes: {},
+  menu: [],
+  photos: [],
+  ...over,
+});
+
+const pilea = cafe({
+  slug: "pilea",
+  name: "Pilea Barra de Café",
+  neighborhood: "Modelo",
+  lat: 25.871,
+  lng: -97.489,
+  priceLevel: 2,
+  attributes: { wifi: true, board_games: true },
+  menu: [{ name: "V60 Chiapas", categoryKey: "filtrado", tags: [], prices: [] }],
+});
+const risato = cafe({
+  slug: "risato",
+  name: "Risato Café",
+  neighborhood: "Quinta Real",
+  lat: 25.8594,
+  lng: -97.53,
+  priceLevel: 3,
+  attributes: { wifi: true },
+  menu: [{ name: "Matcha latte", categoryKey: "te_matcha", tags: ["avena"], prices: [] }],
+});
+const nativo = cafe({ slug: "nativo", name: "Nativo Café", status: "temporarily_closed", lat: 25.8679, lng: -97.5127 });
+const luna = cafe({ slug: "luna", name: "Luna 83", status: "closed" });
+const brownsville = cafe({ slug: "warbler", name: "Warbler", lat: 25.9017, lng: -97.4975 });
+const all = [pilea, risato, nativo, luna, brownsville];
+
+const filters = buildFilters(
+  [
+    { key: "bebidas", label: "Bebidas", parentKey: null },
+    { key: "filtrado", label: "Métodos y filtrados", parentKey: "bebidas" },
+    { key: "te_matcha", label: "Té y matcha", parentKey: "bebidas" },
+  ],
+  [
+    { key: "wifi", label: "Wifi", group: "amenidades", type: "boolean" },
+    { key: "board_games", label: "Juegos de mesa", group: "amenidades", type: "boolean" },
+    { key: "noise_level", label: "Ruido", group: "ambiente", type: "enum" },
+  ],
+);
+const f = (id: string) => filters.find((x) => x.id === id)!;
+const query = (over: Partial<Parameters<typeof runDirectoryQuery>[1]> = {}) =>
+  runDirectoryQuery(all, { text: "", filters: [], origin: CENTER, maxKm: null, now: wednesday10am, ...over });
+
+describe("geo", () => {
+  it("mide distancias reales", () => {
+    expect(distanceKm(CENTER, { lat: 25.9017, lng: -97.4975 })).toBeCloseTo(3.6, 1);
+    expect(formatDistance(0.004)).toBe("10 m");
+    expect(formatDistance(0.356)).toBe("360 m");
+    expect(formatDistance(1.234)).toBe("1.2 km");
+    expect(formatDistance(14.6)).toBe("15 km");
+    expect(directionsLinks({ lat: 1, lng: 2 }).waze).toContain("ll=1,2");
+  });
+});
+
+describe("búsqueda", () => {
+  it("ignora acentos y mayúsculas y busca en el menú", () => {
+    expect(normalizeText("Café ÑANDÚ")).toBe("cafe nandu");
+    expect(matchesQuery(risato, "matcha avena")).toBe(true);
+    expect(matchesQuery(pilea, "cafe modelo")).toBe(true);
+    expect(matchesQuery(pilea, "matcha")).toBe(false);
+  });
+});
+
+describe("filtros", () => {
+  it("se generan desde categorías y atributos booleanos", () => {
+    expect(filters.map((x) => x.id)).toEqual([
+      "abierto",
+      "precio-1",
+      "precio-2",
+      "precio-3",
+      "precio-4",
+      "bebida-matcha",
+      "bebida-filtrado",
+      "bebida-te_matcha",
+      "amenidad-wifi",
+      "amenidad-board_games",
+    ]);
+  });
+
+  it("precio es 'cualquiera de'; amenidades se piden todas", () => {
+    const ctx = { now: wednesday10am };
+    expect(passesFilters(pilea, [f("precio-2"), f("precio-3")], ctx)).toBe(true);
+    expect(passesFilters(risato, [f("amenidad-wifi"), f("amenidad-board_games")], ctx)).toBe(false);
+    expect(passesFilters(pilea, [f("amenidad-wifi"), f("amenidad-board_games")], ctx)).toBe(true);
+    expect(passesFilters(risato, [f("bebida-matcha")], ctx)).toBe(true);
+  });
+});
+
+describe("runDirectoryQuery", () => {
+  it("ordena por cercanía y oculta las cerradas definitivamente", () => {
+    expect(query().map((r) => r.cafe.slug)).toEqual(["nativo", "pilea", "risato", "warbler"]);
+  });
+
+  it("aplica distancia máxima, texto y 'abierto ahora'", () => {
+    expect(query({ maxKm: 2 }).map((r) => r.cafe.slug)).toEqual(["nativo", "pilea"]);
+    expect(query({ text: "risato" }).map((r) => r.cafe.slug)).toEqual(["risato"]);
+    expect(query({ filters: [f("abierto")] }).map((r) => r.cafe.slug)).toEqual(["pilea", "risato", "warbler"]);
+    expect(query({ filters: [f("abierto")], now: wednesday11pm })).toEqual([]);
+  });
+});
+
+describe("Voy a tener suerte", () => {
+  it("elige entre las abiertas dentro del radio", () => {
+    const results = query();
+    const pick = pickLucky(results, wednesday10am, 3, () => 0.99);
+    expect(pick.ok && pick.result.cafe.slug).toBe("risato");
+    expect(pickLucky(results, wednesday10am, 3, () => 0).ok && "pilea").toBe("pilea");
+  });
+
+  it("explica por qué no hay suerte", () => {
+    expect(pickLucky(query(), wednesday11pm)).toEqual({ ok: false, reason: "none-open" });
+    expect(pickLucky(query({ text: "warbler" }), wednesday10am, 1)).toEqual({ ok: false, reason: "none-near" });
+  });
+});
+
+import { formatTime, openState, weeklySchedule } from "./status";
+
+describe("estado y horario", () => {
+  it("formatea horas y arma la semana desde el lunes", () => {
+    expect(formatTime("08:00")).toBe("8:00 a.m.");
+    expect(formatTime("00:30")).toBe("12:30 a.m.");
+    expect(formatTime("20:15")).toBe("8:15 p.m.");
+    const week = weeklySchedule(pilea.hours);
+    expect(week[0].label).toBe("Lunes");
+    expect(week[2]).toEqual({ weekday: 3, label: "Miércoles", shifts: ["8:00 a.m. – 8:00 p.m."] });
+  });
+
+  it("distingue abierto, cerrado, temporal y sin horario", () => {
+    expect(openState(pilea, wednesday10am)).toBe("open");
+    expect(openState(pilea, wednesday11pm)).toBe("closed");
+    expect(openState(nativo, wednesday10am)).toBe("temporarily-closed");
+    expect(openState(cafe({ hours: [] }), wednesday10am)).toBe("no-hours");
+  });
+});

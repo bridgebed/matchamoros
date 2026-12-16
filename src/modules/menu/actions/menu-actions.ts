@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { invalidateDirectory } from "@/shared/lib/cache-tags";
 import { runAction, validationError } from "@/shared/lib/actions";
 import type { ActionResult } from "@/shared/lib/errors";
 import { getMenuRepository } from "../data";
@@ -18,6 +19,7 @@ export async function saveMenuItem(cafeId: string, input: unknown): Promise<Acti
   return runAction(async () => {
     const saved = await (await getMenuRepository()).save(parsedId.data, parsed.data);
     refresh();
+    invalidateDirectory();
     return { ok: true, data: saved, message: "Producto guardado." };
   });
 }
@@ -29,6 +31,7 @@ export async function deleteMenuItem(itemId: string): Promise<ActionResult> {
   return runAction(async () => {
     await (await getMenuRepository()).remove(parsedId.data);
     refresh();
+    invalidateDirectory();
     return { ok: true, data: undefined, message: "Producto borrado." };
   });
 }

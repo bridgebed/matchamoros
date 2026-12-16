@@ -9,7 +9,7 @@ export default function HomePage() {
       </p>
       <Card>
         <h2 className="font-serif text-xl">Directorio</h2>
-        <p className="mt-1 text-coffee">Mapa, filtros y “Voy a tener suerte”. Muy pronto.</p>
+        <p className="mt-1 text-coffee">Mapa, filtros y “Voy a tener suerte”.</p>
         <Link href="/directorio" className="mt-3 inline-block font-semibold text-matcha underline">
           Ver directorio
         </Link>
