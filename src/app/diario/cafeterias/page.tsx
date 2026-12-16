@@ -18,6 +18,12 @@ export default function CafesPage() {
       >
         + Registrar cafetería
       </Link>
+      <Link
+        href="/diario/cafeterias/importar"
+        className="flex min-h-12 items-center justify-center rounded-xl border border-coffee font-semibold text-coffee"
+      >
+        Importar desde JSON
+      </Link>
       <Suspense fallback={<p className="text-coffee">Cargando cafeterías...</p>}>
         <CafeList />
       </Suspense>
