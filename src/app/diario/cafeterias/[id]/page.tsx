@@ -9,6 +9,8 @@ import { MenuEditor } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
+import { loadOrError } from "@/shared/lib/errors";
+import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
 
 export const metadata: Metadata = { title: "Editar cafetería" };
@@ -30,16 +32,20 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const cafes = await getCafeRepository();
-  const menu = await getMenuRepository();
-  const photos = await getPhotoRepository();
-  const [cafe, definitions, categories, items, cafePhotos] = await Promise.all([
-    cafes.getById(id),
-    cafes.listAttributeDefinitions(),
-    menu.listCategories(),
-    menu.listByCafe(id),
-    photos.listForOwner("cafe", id),
-  ]);
+  const result = await loadOrError(async () => {
+    const cafes = await getCafeRepository();
+    const menu = await getMenuRepository();
+    const photos = await getPhotoRepository();
+    return Promise.all([
+      cafes.getById(id),
+      cafes.listAttributeDefinitions(),
+      menu.listCategories(),
+      menu.listByCafe(id),
+      photos.listForOwner("cafe", id),
+    ]);
+  });
+  if (result.error !== null) return <LoadError message={result.error} />;
+  const [cafe, definitions, categories, items, cafePhotos] = result.data;
   if (!cafe) notFound();
 
   return (
