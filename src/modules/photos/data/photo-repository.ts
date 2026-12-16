@@ -1,0 +1,72 @@
+import { toRepositoryError } from "@/shared/lib/errors";
+import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
+import { buildPhotoPath, CAFE_PHOTOS_BUCKET, type Photo, type PhotoOwnerType } from "../domain/photo";
+
+export interface PhotoRepository {
+  listForOwner(ownerType: PhotoOwnerType, ownerId: string): Promise<Photo[]>;
+  upload(ownerType: PhotoOwnerType, ownerId: string, image: Blob, caption?: string): Promise<Photo>;
+  remove(photo: Pick<Photo, "id" | "storagePath">): Promise<void>;
+}
+
+/** Funciona igual con el cliente del navegador o del servidor (Liskov). */
+export class SupabasePhotoRepository implements PhotoRepository {
+  constructor(private readonly db: AppSupabaseClient) {}
+
+  private publicUrl(path: string) {
+    return this.db.storage.from(CAFE_PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  async listForOwner(ownerType: PhotoOwnerType, ownerId: string): Promise<Photo[]> {
+    const { data, error } = await this.db
+      .from("photos")
+      .select("*")
+      .eq("owner_type", ownerType)
+      .eq("owner_id", ownerId)
+      .order("sort_order")
+      .order("created_at");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar las fotos");
+    return data.map((p) => ({
+      id: p.id,
+      ownerType: p.owner_type,
+      ownerId: p.owner_id,
+      storagePath: p.storage_path,
+      url: this.publicUrl(p.storage_path),
+      caption: p.caption,
+      isPublic: p.is_public,
+    }));
+  }
+
+  async upload(ownerType: PhotoOwnerType, ownerId: string, image: Blob, caption?: string): Promise<Photo> {
+    const id = crypto.randomUUID();
+    const path = buildPhotoPath(ownerType, ownerId, id, image.type);
+    const { error: uploadError } = await this.db.storage
+      .from(CAFE_PHOTOS_BUCKET)
+      .upload(path, image, { contentType: image.type, cacheControl: "31536000", upsert: false });
+    if (uploadError) throw toRepositoryError({ message: uploadError.message }, "No se pudo subir la foto");
+
+    const { data, error } = await this.db
+      .from("photos")
+      .insert({ id, owner_type: ownerType, owner_id: ownerId, storage_path: path, caption: caption ?? null })
+      .select("*")
+      .single();
+    if (error) {
+      await this.db.storage.from(CAFE_PHOTOS_BUCKET).remove([path]);
+      throw toRepositoryError(error, "No se pudo registrar la foto");
+    }
+    return {
+      id: data.id,
+      ownerType: data.owner_type,
+      ownerId: data.owner_id,
+      storagePath: data.storage_path,
+      url: this.publicUrl(data.storage_path),
+      caption: data.caption,
+      isPublic: data.is_public,
+    };
+  }
+
+  async remove(photo: Pick<Photo, "id" | "storagePath">): Promise<void> {
+    const { error } = await this.db.from("photos").delete().eq("id", photo.id);
+    if (error) throw toRepositoryError(error, "No se pudo borrar la foto");
+    await this.db.storage.from(CAFE_PHOTOS_BUCKET).remove([photo.storagePath]);
+  }
+}

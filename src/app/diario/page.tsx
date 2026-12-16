@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/modules/auth";
@@ -14,10 +15,14 @@ export default function JournalPage() {
         <Suspense fallback={<p className="text-coffee">Abriendo tu diario...</p>}>
           <Greeting />
         </Suspense>
-        <p className="mt-2 text-coffee">
-          Aquí vas a registrar cafeterías (Fase 1) y visitas con sus catas (Fase 2).
-        </p>
+        <p className="mt-2 text-coffee">Las visitas y catas llegan en la Fase 2.</p>
       </Card>
+      <Link
+        href="/diario/cafeterias"
+        className="flex min-h-12 items-center justify-center rounded-xl bg-coffee font-semibold text-paper"
+      >
+        Mis cafeterías
+      </Link>
       <form action={signOut}>
         <button type="submit" className="min-h-12 w-full rounded-xl border border-coffee font-semibold text-coffee">
           Cerrar sesión

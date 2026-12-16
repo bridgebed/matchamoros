@@ -1,0 +1,51 @@
+import type { OpeningShift } from "../domain/hours";
+import type { AttributesInput, CafeInput, HoursInput } from "../domain/schemas";
+
+export type CafeStatus = CafeInput["status"];
+
+export interface CafeSummary {
+  id: string;
+  slug: string;
+  name: string;
+  neighborhood: string | null;
+  status: CafeStatus;
+  isPublished: boolean;
+  lat: number | null;
+  lng: number | null;
+  updatedAt: string;
+}
+
+export interface CafeDetail extends Omit<CafeInput, "lat" | "lng"> {
+  id: string;
+  lat: number | null;
+  lng: number | null;
+  hours: OpeningShift[];
+  attributes: AttributesInput;
+}
+
+export interface AttributeDefinition {
+  key: string;
+  label: string;
+  group: string;
+  type: "boolean" | "enum" | "number" | "text";
+  options: string[] | null;
+  isFilterable: boolean;
+  sortOrder: number;
+}
+
+/** Lectura del catálogo (lo que necesita cualquier pantalla). */
+export interface CafeReader {
+  listForAdmin(): Promise<CafeSummary[]>;
+  getById(id: string): Promise<CafeDetail | null>;
+  listAttributeDefinitions(): Promise<AttributeDefinition[]>;
+}
+
+/** Escritura del catálogo (solo el diario la usa). */
+export interface CafeWriter {
+  create(input: CafeInput): Promise<{ id: string }>;
+  update(id: string, input: CafeInput): Promise<void>;
+  replaceHours(id: string, hours: HoursInput): Promise<void>;
+  replaceAttributes(id: string, attributes: AttributesInput): Promise<void>;
+}
+
+export type CafeRepository = CafeReader & CafeWriter;

@@ -11,7 +11,9 @@ src/
   app/                 Rutas de Next.js (solo componen módulos)
   modules/             Dominio por módulo; se importan solo por su index.ts
     auth/              Enlace mágico y cierre de sesión
-    cafes/             Reglas de cafeterías (horarios, "abierto ahora")
+    cafes/             Cafeterías: horarios, atributos, formulario y pin en mapa
+    menu/              Menú con precios por presentación e historial
+    photos/            Fotos comprimidas en el celular y guardadas en Storage
   shared/              Config, clientes de Supabase y UI común
   proxy.ts             Refresca la sesión y protege /diario
 supabase/
@@ -58,6 +60,14 @@ npm run dev
 
 - `CI`: lint, typecheck, pruebas y build en cada push y PR.
 - `Mantener Supabase activo`: llama a `public.ping()` cada día para que el plan Free no pause el proyecto. Necesita los secretos `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (Settings > Secrets and variables > Actions).
+
+### Nuevas migraciones
+
+Cada vez que llegue un archivo nuevo a `supabase/migrations/`, aplícalo con `npm run db:push` o pegándolo en el **SQL Editor**. Las migraciones traen los datos de referencia que la app necesita (categorías del menú y atributos), así que no hace falta volver a correr el seed.
+
+## Mapa
+
+El mapa usa MapLibre con mosaicos gratuitos de [OpenFreeMap](https://openfreemap.org). Al instalar dependencias, `postinstall` copia el worker de MapLibre a `public/vendor/` (no se versiona).
 
 ## Scripts
 

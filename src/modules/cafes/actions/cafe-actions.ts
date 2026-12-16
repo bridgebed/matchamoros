@@ -1,0 +1,63 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { runAction, validationError } from "@/shared/lib/actions";
+import type { ActionResult } from "@/shared/lib/errors";
+import { getCafeRepository } from "../data";
+import { attributesInputSchema, cafeInputSchema, hoursInputSchema } from "../domain/schemas";
+
+const idSchema = z.uuid();
+
+function formToObject(formData: FormData) {
+  const raw = Object.fromEntries(formData.entries());
+  return { ...raw, isPublished: formData.get("isPublished") === "on" };
+}
+
+/** Crea o actualiza los datos generales de una cafetería. */
+export async function saveCafe(_prev: ActionResult<{ id: string }> | null, formData: FormData) {
+  const id = formData.get("id");
+  const parsed = cafeInputSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return validationError(parsed.error);
+
+  const result = await runAction<{ id: string }>(async () => {
+    const repo = await getCafeRepository();
+    if (typeof id === "string" && idSchema.safeParse(id).success) {
+      await repo.update(id, parsed.data);
+      refresh();
+      return { ok: true, data: { id }, message: "Guardado." };
+    }
+    const created = await repo.create(parsed.data);
+    return { ok: true, data: created };
+  });
+
+  if (result.ok && !id) redirect(`/diario/cafeterias/${result.data.id}`);
+  return result;
+}
+
+export async function saveCafeHours(cafeId: string, hours: unknown): Promise<ActionResult> {
+  const parsedId = idSchema.safeParse(cafeId);
+  const parsed = hoursInputSchema.safeParse(hours);
+  if (!parsedId.success) return { ok: false, error: "Cafetería inválida." };
+  if (!parsed.success) return validationError(parsed.error);
+
+  return runAction(async () => {
+    await (await getCafeRepository()).replaceHours(parsedId.data, parsed.data);
+    refresh();
+    return { ok: true, data: undefined, message: "Horarios guardados." };
+  });
+}
+
+export async function saveCafeAttributes(cafeId: string, attributes: unknown): Promise<ActionResult> {
+  const parsedId = idSchema.safeParse(cafeId);
+  const parsed = attributesInputSchema.safeParse(attributes);
+  if (!parsedId.success) return { ok: false, error: "Cafetería inválida." };
+  if (!parsed.success) return validationError(parsed.error);
+
+  return runAction(async () => {
+    await (await getCafeRepository()).replaceAttributes(parsedId.data, parsed.data);
+    refresh();
+    return { ok: true, data: undefined, message: "Atributos guardados." };
+  });
+}

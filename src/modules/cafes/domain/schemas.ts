@@ -1,0 +1,80 @@
+import { z } from "zod";
+import { parseTime } from "./hours";
+import { slugify } from "./slug";
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .default(null);
+
+export const CAFE_STATUSES = ["active", "temporarily_closed", "closed"] as const;
+export const CAFE_STATUS_LABELS: Record<(typeof CAFE_STATUSES)[number], string> = {
+  active: "Abierta",
+  temporarily_closed: "Cerrada temporalmente",
+  closed: "Cerró definitivamente",
+};
+
+/** Datos generales de una cafetería, tal como los captura el formulario. */
+export const cafeInputSchema = z
+  .object({
+    name: z.string().trim().min(1, "Ponle nombre").max(120),
+    slug: z.string().trim().max(80).optional(),
+    description: optionalText(1000),
+    address: optionalText(200),
+    neighborhood: optionalText(80),
+    city: z.string().trim().min(1).max(80).default("Matamoros"),
+    phone: optionalText(30),
+    instagram: optionalText(60),
+    website: z
+      .union([z.literal(""), z.url("URL inválida")])
+      .nullable()
+      .default(null)
+      .transform((v) => (v ? v : null)),
+    priceLevel: z.preprocess(
+      (v) => (v === "" || v === undefined ? null : v),
+      z.coerce.number().int().min(1).max(4).nullable(),
+    ),
+    status: z.enum(CAFE_STATUSES).default("active"),
+    isPublished: z.coerce.boolean().default(false),
+    lat: z.coerce.number().min(-90).max(90, "Latitud inválida"),
+    lng: z.coerce.number().min(-180).max(180, "Longitud inválida"),
+  })
+  .transform((v) => ({ ...v, slug: slugify(v.slug || v.name) }))
+  .refine((v) => v.slug.length > 0, { message: "El nombre necesita letras o números", path: ["name"] });
+
+export type CafeInput = z.output<typeof cafeInputSchema>;
+
+const timeSchema = z.string().refine(
+  (v) => {
+    try {
+      parseTime(v);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: "Hora inválida" },
+);
+
+export const shiftSchema = z
+  .object({
+    weekday: z.coerce.number().int().min(0).max(6),
+    opensAt: timeSchema,
+    closesAt: timeSchema,
+  })
+  .refine((s) => s.opensAt !== s.closesAt, { message: "Apertura y cierre no pueden ser iguales" });
+
+export const hoursInputSchema = z.array(shiftSchema).max(42);
+export type HoursInput = z.output<typeof hoursInputSchema>;
+
+/** Valores de atributos: booleano, texto (enum o libre) o número. */
+export const attributeValueSchema = z.union([z.boolean(), z.string().max(200), z.number()]).nullable();
+export const attributesInputSchema = z.record(
+  z.string().regex(/^[a-z][a-z0-9_]*$/),
+  attributeValueSchema,
+);
+export type AttributesInput = z.output<typeof attributesInputSchema>;
