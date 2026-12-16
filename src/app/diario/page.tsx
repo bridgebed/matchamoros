@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { formatMonthKey, VisitCard } from "@/modules/journal";
+import { formatMonthKey, PendingVisits, VisitCard } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { groupBy } from "@/shared/lib/collections";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -37,6 +37,7 @@ export default function JournalPage() {
           Mi cuenta
         </Link>
       </div>
+      <PendingVisits />
       <Suspense fallback={<p className="text-coffee">Abriendo tu diario...</p>}>
         <Logbook />
       </Suspense>

@@ -1,12 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { fromLocalInputValue, toLocalInputValue } from "@/shared/lib/datetime";
 import { Button, Field, Select, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { loadMenuOptions, saveVisit, type MenuOption } from "../actions/visit-actions";
 import type { RatingDimension, Visit } from "../data/visit-repository";
 import { MOODS, TASTING_SCALES, WEATHERS } from "../domain/schemas";
 import { parseFlavorNotes } from "../domain/summary";
+import { idbOutbox } from "../offline/idb-outbox";
+import { isNetworkError } from "../offline/outbox";
 import { ChipPicker } from "./chip-picker";
 import { ScoreInput } from "./score-input";
 
@@ -134,27 +139,114 @@ export function VisitForm({ cafes, dimensions, newVisit, visit, initialMenu = []
   const [menu, setMenu] = useState<MenuOption[]>(initialMenu);
   const loadedFor = useRef(visit?.data.cafeId ?? newVisit?.cafeId ?? "");
   const save = useActionFeedback<{ id: string }>();
+  const [savedOffline, setSavedOffline] = useState(false);
   const errors = save.result && !save.result.ok ? (save.result.fieldErrors ?? {}) : {};
 
   const set = <K extends keyof VisitDraft>(key: K, value: VisitDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setTasting = (index: number, patch: Partial<TastingDraft>) =>
     setDraft((d) => ({ ...d, tastings: d.tastings.map((t, i) => (i === index ? { ...t, ...patch } : t)) }));
 
+  // Visita nueva: id y hora del celular. La página pudo venir guardada sin señal,
+  // y reutilizar su id sobrescribiría otra visita.
+  useEffect(() => {
+    if (visit) return;
+    const now = new Date();
+    queueMicrotask(() => setDraft((d) => {
+      let stale = true;
+      try {
+        stale = now.getTime() - fromLocalInputValue(d.visitedAt, APP_TIME_ZONE).getTime() > 15 * 60_000;
+      } catch {
+        // Fecha vacía o inválida: se reemplaza.
+      }
+      return { ...d, id: crypto.randomUUID(), visitedAt: stale ? toLocalInputValue(now, APP_TIME_ZONE) : d.visitedAt };
+    }));
+  }, [visit]);
+
   useEffect(() => {
     if (!draft.cafeId || loadedFor.current === draft.cafeId) return;
     loadedFor.current = draft.cafeId;
     let cancelled = false;
-    loadMenuOptions(draft.cafeId).then((r) => {
-      if (!cancelled) setMenu(r.ok ? r.data : []);
-    });
+    loadMenuOptions(draft.cafeId)
+      .then((r) => {
+        if (!cancelled) setMenu(r.ok ? r.data : []);
+      })
+      .catch(() => {
+        // Sin señal: se puede escribir lo que probaste a mano.
+        if (!cancelled) setMenu([]);
+      });
     return () => {
       cancelled = true;
     };
   }, [draft.cafeId]);
 
+  async function saveOnDevice() {
+    await idbOutbox.put({
+      id: draft.id,
+      payload: toPayload(draft),
+      cafeName: cafes.find((c) => c.id === draft.cafeId)?.name ?? "Cafetería",
+      queuedAt: new Date().toISOString(),
+      lastError: null,
+    });
+    setSavedOffline(true);
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    save.run(() => saveVisit(toPayload(draft), { redirectToVisit: true }));
+    if (!draft.cafeId) {
+      save.run(async () => ({ ok: false, error: "Revisa los campos marcados.", fieldErrors: { cafeId: ["Elige la cafetería"] } }));
+      return;
+    }
+    save.run(async () => {
+      try {
+        if (!navigator.onLine) throw new TypeError("offline");
+        return await saveVisit(toPayload(draft), { redirectToVisit: true });
+      } catch (error) {
+        if (!isNetworkError(error)) throw error;
+        try {
+          await saveOnDevice();
+          return { ok: true, data: { id: draft.id } };
+        } catch {
+          return { ok: false, error: "No hay señal y no se pudo guardar en el celular. Intenta de nuevo." };
+        }
+      }
+    });
+  }
+
+  if (savedOffline) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="font-serif text-xl">📥 Guardada en tu celular</p>
+        <p className="text-coffee">No hay señal. La visita se subirá sola en cuanto vuelva la conexión.</p>
+        <Link
+          href="/diario"
+          className="flex min-h-12 items-center justify-center rounded-xl bg-coffee font-semibold text-paper"
+        >
+          Ir a mi diario
+        </Link>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            const now = new Date();
+            setDraft((d) => ({
+              ...d,
+              id: crypto.randomUUID(),
+              visitedAt: toLocalInputValue(now, APP_TIME_ZONE),
+              companions: "",
+              mood: "",
+              weather: "",
+              spentMxn: "",
+              notes: "",
+              ratings: {},
+              tastings: [],
+            }));
+            save.reset();
+            setSavedOffline(false);
+          }}
+        >
+          Registrar otra
+        </Button>
+      </div>
+    );
   }
 
   return (

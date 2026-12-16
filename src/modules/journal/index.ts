@@ -8,3 +8,5 @@ export { VisitDetail } from "./ui/visit-detail";
 export { DeleteVisitButton } from "./ui/delete-visit-button";
 export { CafeJournal } from "./ui/cafe-journal";
 export { formatMonthKey } from "./ui/format";
+export { OutboxAutoSync, PendingVisits } from "./ui/pending-visits";
+export type { PendingVisit, VisitOutbox } from "./offline/outbox";

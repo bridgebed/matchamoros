@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito } from "next/font/google";
+import { OutboxAutoSync } from "@/modules/journal";
 import { APP_NAME } from "@/shared/lib/config";
+import { ServiceWorker } from "@/shared/ui/service-worker";
 import "./globals.css";
 
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
@@ -19,10 +21,17 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/** Páginas que se guardan en el celular para abrirlas sin señal. */
+const OFFLINE_PAGES = ["/diario", "/diario/visitas/nueva"];
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-MX" className={`${fraunces.variable} ${nunito.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        <ServiceWorker warmPaths={OFFLINE_PAGES} />
+        <OutboxAutoSync />
+      </body>
     </html>
   );
 }
