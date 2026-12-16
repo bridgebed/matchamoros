@@ -14,3 +14,4 @@ export type { AttributeDefinition, CafeDetail, CafeReader, CafeSummary, CafeWrit
 export { CafeForm } from "./ui/cafe-form";
 export { HoursEditor } from "./ui/hours-editor";
 export { AttributePicker } from "./ui/attribute-picker";
+export { CafeImporter } from "./ui/cafe-importer";

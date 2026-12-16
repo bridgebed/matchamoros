@@ -116,6 +116,14 @@ export class SupabaseCafeRepository implements CafeRepository {
     return data;
   }
 
+  async createMany(inputs: CafeInput[]): Promise<number> {
+    if (inputs.length === 0) return 0;
+    const { error, count } = await this.db.from("cafes").insert(inputs.map(toRow), { count: "exact" });
+    if (error?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, error.code);
+    if (error) throw toRepositoryError(error, "No se pudieron importar las cafeterías");
+    return count ?? inputs.length;
+  }
+
   async update(id: string, input: CafeInput): Promise<void> {
     const { error } = await this.db.from("cafes").update(toRow(input)).eq("id", id);
     if (error?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, error.code);

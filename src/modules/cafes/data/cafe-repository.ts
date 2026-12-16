@@ -43,6 +43,8 @@ export interface CafeReader {
 /** Escritura del catálogo (solo el diario la usa). */
 export interface CafeWriter {
   create(input: CafeInput): Promise<{ id: string }>;
+  /** Alta en lote, todo o nada. */
+  createMany(inputs: CafeInput[]): Promise<number>;
   update(id: string, input: CafeInput): Promise<void>;
   replaceHours(id: string, hours: HoursInput): Promise<void>;
   replaceAttributes(id: string, attributes: AttributesInput): Promise<void>;
