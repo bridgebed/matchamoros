@@ -174,6 +174,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      happenings: {
+        Row: {
+          cafe_id: string;
+          created_at: string;
+          description: string | null;
+          ends_at: string | null;
+          ends_on: string | null;
+          id: string;
+          is_published: boolean;
+          kind: Database["public"]["Enums"]["happening_kind"];
+          link: string | null;
+          price_mxn: number | null;
+          starts_at: string | null;
+          starts_on: string;
+          title: string;
+          updated_at: string;
+          weekdays: number[];
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          created_at?: string;
+          description?: string | null;
+          ends_at?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          is_published?: boolean;
+          kind: Database["public"]["Enums"]["happening_kind"];
+          link?: string | null;
+          price_mxn?: number | null;
+          starts_at?: string | null;
+          starts_on: string;
+          title: string;
+          updated_at?: string;
+          weekdays?: number[];
+        };
+        Update: {
+          cafe_id?: string;
+          created_at?: string;
+          description?: string | null;
+          ends_at?: string | null;
+          ends_on?: string | null;
+          id?: string;
+          is_published?: boolean;
+          kind?: Database["public"]["Enums"]["happening_kind"];
+          link?: string | null;
+          price_mxn?: number | null;
+          starts_at?: string | null;
+          starts_on?: string;
+          title?: string;
+          updated_at?: string;
+          weekdays?: number[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "happenings_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menu_categories: {
         Row: {
           key: string;
@@ -565,6 +628,7 @@ export type Database = {
     Enums: {
       attribute_type: "boolean" | "enum" | "number" | "text";
       cafe_status: "active" | "temporarily_closed" | "closed";
+      happening_kind: "evento" | "promo" | "temporada";
       photo_owner: "cafe" | "menu_item" | "visit" | "happening";
     };
     CompositeTypes: {
@@ -698,6 +762,7 @@ export const Constants = {
     Enums: {
       attribute_type: ["boolean", "enum", "number", "text"],
       cafe_status: ["active", "temporarily_closed", "closed"],
+      happening_kind: ["evento", "promo", "temporada"],
       photo_owner: ["cafe", "menu_item", "visit", "happening"],
     },
   },

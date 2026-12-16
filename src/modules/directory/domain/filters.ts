@@ -1,4 +1,5 @@
 import { isOpenAtMoment, type LocalMoment } from "@/modules/cafes/domain";
+import { isHappeningToday } from "@/modules/happenings/domain";
 import { normalizeText } from "./search";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "./types";
 
@@ -19,6 +20,13 @@ export interface FilterSpec {
 
 export const isOpenNow = (cafe: DirectoryCafe, now: LocalMoment) =>
   cafe.status === "active" && cafe.hours.length > 0 && isOpenAtMoment(cafe.hours, now);
+
+const happeningTodayFilter: FilterSpec = {
+  id: "hoy",
+  label: "Evento o promo hoy",
+  group: "estado",
+  test: (cafe, ctx) => cafe.happenings.some((h) => isHappeningToday(h, ctx.now)),
+};
 
 const PRICE_LABELS = ["$", "$$", "$$$", "$$$$"];
 
@@ -64,7 +72,7 @@ export function buildFilters(categories: DirectoryCategory[], attributes: Direct
       test: (cafe) => cafe.attributes[a.key] === true,
     }));
 
-  return [openNowFilter, ...priceFilters, matchaFilter, ...drinkFilters, ...amenityFilters];
+  return [openNowFilter, happeningTodayFilter, ...priceFilters, matchaFilter, ...drinkFilters, ...amenityFilters];
 }
 
 /**

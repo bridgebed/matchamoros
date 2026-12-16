@@ -8,8 +8,8 @@ import { matchesQuery, normalizeText } from "./search";
 import type { DirectoryCafe } from "./types";
 
 const CENTER = { lat: 25.8697, lng: -97.5027 };
-const wednesday10am: LocalMoment = { weekday: 3, minutes: 10 * 60 };
-const wednesday11pm: LocalMoment = { weekday: 3, minutes: 23 * 60 };
+const wednesday10am: LocalMoment = { date: "2026-12-16", weekday: 3, minutes: 10 * 60 };
+const wednesday11pm: LocalMoment = { date: "2026-12-16", weekday: 3, minutes: 23 * 60 };
 
 const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
   id: over.slug ?? "x",
@@ -30,6 +30,7 @@ const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
   attributes: {},
   menu: [],
   photos: [],
+  happenings: [],
   ...over,
 });
 
@@ -98,6 +99,7 @@ describe("filtros", () => {
   it("se generan desde categorías y atributos booleanos", () => {
     expect(filters.map((x) => x.id)).toEqual([
       "abierto",
+      "hoy",
       "precio-1",
       "precio-2",
       "precio-3",
@@ -163,5 +165,28 @@ describe("estado y horario", () => {
     expect(openState(pilea, wednesday11pm)).toBe("closed");
     expect(openState(nativo, wednesday10am)).toBe("temporarily-closed");
     expect(openState(cafe({ hours: [] }), wednesday10am)).toBe("no-hours");
+  });
+});
+
+describe("filtro de eventos y promos de hoy", () => {
+  const promo = {
+    id: "p",
+    kind: "promo" as const,
+    title: "2x1",
+    description: null,
+    startsOn: "2026-12-01",
+    endsOn: null,
+    weekdays: [3],
+    startsAt: null,
+    endsAt: null,
+    priceMxn: null,
+    link: null,
+  };
+  const hoy = buildFilters([], []).find((f) => f.id === "hoy")!;
+
+  it("pasa si hay algo hoy y no si solo es otro día", () => {
+    expect(hoy.test(cafe({ happenings: [promo] }), { now: wednesday10am })).toBe(true);
+    expect(hoy.test(cafe({ happenings: [{ ...promo, weekdays: [4] }] }), { now: wednesday10am })).toBe(false);
+    expect(hoy.test(cafe({}), { now: wednesday10am })).toBe(false);
   });
 });

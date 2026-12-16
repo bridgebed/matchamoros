@@ -1,4 +1,6 @@
 import type { LocalMoment } from "@/modules/cafes/domain";
+import { scheduleHappenings } from "@/modules/happenings/domain";
+import { HappeningCard } from "@/modules/happenings";
 import { groupBy } from "@/shared/lib/collections";
 import { directionsLinks } from "../domain/geo";
 import { OPEN_STATE_LABELS, PRICE_LEVEL_LABELS, openState, weeklySchedule } from "../domain/status";
@@ -20,6 +22,7 @@ export function CafeProfile({
   categories: DirectoryCategory[];
 }) {
   const state = openState(cafe, now);
+  const happenings = scheduleHappenings(cafe.happenings, now);
   const links = directionsLinks(cafe);
   const amenities = attributes.filter((a) => a.type === "boolean" && cafe.attributes[a.key] === true);
   const otherAttributes = attributes.filter(
@@ -78,6 +81,19 @@ export function CafeProfile({
       </div>
 
       {cafe.description ? <p className="whitespace-pre-line">{cafe.description}</p> : null}
+
+      {happenings.length > 0 ? (
+        <section>
+          <h3 className="mb-2 font-serif text-xl">Eventos y promos</h3>
+          <ul className="flex flex-col gap-2">
+            {happenings.map((item) => (
+              <li key={item.happening.id}>
+                <HappeningCard item={item} now={now} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {amenities.length > 0 || otherAttributes.length > 0 ? (
         <section>

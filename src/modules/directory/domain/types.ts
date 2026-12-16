@@ -1,4 +1,5 @@
 import type { OpeningShift } from "@/modules/cafes/domain";
+import type { Happening } from "@/modules/happenings/domain";
 
 export type AttributeValue = boolean | string | number | null;
 
@@ -29,6 +30,8 @@ export interface DirectoryCafe {
   attributes: Record<string, AttributeValue>;
   menu: DirectoryMenuItem[];
   photos: { url: string; caption: string | null }[];
+  /** Eventos, promos y temporada que no han terminado (la vigencia exacta se calcula en el navegador). */
+  happenings: Happening[];
 }
 
 export interface DirectoryAttribute {

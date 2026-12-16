@@ -1,3 +1,4 @@
+import { HAPPENING_COLUMNS, toHappening } from "@/modules/happenings/server";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
@@ -11,7 +12,9 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
   constructor(private readonly db: AppSupabaseClient) {}
 
   async load(): Promise<DirectoryData> {
-    const [cafes, items, prices, photos, attributes, categories] = await Promise.all([
+    // Con un día de margen: el caché dura horas y la fecha exacta se evalúa en el navegador.
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const [cafes, items, prices, photos, attributes, categories, happenings] = await Promise.all([
       this.db
         .from("cafes")
         .select(
@@ -34,9 +37,15 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .order("sort_order"),
       this.db.from("attribute_definitions").select("key, label, attribute_group, type, is_filterable").order("sort_order"),
       this.db.from("menu_categories").select("key, label, parent_key").order("sort_order"),
+      this.db
+        .from("happenings")
+        .select(`${HAPPENING_COLUMNS}, cafe_id`)
+        .eq("is_published", true)
+        .or(`ends_on.is.null,ends_on.gte.${yesterday}`)
+        .order("starts_on"),
     ]);
 
-    for (const r of [cafes, items, prices, photos, attributes, categories]) {
+    for (const r of [cafes, items, prices, photos, attributes, categories, happenings]) {
       if (r.error) throw toRepositoryError(r.error, "No se pudo cargar el directorio");
     }
 
@@ -78,6 +87,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
           photos: (photos.data ?? [])
             .filter((p) => p.owner_id === c.id)
             .map((p) => ({ url: publicUrl(p.storage_path), caption: p.caption })),
+          happenings: (happenings.data ?? []).filter((h) => h.cafe_id === c.id).map(toHappening),
         })),
       attributes: (attributes.data ?? [])
         .filter((a) => a.is_filterable)
