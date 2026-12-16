@@ -1,0 +1,88 @@
+import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
+import { toRepositoryError } from "@/shared/lib/errors";
+import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
+import type { Weekday } from "@/modules/cafes/domain";
+import type { AttributeValue, DirectoryData } from "../domain/types";
+import type { DirectoryReader } from "./directory-repository";
+
+const hhmm = (t: string) => t.slice(0, 5);
+
+export class SupabaseDirectoryRepository implements DirectoryReader {
+  constructor(private readonly db: AppSupabaseClient) {}
+
+  async load(): Promise<DirectoryData> {
+    const [cafes, items, prices, photos, attributes, categories] = await Promise.all([
+      this.db
+        .from("cafes")
+        .select(
+          "id, slug, name, description, address, neighborhood, city, phone, instagram, website, price_level, status, lat, lng, cafe_hours(weekday, opens_at, closes_at), cafe_attributes(attribute_key, value)",
+        )
+        .eq("is_published", true)
+        .neq("status", "closed")
+        .order("name"),
+      this.db
+        .from("menu_items")
+        .select("id, cafe_id, name, category_key, tags, is_available, available_from, available_until, sort_order")
+        .eq("is_available", true)
+        .order("sort_order"),
+      this.db.from("menu_item_current_prices").select("menu_item_id, size_label, price_mxn"),
+      this.db
+        .from("photos")
+        .select("owner_id, storage_path, caption, sort_order")
+        .eq("owner_type", "cafe")
+        .eq("is_public", true)
+        .order("sort_order"),
+      this.db.from("attribute_definitions").select("key, label, attribute_group, type, is_filterable").order("sort_order"),
+      this.db.from("menu_categories").select("key, label, parent_key").order("sort_order"),
+    ]);
+
+    for (const r of [cafes, items, prices, photos, attributes, categories]) {
+      if (r.error) throw toRepositoryError(r.error, "No se pudo cargar el directorio");
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const inSeason = (from: string | null, until: string | null) => (!from || from <= today) && (!until || until >= today);
+    const publicUrl = (path: string) => this.db.storage.from(CAFE_PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl;
+
+    return {
+      cafes: (cafes.data ?? [])
+        .filter((c) => c.lat !== null && c.lng !== null)
+        .map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          description: c.description,
+          address: c.address,
+          neighborhood: c.neighborhood,
+          city: c.city,
+          phone: c.phone,
+          instagram: c.instagram,
+          website: c.website,
+          priceLevel: c.price_level,
+          status: c.status,
+          lat: c.lat as number,
+          lng: c.lng as number,
+          hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: hhmm(h.opens_at), closesAt: hhmm(h.closes_at) })),
+          attributes: Object.fromEntries(c.cafe_attributes.map((a) => [a.attribute_key, a.value as AttributeValue])),
+          menu: (items.data ?? [])
+            .filter((m) => m.cafe_id === c.id && inSeason(m.available_from, m.available_until))
+            .map((m) => ({
+              name: m.name,
+              categoryKey: m.category_key,
+              tags: m.tags,
+              prices: (prices.data ?? [])
+                .filter((p) => p.menu_item_id === m.id)
+                .map((p) => ({ sizeLabel: p.size_label ?? "", priceMxn: Number(p.price_mxn) }))
+                .sort((a, b) => a.priceMxn - b.priceMxn),
+            })),
+          photos: (photos.data ?? [])
+            .filter((p) => p.owner_id === c.id)
+            .map((p) => ({ url: publicUrl(p.storage_path), caption: p.caption })),
+        })),
+      attributes: (attributes.data ?? [])
+        .filter((a) => a.is_filterable)
+        .map((a) => ({ key: a.key, label: a.label, group: a.attribute_group, type: a.type })),
+      categories: (categories.data ?? []).map((c) => ({ key: c.key, label: c.label, parentKey: c.parent_key })),
+    };
+  }
+}

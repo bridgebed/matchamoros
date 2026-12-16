@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Button, StatusMessage } from "@/shared/ui/form";
+import { photosChanged } from "../actions/photo-actions";
 import { SupabasePhotoRepository } from "../data/photo-repository";
 import type { Photo, PhotoOwnerType } from "../domain/photo";
 import { resizeImage } from "./resize-image";
@@ -32,6 +33,7 @@ export function PhotoManager({
         setBusy(`Subiendo ${i + 1} de ${files.length}...`);
         await repo().upload(ownerType, ownerId, await resizeImage(file));
       }
+      void photosChanged().catch(() => undefined);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo subir la foto");
@@ -46,6 +48,7 @@ export function PhotoManager({
     setError(null);
     try {
       await repo().remove(photo);
+      void photosChanged().catch(() => undefined);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo borrar la foto");

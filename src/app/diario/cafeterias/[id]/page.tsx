@@ -55,6 +55,11 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-serif text-2xl">{cafe.name}</h2>
+      {cafe.isPublished ? (
+        <Link href={`/c/${cafe.slug}`} className="text-coffee underline">
+          Ver ficha pública
+        </Link>
+      ) : null}
       <Section title={`Mis visitas (${cafeVisits.length})`} open={cafeVisits.length > 0}>
         <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
       </Section>
