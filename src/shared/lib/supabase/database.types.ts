@@ -357,6 +357,171 @@ export type Database = {
         };
         Relationships: [];
       };
+      rating_dimensions: {
+        Row: {
+          key: string;
+          label: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          label: string;
+          sort_order?: number;
+        };
+        Update: {
+          key?: string;
+          label?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      tastings: {
+        Row: {
+          acidity: number | null;
+          body: number | null;
+          flavor_notes: string[];
+          free_name: string | null;
+          id: string;
+          menu_item_id: string | null;
+          notes: string | null;
+          score: number;
+          sort_order: number;
+          sweetness: number | null;
+          visit_id: string;
+          would_order_again: boolean | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          acidity?: number | null;
+          body?: number | null;
+          flavor_notes?: string[];
+          free_name?: string | null;
+          id?: string;
+          menu_item_id?: string | null;
+          notes?: string | null;
+          score: number;
+          sort_order?: number;
+          sweetness?: number | null;
+          visit_id: string;
+          would_order_again?: boolean | null;
+        };
+        Update: {
+          acidity?: number | null;
+          body?: number | null;
+          flavor_notes?: string[];
+          free_name?: string | null;
+          id?: string;
+          menu_item_id?: string | null;
+          notes?: string | null;
+          score?: number;
+          sort_order?: number;
+          sweetness?: number | null;
+          visit_id?: string;
+          would_order_again?: boolean | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tastings_menu_item_id_fkey";
+            columns: ["menu_item_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tastings_visit_id_fkey";
+            columns: ["visit_id"];
+            isOneToOne: false;
+            referencedRelation: "visits";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      visit_ratings: {
+        Row: {
+          dimension_key: string;
+          score: number;
+          visit_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          dimension_key: string;
+          score: number;
+          visit_id: string;
+        };
+        Update: {
+          dimension_key?: string;
+          score?: number;
+          visit_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visit_ratings_dimension_key_fkey";
+            columns: ["dimension_key"];
+            isOneToOne: false;
+            referencedRelation: "rating_dimensions";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "visit_ratings_visit_id_fkey";
+            columns: ["visit_id"];
+            isOneToOne: false;
+            referencedRelation: "visits";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      visits: {
+        Row: {
+          cafe_id: string;
+          companions: string | null;
+          created_at: string;
+          id: string;
+          mood: string | null;
+          notes: string | null;
+          spent_mxn: number | null;
+          updated_at: string;
+          user_id: string;
+          visited_at: string;
+          weather: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          companions?: string | null;
+          created_at?: string;
+          id?: string;
+          mood?: string | null;
+          notes?: string | null;
+          spent_mxn?: number | null;
+          updated_at?: string;
+          user_id?: string;
+          visited_at?: string;
+          weather?: string | null;
+        };
+        Update: {
+          cafe_id?: string;
+          companions?: string | null;
+          created_at?: string;
+          id?: string;
+          mood?: string | null;
+          notes?: string | null;
+          spent_mxn?: number | null;
+          updated_at?: string;
+          user_id?: string;
+          visited_at?: string;
+          weather?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visits_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       menu_item_current_prices: {
@@ -382,6 +547,7 @@ export type Database = {
     Functions: {
       cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      owns_visit: { Args: { p_visit_id: string }; Returns: boolean };
       ping: { Args: Record<PropertyKey, never>; Returns: string };
       replace_cafe_attributes: {
         Args: { p_attributes: Json; p_cafe_id: string };
@@ -390,6 +556,10 @@ export type Database = {
       replace_cafe_hours: {
         Args: { p_cafe_id: string; p_hours: Json };
         Returns: undefined;
+      };
+      save_visit: {
+        Args: { p_ratings: Json; p_tastings: Json; p_visit: Json };
+        Returns: string;
       };
     };
     Enums: {

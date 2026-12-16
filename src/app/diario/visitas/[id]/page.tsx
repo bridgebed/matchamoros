@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { z } from "zod";
+import { getCafeRepository } from "@/modules/cafes/server";
+import { DeleteVisitButton, VisitDetail, VisitForm } from "@/modules/journal";
+import { getVisitRepository } from "@/modules/journal/server";
+import { getMenuRepository } from "@/modules/menu/server";
+import { PhotoManager } from "@/modules/photos";
+import { getPhotoRepository } from "@/modules/photos/server";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { toLocalInputValue } from "@/shared/lib/datetime";
+import { loadOrError } from "@/shared/lib/errors";
+import { LoadError } from "@/shared/ui/load-error";
+import { PageShell } from "@/shared/ui/page-shell";
+
+export const metadata: Metadata = { title: "Visita" };
+
+export default function VisitPage({ params }: PageProps<"/diario/visitas/[id]">) {
+  return (
+    <PageShell title="Mi visita">
+      <Link href="/diario" className="text-coffee underline">
+        ← Mi diario
+      </Link>
+      <Suspense fallback={<p className="text-coffee">Abriendo la página...</p>}>
+        <VisitView params={params} />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function VisitView({ params }: Pick<PageProps<"/diario/visitas/[id]">, "params">) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const result = await loadOrError(async () => {
+    const visits = await getVisitRepository();
+    const visit = await visits.getById(id);
+    if (!visit) return null;
+    const [cafes, menu, photos] = await Promise.all([getCafeRepository(), getMenuRepository(), getPhotoRepository()]);
+    const [dimensions, cafeList, menuItems, visitPhotos] = await Promise.all([
+      visits.listRatingDimensions(),
+      cafes.listForAdmin(),
+      menu.listByCafe(visit.cafeId),
+      photos.listForOwner("visit", visit.id),
+    ]);
+    return { visit, dimensions, cafeList, menuItems, visitPhotos };
+  });
+  if (result.error !== null) return <LoadError message={result.error} />;
+  if (!result.data) notFound();
+  const { visit, dimensions, cafeList, menuItems, visitPhotos } = result.data;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <VisitDetail visit={visit} dimensions={dimensions} />
+      <Link href={`/diario/cafeterias/${visit.cafeId}`} className="text-coffee underline">
+        Ver {visit.cafeName}
+      </Link>
+
+      <details className="rounded-2xl border border-latte bg-white/70 p-4">
+        <summary className="flex min-h-10 cursor-pointer items-center font-serif text-xl">Fotos ({visitPhotos.length})</summary>
+        <div className="mt-3">
+          <PhotoManager ownerType="visit" ownerId={visit.id} photos={visitPhotos} />
+        </div>
+      </details>
+
+      <details className="rounded-2xl border border-latte bg-white/70 p-4">
+        <summary className="flex min-h-10 cursor-pointer items-center font-serif text-xl">Editar visita</summary>
+        <div className="mt-3">
+          <VisitForm
+            cafes={cafeList.map((c) => ({ id: c.id, name: c.name }))}
+            dimensions={dimensions}
+            visit={{ data: visit, visitedAt: toLocalInputValue(new Date(visit.visitedAt), APP_TIME_ZONE) }}
+            initialMenu={menuItems.map((i) => ({ id: i.id, name: i.name }))}
+          />
+        </div>
+      </details>
+
+      <DeleteVisitButton visitId={visit.id} />
+    </div>
+  );
+}

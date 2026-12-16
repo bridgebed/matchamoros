@@ -1,0 +1,43 @@
+/** Cálculos puros sobre visitas (sin base de datos), reutilizables en diario y directorio. */
+
+export interface RatedVisit {
+  visitedAt: string;
+  ratings: Record<string, number>;
+  tastings: { score: number }[];
+}
+
+const average = (values: number[]) =>
+  values.length === 0 ? null : Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
+
+/** Calificación general de una visita: promedio de sus dimensiones. */
+export function visitScore(visit: Pick<RatedVisit, "ratings">): number | null {
+  return average(Object.values(visit.ratings));
+}
+
+export interface CafeJournalSummary {
+  visits: number;
+  lastVisitAt: string | null;
+  averageVisitScore: number | null;
+  averageTastingScore: number | null;
+}
+
+/** Resumen de tus visitas a una cafetería (base del futuro cafe_curator_score). */
+export function summarizeVisits(visits: RatedVisit[]): CafeJournalSummary {
+  const scores = visits.map(visitScore).filter((s): s is number => s !== null);
+  return {
+    visits: visits.length,
+    lastVisitAt: visits.reduce<string | null>((latest, v) => (latest === null || v.visitedAt > latest ? v.visitedAt : latest), null),
+    averageVisitScore: average(scores),
+    averageTastingScore: average(visits.flatMap((v) => v.tastings.map((t) => t.score))),
+  };
+}
+
+/** Separa "chocolate, nuez; caramelo" en notas limpias y sin repetir. */
+export function parseFlavorNotes(text: string): string[] {
+  const seen = new Set<string>();
+  return text
+    .split(/[,;\n]/)
+    .map((n) => n.trim().toLowerCase())
+    .filter((n) => n.length > 0 && !seen.has(n) && seen.add(n))
+    .slice(0, 12);
+}
