@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { JOURNAL_HOME } from "@/shared/lib/config";
 import { createClient } from "@/shared/lib/supabase/server";
+import { magicLinkErrorMessage } from "../domain/magic-link-errors";
 
 export interface MagicLinkState {
   status: "idle" | "sent" | "error";
@@ -40,7 +41,8 @@ export async function sendMagicLink(
   });
 
   if (error) {
-    return { status: "error", message: "No se pudo enviar el enlace. Revisa el correo." };
+    console.error("signInWithOtp", { code: error.code, status: error.status, message: error.message });
+    return { status: "error", message: magicLinkErrorMessage(error.code, error.status) };
   }
   return { status: "sent", message: "Listo. Revisa tu correo y abre el enlace en este dispositivo." };
 }
