@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 import { getPublicEnv } from "@/shared/lib/env";
@@ -7,6 +8,9 @@ import { getPublicEnv } from "@/shared/lib/env";
 export async function createClient() {
   const env = getPublicEnv();
   const cookieStore = await cookies();
+  // supabase-js lee la hora (vigencia de la sesión): con Cache Components esto
+  // debe ocurrir al atender la petición, no al prerenderizar.
+  await io();
 
   return createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,

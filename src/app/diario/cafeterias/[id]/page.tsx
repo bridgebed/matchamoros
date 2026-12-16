@@ -5,6 +5,8 @@ import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { AttributePicker, CafeForm, HoursEditor } from "@/modules/cafes";
 import { getCafeRepository } from "@/modules/cafes/server";
+import { CafeJournal } from "@/modules/journal";
+import { getVisitRepository } from "@/modules/journal/server";
 import { MenuEditor } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
@@ -36,22 +38,27 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     const cafes = await getCafeRepository();
     const menu = await getMenuRepository();
     const photos = await getPhotoRepository();
+    const visits = await getVisitRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
       menu.listCategories(),
       menu.listByCafe(id),
       photos.listForOwner("cafe", id),
+      visits.listByCafe(id),
     ]);
   });
   if (result.error !== null) return <LoadError message={result.error} />;
-  const [cafe, definitions, categories, items, cafePhotos] = result.data;
+  const [cafe, definitions, categories, items, cafePhotos, cafeVisits] = result.data;
   if (!cafe) notFound();
 
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-serif text-2xl">{cafe.name}</h2>
-      <Section title="Datos y ubicación" open>
+      <Section title={`Mis visitas (${cafeVisits.length})`} open={cafeVisits.length > 0}>
+        <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
+      </Section>
+      <Section title="Datos y ubicación" open={cafeVisits.length === 0}>
         <CafeForm cafe={cafe} />
       </Section>
       <Section title={`Horarios${cafe.hours.length ? "" : " (sin capturar)"}`}>
