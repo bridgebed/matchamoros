@@ -14,15 +14,15 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/modules/*/*"],
-              message: "Importa el módulo por su index: '@/modules/<modulo>'.",
+              group: ["@/modules/*/*", "!@/modules/*/server"],
+              message: "Importa el módulo por su index ('@/modules/<modulo>') o por su API de servidor ('@/modules/<modulo>/server').",
             },
           ],
         },
       ],
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/vendor/**"]),
 ]);
 
 export default eslintConfig;

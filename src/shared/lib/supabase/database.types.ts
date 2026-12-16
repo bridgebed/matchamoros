@@ -1,0 +1,534 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      attribute_definitions: {
+        Row: {
+          attribute_group: string;
+          icon: string | null;
+          is_filterable: boolean;
+          key: string;
+          label: string;
+          options: Json | null;
+          sort_order: number;
+          type: Database["public"]["Enums"]["attribute_type"];
+        };
+        ComputedFields: never;
+        Insert: {
+          attribute_group: string;
+          icon?: string | null;
+          is_filterable?: boolean;
+          key: string;
+          label: string;
+          options?: Json | null;
+          sort_order?: number;
+          type: Database["public"]["Enums"]["attribute_type"];
+        };
+        Update: {
+          attribute_group?: string;
+          icon?: string | null;
+          is_filterable?: boolean;
+          key?: string;
+          label?: string;
+          options?: Json | null;
+          sort_order?: number;
+          type?: Database["public"]["Enums"]["attribute_type"];
+        };
+        Relationships: [];
+      };
+      cafe_attributes: {
+        Row: {
+          attribute_key: string;
+          cafe_id: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          attribute_key: string;
+          cafe_id: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          attribute_key?: string;
+          cafe_id?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_attributes_attribute_key_fkey";
+            columns: ["attribute_key"];
+            isOneToOne: false;
+            referencedRelation: "attribute_definitions";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "cafe_attributes_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cafe_hours: {
+        Row: {
+          cafe_id: string;
+          closes_at: string;
+          id: string;
+          opens_at: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          closes_at: string;
+          id?: string;
+          opens_at: string;
+          weekday: number;
+        };
+        Update: {
+          cafe_id?: string;
+          closes_at?: string;
+          id?: string;
+          opens_at?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_hours_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cafes: {
+        Row: {
+          address: string | null;
+          city: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          instagram: string | null;
+          is_published: boolean;
+          lat: number | null;
+          lng: number | null;
+          location: unknown;
+          name: string;
+          neighborhood: string | null;
+          phone: string | null;
+          price_level: number | null;
+          slug: string;
+          status: Database["public"]["Enums"]["cafe_status"];
+          updated_at: string;
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          instagram?: string | null;
+          is_published?: boolean;
+          lat?: never;
+          lng?: never;
+          location: unknown;
+          name: string;
+          neighborhood?: string | null;
+          phone?: string | null;
+          price_level?: number | null;
+          slug: string;
+          status?: Database["public"]["Enums"]["cafe_status"];
+          updated_at?: string;
+          website?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          city?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          instagram?: string | null;
+          is_published?: boolean;
+          lat?: never;
+          lng?: never;
+          location?: unknown;
+          name?: string;
+          neighborhood?: string | null;
+          phone?: string | null;
+          price_level?: number | null;
+          slug?: string;
+          status?: Database["public"]["Enums"]["cafe_status"];
+          updated_at?: string;
+          website?: string | null;
+        };
+        Relationships: [];
+      };
+      menu_categories: {
+        Row: {
+          key: string;
+          label: string;
+          parent_key: string | null;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          label: string;
+          parent_key?: string | null;
+          sort_order?: number;
+        };
+        Update: {
+          key?: string;
+          label?: string;
+          parent_key?: string | null;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_categories_parent_key_fkey";
+            columns: ["parent_key"];
+            isOneToOne: false;
+            referencedRelation: "menu_categories";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      menu_item_prices: {
+        Row: {
+          created_at: string;
+          id: string;
+          menu_item_id: string;
+          price_mxn: number;
+          size_label: string;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          menu_item_id: string;
+          price_mxn: number;
+          size_label?: string;
+          valid_from?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          menu_item_id?: string;
+          price_mxn?: number;
+          size_label?: string;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_prices_menu_item_id_fkey";
+            columns: ["menu_item_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_items: {
+        Row: {
+          available_from: string | null;
+          available_until: string | null;
+          cafe_id: string;
+          category_key: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          is_available: boolean;
+          name: string;
+          sort_order: number;
+          tags: string[];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          available_from?: string | null;
+          available_until?: string | null;
+          cafe_id: string;
+          category_key: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_available?: boolean;
+          name: string;
+          sort_order?: number;
+          tags?: string[];
+          updated_at?: string;
+        };
+        Update: {
+          available_from?: string | null;
+          available_until?: string | null;
+          cafe_id?: string;
+          category_key?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_available?: boolean;
+          name?: string;
+          sort_order?: number;
+          tags?: string[];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_items_category_key_fkey";
+            columns: ["category_key"];
+            isOneToOne: false;
+            referencedRelation: "menu_categories";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      photos: {
+        Row: {
+          caption: string | null;
+          created_at: string;
+          id: string;
+          is_public: boolean;
+          owner_id: string;
+          owner_type: Database["public"]["Enums"]["photo_owner"];
+          sort_order: number;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caption?: string | null;
+          created_at?: string;
+          id?: string;
+          is_public?: boolean;
+          owner_id: string;
+          owner_type: Database["public"]["Enums"]["photo_owner"];
+          sort_order?: number;
+          storage_path: string;
+        };
+        Update: {
+          caption?: string | null;
+          created_at?: string;
+          id?: string;
+          is_public?: boolean;
+          owner_id?: string;
+          owner_type?: Database["public"]["Enums"]["photo_owner"];
+          sort_order?: number;
+          storage_path?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          display_name: string | null;
+          id: string;
+          is_admin: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          display_name?: string | null;
+          id: string;
+          is_admin?: boolean;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string | null;
+          id?: string;
+          is_admin?: boolean;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      menu_item_current_prices: {
+        Row: {
+          id: string;
+          menu_item_id: string;
+          price_mxn: number;
+          size_label: string;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_prices_menu_item_id_fkey";
+            columns: ["menu_item_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Functions: {
+      cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      ping: { Args: Record<PropertyKey, never>; Returns: string };
+      replace_cafe_attributes: {
+        Args: { p_attributes: Json; p_cafe_id: string };
+        Returns: undefined;
+      };
+      replace_cafe_hours: {
+        Args: { p_cafe_id: string; p_hours: Json };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      attribute_type: "boolean" | "enum" | "number" | "text";
+      cafe_status: "active" | "temporarily_closed" | "closed";
+      photo_owner: "cafe" | "menu_item" | "visit" | "happening";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      attribute_type: ["boolean", "enum", "number", "text"],
+      cafe_status: ["active", "temporarily_closed", "closed"],
+      photo_owner: ["cafe", "menu_item", "visit", "happening"],
+    },
+  },
+} as const;

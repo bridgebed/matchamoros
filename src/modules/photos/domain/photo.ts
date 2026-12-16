@@ -1,0 +1,27 @@
+export const CAFE_PHOTOS_BUCKET = "cafe-photos";
+export const MAX_PHOTO_SIDE = 1600;
+export const MAX_PHOTO_BYTES = 1024 * 1024;
+
+export type PhotoOwnerType = "cafe" | "menu_item" | "visit" | "happening";
+
+export interface Photo {
+  id: string;
+  ownerType: PhotoOwnerType;
+  ownerId: string;
+  storagePath: string;
+  url: string;
+  caption: string | null;
+  isPublic: boolean;
+}
+
+/** Ruta en Storage: <tipo>/<id del dueño>/<id de la foto>.<ext> */
+export function buildPhotoPath(ownerType: PhotoOwnerType, ownerId: string, photoId: string, mimeType: string) {
+  const ext = mimeType === "image/webp" ? "webp" : "jpg";
+  return `${ownerType}/${ownerId}/${photoId}.${ext}`;
+}
+
+/** Escala para que el lado mayor no pase de `maxSide`, sin agrandar. */
+export function fitWithin(width: number, height: number, maxSide = MAX_PHOTO_SIDE) {
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}

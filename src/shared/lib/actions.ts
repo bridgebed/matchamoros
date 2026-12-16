@@ -1,0 +1,32 @@
+import "server-only";
+import type { z } from "zod";
+import { RepositoryError, type ActionResult } from "./errors";
+import { createClient } from "./supabase/server";
+
+/** Verifica sesión antes de mutar. La autorización real la hacen las políticas RLS. */
+export async function requireSession(): Promise<void> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) throw new RepositoryError("Tu sesión expiró. Vuelve a entrar.");
+}
+
+export function validationError(error: z.ZodError): ActionResult<never> {
+  const fieldErrors: Record<string, string[]> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.join(".") || "_";
+    (fieldErrors[key] ??= []).push(issue.message);
+  }
+  return { ok: false, error: "Revisa los campos marcados.", fieldErrors };
+}
+
+/** Envuelve una acción y convierte errores conocidos en ActionResult (DRY). */
+export async function runAction<T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    await requireSession();
+    return await work();
+  } catch (error) {
+    if (error instanceof RepositoryError) return { ok: false, error: error.message };
+    console.error(error);
+    return { ok: false, error: "Algo salió mal. Intenta de nuevo." };
+  }
+}
