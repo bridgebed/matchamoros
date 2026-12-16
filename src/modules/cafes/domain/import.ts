@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_CENTER } from "@/shared/lib/config";
+import { parseJsonList } from "@/shared/lib/json-import";
 import { cafeInputSchema, type CafeInput } from "./schemas";
 import { slugify } from "./slug";
 
@@ -92,18 +93,9 @@ function toCafeInput(row: ImportRow, options: ImportOptions): { input: CafeInput
 
 /** Lee el texto pegado. Acepta un arreglo o {"cafes": [...]}, y tolera ```json alrededor. */
 export function parseImportText(text: string): { rows: unknown[] } | { error: string } {
-  const stripped = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  if (!stripped) return { error: "Pega el JSON con tus cafeterías." };
-  let data: unknown;
-  try {
-    data = JSON.parse(stripped);
-  } catch (e) {
-    return { error: `No es un JSON válido: ${e instanceof Error ? e.message : "revisa el texto"}` };
-  }
-  const rows = Array.isArray(data) ? data : (data as { cafes?: unknown })?.cafes;
-  if (!Array.isArray(rows)) return { error: "Se esperaba una lista de cafeterías entre [ y ]." };
-  if (rows.length > 300) return { error: "Son demasiadas de una vez (máximo 300)." };
-  return { rows };
+  const result = parseJsonList(text, "cafes");
+  if ("error" in result && result.error === "Pega el JSON.") return { error: "Pega el JSON con tus cafeterías." };
+  return result;
 }
 
 /**

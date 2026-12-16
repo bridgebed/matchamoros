@@ -1,13 +1,7 @@
+import { normalizeText } from "@/shared/lib/text";
 import type { DirectoryCafe } from "./types";
 
-/** "Café Ñandú" → "cafe nandu": sin acentos ni mayúsculas. */
-export function normalizeText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
-}
+export { normalizeText };
 
 /** Texto donde se busca: nombre, colonia, descripción y productos del menú. */
 export function searchableText(cafe: DirectoryCafe): string {
