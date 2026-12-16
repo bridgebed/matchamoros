@@ -7,7 +7,7 @@ import { AttributePicker, CafeForm, HoursEditor } from "@/modules/cafes";
 import { getCafeRepository } from "@/modules/cafes/server";
 import { CafeJournal } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
-import { MenuEditor } from "@/modules/menu";
+import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
@@ -74,6 +74,9 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </Section>
       <Section title={`Menú (${items.length})`}>
         <MenuEditor cafeId={cafe.id} categories={categories} items={items} />
+      </Section>
+      <Section title="Importar menú (JSON)">
+        <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
       </Section>
       <Section title={`Fotos (${cafePhotos.length})`}>
         <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} />
