@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CAFE_STATUS_LABELS } from "@/modules/cafes";
 import { getCafeRepository } from "@/modules/cafes/server";
+import { loadOrError } from "@/shared/lib/errors";
+import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 
 export const metadata: Metadata = { title: "Mis cafeterías" };
@@ -24,7 +26,8 @@ export default function CafesPage() {
 }
 
 async function CafeList() {
-  const cafes = await (await getCafeRepository()).listForAdmin();
+  const { data: cafes, error } = await loadOrError(async () => (await getCafeRepository()).listForAdmin());
+  if (error !== null) return <LoadError message={error} />;
   if (cafes.length === 0) {
     return (
       <Card>
