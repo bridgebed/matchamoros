@@ -16,6 +16,8 @@ export interface OpeningShift {
 }
 
 export interface LocalMoment {
+  /** Fecha local "AAAA-MM-DD". */
+  date: string;
   weekday: Weekday;
   /** Minutos desde la medianoche local. */
   minutes: number;
@@ -33,6 +35,9 @@ export function parseTime(value: string): number {
 export function toLocalMoment(date: Date, timeZone: string): LocalMoment {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -44,6 +49,7 @@ export function toLocalMoment(date: Date, timeZone: string): LocalMoment {
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
     weekday: weekdays.indexOf(get("weekday")) as Weekday,
     minutes: Number(get("hour")) * 60 + Number(get("minute")),
   };
@@ -82,4 +88,14 @@ export function isOpenAt(
   timeZone: string,
 ): boolean {
   return isOpenAtMoment(shifts, toLocalMoment(date, timeZone));
+}
+
+/** "08:00" → "8:00 a.m." */
+export function formatTime(hhmm: string): string {
+  const minutes = parseTime(hhmm);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const suffix = h < 12 ? "a.m." : "p.m.";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }

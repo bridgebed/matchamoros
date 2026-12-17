@@ -4,13 +4,17 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { AttributePicker, CafeForm, HoursEditor } from "@/modules/cafes";
+import { toLocalMoment } from "@/modules/cafes/domain";
 import { getCafeRepository } from "@/modules/cafes/server";
 import { CafeJournal } from "@/modules/journal";
+import { HappeningEditor } from "@/modules/happenings";
+import { getHappeningRepository } from "@/modules/happenings/server";
 import { getVisitRepository } from "@/modules/journal/server";
 import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
@@ -39,6 +43,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     const menu = await getMenuRepository();
     const photos = await getPhotoRepository();
     const visits = await getVisitRepository();
+    const happenings = await getHappeningRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -46,10 +51,11 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       menu.listByCafe(id),
       photos.listForOwner("cafe", id),
       visits.listByCafe(id),
+      happenings.listByCafe(id),
     ]);
   });
   if (result.error !== null) return <LoadError message={result.error} />;
-  const [cafe, definitions, categories, items, cafePhotos, cafeVisits] = result.data;
+  const [cafe, definitions, categories, items, cafePhotos, cafeVisits, cafeHappenings] = result.data;
   if (!cafe) notFound();
 
   return (
@@ -77,6 +83,9 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </Section>
       <Section title="Importar menú (JSON)">
         <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
+      </Section>
+      <Section title={`Eventos y promos (${cafeHappenings.length})`}>
+        <HappeningEditor cafeId={cafe.id} items={cafeHappenings} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />
       </Section>
       <Section title={`Fotos (${cafePhotos.length})`}>
         <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} />

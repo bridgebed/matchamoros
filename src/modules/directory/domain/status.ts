@@ -1,4 +1,6 @@
-import { parseTime, type LocalMoment, type OpeningShift } from "@/modules/cafes/domain";
+import { formatTime, type LocalMoment, type OpeningShift } from "@/modules/cafes/domain";
+
+export { formatTime };
 import { isOpenNow } from "./filters";
 import type { DirectoryCafe } from "./types";
 
@@ -18,16 +20,6 @@ export const OPEN_STATE_LABELS: Record<OpenState, string> = {
 };
 
 export const WEEKDAY_LABELS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-
-/** "08:00" → "8:00 a.m." */
-export function formatTime(hhmm: string): string {
-  const minutes = parseTime(hhmm);
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const suffix = h < 12 ? "a.m." : "p.m.";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
-}
 
 /** Horario semanal empezando en lunes, con los turnos de cada día ya formateados. */
 export function weeklySchedule(hours: OpeningShift[]): { weekday: number; label: string; shifts: string[] }[] {

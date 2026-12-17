@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
+import { HAPPENING_KIND_ICONS, describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE, DEFAULT_CENTER } from "@/shared/lib/config";
 import { Button, TextInput } from "@/shared/ui/form";
 import { buildFilters, type FilterSpec } from "../domain/filters";
@@ -98,6 +99,17 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
   const results = useMemo(
     () => runDirectoryQuery(data.cafes, { text, filters: activeFilters, origin, maxKm, now }),
     [data.cafes, text, activeFilters, origin, maxKm, now],
+  );
+
+  // Lo que pasa esta semana en las cafeterías que cumplen la búsqueda y los filtros.
+  const thisWeek = useMemo(
+    () =>
+      scheduleHappenings(
+        results.flatMap((r) => r.cafe.happenings.map((h) => ({ ...h, cafeName: r.cafe.name, cafeSlug: r.cafe.slug }))),
+        now,
+        7,
+      ).slice(0, 12),
+    [results, now],
   );
 
   const toggle = (id: string) =>
@@ -213,6 +225,32 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
         </div>
       ) : null}
 
+      {thisWeek.length > 0 ? (
+        <section aria-labelledby="esta-semana">
+          <h2 id="esta-semana" className="mb-2 font-serif text-xl">
+            Esta semana
+          </h2>
+          <ul className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1">
+            {thisWeek.map(({ happening: h, status }) => (
+              <li key={h.id} className="w-60 shrink-0 snap-start">
+                <Link
+                  href={`/c/${h.cafeSlug}`}
+                  className="flex h-full flex-col rounded-2xl border border-latte bg-white/70 p-3"
+                >
+                  <span className="text-sm font-semibold text-coffee">
+                    {HAPPENING_KIND_ICONS[h.kind]} {h.cafeName}
+                  </span>
+                  <span className="font-serif text-lg leading-tight">{h.title}</span>
+                  <span className={`mt-auto text-sm ${status.state === "now" ? "font-semibold text-matcha" : "text-coffee"}`}>
+                    {describeWhen(h, status, now)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="flex flex-col gap-2">
         <DirectoryMap
           results={results}
@@ -285,6 +323,7 @@ function ResultRow({
 }) {
   const state = openState(cafe, now);
   const photo = cafe.photos[0];
+  const today = scheduleHappenings(cafe.happenings, now, 0)[0];
   return (
     <li
       ref={refCallback}
@@ -305,6 +344,11 @@ function ResultRow({
         <p className="truncate text-sm text-coffee">
           {[cafe.neighborhood, cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null].filter(Boolean).join(" · ")}
         </p>
+        {today ? (
+          <p className="truncate text-sm font-semibold text-matcha">
+            {HAPPENING_KIND_ICONS[today.happening.kind]} Hoy: {today.happening.title}
+          </p>
+        ) : null}
         <p className="mt-auto flex items-center justify-between gap-2 text-sm">
           <span className={state === "open" ? "font-semibold text-matcha" : "text-coffee"}>{OPEN_STATE_LABELS[state]}</span>
           <button type="button" onClick={onFocusMap} className="min-h-8 font-semibold text-coffee underline">

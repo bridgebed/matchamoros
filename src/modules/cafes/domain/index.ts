@@ -1,5 +1,6 @@
 // Dominio puro de cafeterías (sin UI ni servidor): seguro para cualquier módulo y para pruebas.
 export {
+  formatTime,
   isOpenAt,
   isOpenAtMoment,
   parseTime,
