@@ -43,7 +43,7 @@ const pilea = cafe({
   lng: -97.489,
   priceLevel: 2,
   attributes: { wifi: true, board_games: true },
-  menu: [{ name: "V60 Chiapas", categoryKey: "filtrado", tags: [], prices: [] }],
+  menu: [{ name: "V60 Chiapas", categoryKey: "filtrado", tags: [], seasonal: false, prices: [] }],
 });
 const risato = cafe({
   slug: "risato",
@@ -53,7 +53,7 @@ const risato = cafe({
   lng: -97.53,
   priceLevel: 3,
   attributes: { wifi: true },
-  menu: [{ name: "Matcha latte", categoryKey: "te_matcha", tags: ["avena"], prices: [] }],
+  menu: [{ name: "Matcha latte", categoryKey: "te_matcha", tags: ["avena"], seasonal: false, prices: [] }],
 });
 const nativo = cafe({ slug: "nativo", name: "Nativo Café", status: "temporarily_closed", lat: 25.8679, lng: -97.5127 });
 const luna = cafe({ slug: "luna", name: "Luna 83", status: "closed" });
@@ -149,16 +149,14 @@ describe("Voy a tener suerte", () => {
   });
 });
 
-import { formatTime, openState, weeklySchedule } from "./status";
+import { describeOpenState, openState } from "./status";
 
 describe("estado y horario", () => {
-  it("formatea horas y arma la semana desde el lunes", () => {
-    expect(formatTime("08:00")).toBe("8:00 a.m.");
-    expect(formatTime("00:30")).toBe("12:30 a.m.");
-    expect(formatTime("20:15")).toBe("8:15 p.m.");
-    const week = weeklySchedule(pilea.hours);
-    expect(week[0].label).toBe("Lunes");
-    expect(week[2]).toEqual({ weekday: 3, label: "Miércoles", shifts: ["8:00 a.m. – 8:00 p.m."] });
+  it("dice a qué hora cierra o vuelve a abrir", () => {
+    expect(describeOpenState(pilea, wednesday10am)).toBe("Abierto · cierra 8:00 p.m.");
+    expect(describeOpenState(pilea, wednesday11pm)).toMatch(/^Cerrado · abre .*8:00 a\.m\.$/);
+    expect(describeOpenState(nativo, wednesday10am)).toBe("Cerrado temporalmente");
+    expect(describeOpenState(cafe({ hours: [] }), wednesday10am)).toBe("Sin horario");
   });
 
   it("distingue abierto, cerrado, temporal y sin horario", () => {

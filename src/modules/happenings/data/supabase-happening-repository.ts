@@ -61,6 +61,11 @@ export class SupabaseHappeningRepository implements HappeningRepository {
     return { id: data.id };
   }
 
+  async setPublished(id: string, isPublished: boolean): Promise<void> {
+    const { error } = await this.db.from("happenings").update({ is_published: isPublished }).eq("id", id).select("id").single();
+    if (error) throw toRepositoryError(error, "No se pudo cambiar la visibilidad");
+  }
+
   async remove(id: string): Promise<void> {
     const { error } = await this.db.from("happenings").delete().eq("id", id);
     if (error) throw toRepositoryError(error, "No se pudo borrar");

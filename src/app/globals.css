@@ -17,6 +17,11 @@
   --color-clay-ink: #3a2219; /* texto sobre terracota */
   --color-clay-deep: #a8553a; /* terracota legible como texto */
   --color-sky: #b0c5c8; /* fondos suaves */
+  --color-event: #dce7e8; /* boleto de evento */
+  --color-event-ink: #3f6670;
+  --color-promo: #f3ddd2; /* boleto de promo (tinta: clay-deep) */
+  --color-season: #e4ebcf; /* boleto de temporada */
+  --color-season-ink: #55703a;
   --color-bean: #7f3e2c; /* granos de calificación */
   --font-sans: var(--font-nunito), system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;

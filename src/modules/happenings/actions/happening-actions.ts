@@ -24,6 +24,19 @@ export async function saveHappening(cafeId: string, input: unknown): Promise<Act
   });
 }
 
+/** Muestra u oculta en el directorio sin tocar lo demás. */
+export async function setHappeningPublished(id: string, isPublished: boolean): Promise<ActionResult> {
+  const parsed = z.object({ id: idSchema, isPublished: z.boolean() }).safeParse({ id, isPublished });
+  if (!parsed.success) return { ok: false, error: "Registro inválido." };
+
+  return runAction(async () => {
+    await (await getHappeningRepository()).setPublished(parsed.data.id, parsed.data.isPublished);
+    refresh();
+    invalidateDirectory();
+    return { ok: true, data: undefined, message: parsed.data.isPublished ? "Ya se ve en el directorio" : "Oculto del directorio" };
+  });
+}
+
 export async function deleteHappening(id: string): Promise<ActionResult> {
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) return { ok: false, error: "Registro inválido." };

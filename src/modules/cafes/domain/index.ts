@@ -1,8 +1,10 @@
 // Dominio puro de cafeterías (sin UI ni servidor): seguro para cualquier módulo y para pruebas.
 export {
+  closingTime,
   formatTime,
   isOpenAt,
   isOpenAtMoment,
+  nextOpening,
   parseTime,
   toLocalMoment,
   type LocalMoment,
@@ -20,11 +22,13 @@ export {
   describeDays,
   describeRange,
   describeSchedule,
+  scheduleRows,
   toBlocks,
   toggleDay,
   toShifts,
   WEEK_ORDER,
   type ScheduleBlock,
+  type ScheduleRow,
   type SchedulePreset,
   type TimeRange,
 } from "./schedule";

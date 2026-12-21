@@ -1,4 +1,4 @@
-import { formatTime, parseTime, type LocalMoment } from "@/modules/cafes/domain";
+import { describeDays, formatTime, parseTime, type LocalMoment, type Weekday } from "@/modules/cafes/domain";
 import type { Happening } from "./schemas";
 
 /**
@@ -123,4 +123,28 @@ export function describeWhen(h: Happening, status: HappeningStatus, now: LocalMo
     if (h.endsOn) parts.push(`hasta ${formatShortDate(h.endsOn)}`);
   }
   return parts.join(" · ");
+}
+
+/** Etiqueta corta de cuándo toca: "Ahora", "Hoy", "Mañana" o "sáb 20 dic". */
+export function whenLabel(status: HappeningStatus, now: LocalMoment): string {
+  if (status.state === "now") return "Ahora";
+  if (status.state === "today") return "Hoy";
+  if (daysBetween(now.date, status.date) === 1) return "Mañana";
+  return `${WEEKDAY_SHORT[weekdayOf(status.date)]} ${formatShortDate(status.date)}`;
+}
+
+/** La regla completa, sin la fecha próxima: "Lun a Vie · 4:00 p.m. – 6:00 p.m. · hasta el 31 dic". */
+export function describeRule(h: Pick<Happening, "startsOn" | "endsOn" | "weekdays" | "startsAt" | "endsAt">): string {
+  const time = formatTimeRange(h);
+  if (h.endsOn === h.startsOn) return time ?? "Todo el día";
+  const days = h.weekdays.length > 0 ? describeDays(h.weekdays as Weekday[]) : "Todos los días";
+  return [days, time, h.endsOn ? `hasta el ${formatShortDate(h.endsOn)}` : null].filter(Boolean).join(" · ");
+}
+
+/** Para ordenar la lista del diario: vigente (ya empezó), próxima o pasada. */
+export type HappeningPhase = "current" | "upcoming" | "past";
+
+export function happeningPhase(h: Happening, now: LocalMoment): HappeningPhase {
+  if (happeningStatus(h, now) === null) return "past";
+  return h.startsOn > now.date ? "upcoming" : "current";
 }

@@ -12,5 +12,5 @@ export {
   type DirectoryView,
 } from "./url-state";
 export { matchesQuery, normalizeText } from "./search";
-export { OPEN_STATE_LABELS, openState, weeklySchedule } from "./status";
+export { describeOpenState, OPEN_STATE_LABELS, openState } from "./status";
 export type * from "./types";

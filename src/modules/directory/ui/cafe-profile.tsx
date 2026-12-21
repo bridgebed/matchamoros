@@ -1,182 +1,188 @@
+import type { ReactNode } from "react";
 import { AttributeIcon } from "@/modules/cafes";
-import type { LocalMoment } from "@/modules/cafes/domain";
-import { scheduleHappenings } from "@/modules/happenings/domain";
-import { HappeningCard } from "@/modules/happenings";
+import { DAY_NAME, scheduleRows, type LocalMoment } from "@/modules/cafes/domain";
+import { HappeningTicket } from "@/modules/happenings";
+import { scheduleHappenings, type ScheduledHappening } from "@/modules/happenings/domain";
 import { groupBy } from "@/shared/lib/collections";
-import { directionsLinks } from "../domain/geo";
-import { OPEN_STATE_LABELS, PRICE_LEVEL_LABELS, openState, weeklySchedule } from "../domain/status";
+import { BeanIcon, HeartIcon } from "@/shared/ui/icons";
+import { Card } from "@/shared/ui/page-shell";
+import { describeOpenState, openState, PRICE_LEVEL_LABELS } from "../domain/status";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "../domain/types";
+import { DirectionsButton } from "./directions-button";
+import { PhotoCover } from "./photo-cover";
+import { ProfileMenu, type MenuGroup } from "./profile-menu";
+import { QuickActions } from "./quick-actions";
 
-const mxn = (n: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
-
-/** Ficha pública de una cafetería. */
+/** Ficha pública de una cafetería. `notice` va arriba de todo y `journal` es la franja privada del diario. */
 export function CafeProfile({
   cafe,
   now,
   attributes,
   categories,
+  back,
+  notice,
+  journal,
 }: {
   cafe: DirectoryCafe;
   now: LocalMoment;
   attributes: DirectoryAttribute[];
   categories: DirectoryCategory[];
+  back: ReactNode;
+  notice?: ReactNode;
+  journal?: ReactNode;
 }) {
   const state = openState(cafe, now);
   const happenings = scheduleHappenings(cafe.happenings, now);
-  const links = directionsLinks(cafe);
-  const amenities = attributes.filter((a) => a.type === "boolean" && cafe.attributes[a.key] === true);
-  const otherAttributes = attributes.filter(
-    (a) => a.type !== "boolean" && cafe.attributes[a.key] !== undefined && cafe.attributes[a.key] !== null,
-  );
-  const categoryLabel = new Map(categories.map((c) => [c.key, c.label]));
-  const categoryOrder = new Map(categories.map((c, i) => [c.key, i]));
-  const menuGroups = groupBy(
-    [...cafe.menu].sort((a, b) => (categoryOrder.get(a.categoryKey) ?? 99) - (categoryOrder.get(b.categoryKey) ?? 99)),
-    (m) => m.categoryKey,
-  );
+  const today = happenings.filter((h) => h.status.state !== "upcoming");
+  const upcoming = happenings.filter((h) => h.status.state === "upcoming");
+  const chips = attributes.flatMap((a) => {
+    const value = cafe.attributes[a.key];
+    if (a.type === "boolean") return value === true ? [{ key: a.key, text: a.label }] : [];
+    return value === undefined || value === null || value === "" ? [] : [{ key: a.key, text: `${a.label}: ${String(value)}` }];
+  });
+  const schedule = scheduleRows(cafe.hours);
+  const place = [
+    cafe.neighborhood,
+    cafe.city !== "Matamoros" ? cafe.city : null,
+    cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null,
+  ].filter(Boolean);
+  const address = [cafe.address, cafe.neighborhood, cafe.city].filter(Boolean).join(", ");
 
   return (
-    <article className="flex flex-col gap-4">
-      {cafe.photos.length > 0 ? (
-        <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5">
-          {cafe.photos.map((p) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={p.url}
-              src={p.url}
-              alt={p.caption ?? cafe.name}
-              className="h-56 w-[85%] shrink-0 snap-center rounded-3xl object-cover"
-            />
-          ))}
-        </div>
-      ) : null}
-
-      <header>
-        <h2 className="font-serif text-3xl leading-tight">{cafe.name}</h2>
-        <p className="text-forest">
-          {[cafe.neighborhood, cafe.city !== "Matamoros" ? cafe.city : null, cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        <p className={`mt-1 font-semibold ${state === "open" ? "text-matcha" : "text-forest"}`}>{OPEN_STATE_LABELS[state]}</p>
-      </header>
-
-      <div className="grid grid-cols-2 gap-2">
-        <a
-          href={links.google}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
-        >
-          Cómo llegar
-        </a>
-        <a
-          href={links.waze}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-12 items-center justify-center rounded-2xl border border-forest font-semibold text-forest"
-        >
-          Abrir en Waze
-        </a>
+    <article className="flex flex-col gap-5">
+      <div>
+        <ProfileCover back={back}>
+          {cafe.photos.length > 0 ? <PhotoCover photos={cafe.photos} name={cafe.name} /> : <EmptyCover />}
+        </ProfileCover>
+        <header className="relative mx-0 -mt-10 flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft lg:mx-6">
+          {notice}
+          <h1 className="font-serif text-3xl font-semibold leading-tight">{cafe.name}</h1>
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
+            <span className={`rounded-full px-2.5 py-1 font-extrabold text-ink ${state === "open" ? "bg-leaf" : "bg-cream"}`}>
+              {describeOpenState(cafe, now)}
+            </span>
+            {place.length > 0 ? <span>{place.join(" · ")}</span> : null}
+          </p>
+          <DirectionsButton to={{ lat: cafe.lat, lng: cafe.lng }} />
+        </header>
       </div>
 
-      {cafe.description ? <p className="whitespace-pre-line">{cafe.description}</p> : null}
+      <QuickActions cafe={cafe} />
 
-      {happenings.length > 0 ? (
-        <section>
-          <h3 className="mb-2 font-serif text-xl">Eventos y promos</h3>
-          <ul className="flex flex-col gap-2">
-            {happenings.map((item) => (
-              <li key={item.happening.id}>
-                <HappeningCard item={item} now={now} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      <TicketRow title={`Hoy en ${cafe.name}`} items={today} now={now} />
+      <TicketRow title="Próximamente" items={upcoming} now={now} />
+
+      {cafe.description || chips.length > 0 ? (
+        <Card>
+          <SectionTitle>Cómo es</SectionTitle>
+          {cafe.description ? <p className="whitespace-pre-line">{cafe.description}</p> : null}
+          {chips.length > 0 ? (
+            <ul className={`flex flex-wrap gap-2 ${cafe.description ? "mt-3" : ""}`}>
+              {chips.map((c) => (
+                <li key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-leaf px-3 py-1.5 text-sm font-bold">
+                  <AttributeIcon attributeKey={c.key} size={16} />
+                  {c.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Card>
       ) : null}
 
-      {amenities.length > 0 || otherAttributes.length > 0 ? (
-        <section>
-          <h3 className="mb-2 font-serif text-xl">Lo que ofrece</h3>
-          <ul className="flex flex-wrap gap-2">
-            {amenities.map((a) => (
-              <li key={a.key} className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-sm font-semibold">
-                <AttributeIcon attributeKey={a.key} size={16} />
-                {a.label}
-              </li>
-            ))}
-            {otherAttributes.map((a) => (
-              <li key={a.key} className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-sm font-semibold">
-                <AttributeIcon attributeKey={a.key} size={16} />
-                {a.label}: {String(cafe.attributes[a.key])}
-              </li>
-            ))}
+      {schedule.length > 0 ? (
+        <Card>
+          <div className="flex items-baseline justify-between gap-3">
+            <SectionTitle>Horario</SectionTitle>
+            <span className="text-sm font-extrabold text-forest">Hoy es {DAY_NAME[now.weekday].toLowerCase()}</span>
+          </div>
+          <ul className="-mx-2.5 flex flex-col gap-0.5">
+            {schedule.map((row) => {
+              const isToday = row.days.includes(now.weekday);
+              return (
+                <li key={row.label} className={`flex justify-between gap-3 rounded-xl px-2.5 py-1.5 ${isToday ? "bg-leaf font-extrabold" : ""}`}>
+                  <span>{row.label}</span>
+                  <span className="text-right">{row.hours}</span>
+                </li>
+              );
+            })}
           </ul>
-        </section>
-      ) : null}
-
-      {cafe.hours.length > 0 ? (
-        <section>
-          <h3 className="mb-2 font-serif text-xl">Horario</h3>
-          <ul>
-            {weeklySchedule(cafe.hours).map((d) => (
-              <li
-                key={d.weekday}
-                className={`flex justify-between gap-3 py-0.5 ${d.weekday === now.weekday ? "font-bold" : ""}`}
-              >
-                <span>{d.label}</span>
-                <span className="text-right">{d.shifts.length ? d.shifts.join(", ") : "Cerrado"}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </Card>
       ) : null}
 
       {cafe.menu.length > 0 ? (
-        <section>
-          <h3 className="mb-2 font-serif text-xl">Menú</h3>
-          {menuGroups.map(([key, items]) => (
-            <div key={key} className="mb-3">
-              <h4 className="font-semibold text-forest">{categoryLabel.get(key) ?? key}</h4>
-              <ul>
-                {items.map((m) => (
-                  <li key={m.name} className="flex justify-between gap-3 border-b border-latte/50 py-1">
-                    <span>{m.name}</span>
-                    <span className="shrink-0 text-right text-sm">
-                      {m.prices
-                        .map((p) => (p.sizeLabel && p.sizeLabel !== "Único" ? `${p.sizeLabel} ${mxn(p.priceMxn)}` : mxn(p.priceMxn)))
-                        .join(" · ")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
+        <Card>
+          <SectionTitle>Menú</SectionTitle>
+          <ProfileMenu groups={menuGroups(cafe, categories)} />
+        </Card>
       ) : null}
 
-      {cafe.address || cafe.phone || cafe.instagram || cafe.website ? (
-        <section className="flex flex-col gap-1">
-          <h3 className="mb-1 font-serif text-xl">Contacto</h3>
-          {cafe.address ? <p>{cafe.address}</p> : null}
-          {cafe.phone ? (
-            <a href={`tel:${cafe.phone.replace(/[^\d+]/g, "")}`} className="text-forest underline">
-              {cafe.phone}
-            </a>
-          ) : null}
-          {cafe.instagram ? (
-            <a href={`https://instagram.com/${cafe.instagram}`} target="_blank" rel="noreferrer" className="text-forest underline">
-              @{cafe.instagram}
-            </a>
-          ) : null}
-          {cafe.website ? (
-            <a href={cafe.website} target="_blank" rel="noreferrer" className="break-all text-forest underline">
-              {cafe.website.replace(/^https?:\/\/(www\.)?/, "")}
-            </a>
-          ) : null}
-        </section>
-      ) : null}
+      {journal}
+
+      {cafe.address ? <p className="px-4 text-center text-sm">{address}</p> : null}
     </article>
   );
+}
+
+/** Marco de la portada: de borde a borde en el celular, con el botón de regresar flotando encima. */
+export function ProfileCover({ back, children }: { back: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="relative -mx-5 h-72 overflow-hidden rounded-b-[2rem] bg-forest lg:mx-0 lg:h-96 lg:rounded-[2rem]">
+      {children}
+      <div className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))]">{back}</div>
+    </div>
+  );
+}
+
+const MOTIF: readonly { left: string; top: string; rotate: number; heart?: boolean }[] = [
+  { left: "26%", top: "12%", rotate: -20 },
+  { left: "58%", top: "8%", rotate: 25, heart: true },
+  { left: "86%", top: "20%", rotate: -10 },
+  { left: "8%", top: "48%", rotate: 30, heart: true },
+  { left: "42%", top: "40%", rotate: -35 },
+  { left: "72%", top: "48%", rotate: 15 },
+  { left: "22%", top: "70%", rotate: 10 },
+  { left: "56%", top: "72%", rotate: -15, heart: true },
+  { left: "90%", top: "68%", rotate: 35 },
+];
+
+/** Sin fotos: granos y corazones del logo sobre verde. */
+function EmptyCover() {
+  return (
+    <div aria-hidden className="size-full text-paper">
+      {MOTIF.map(({ left, top, rotate, heart }) => (
+        <span key={`${left}${top}`} className="absolute opacity-25" style={{ left, top, transform: `rotate(${rotate}deg)` }}>
+          {heart ? <HeartIcon size={26} /> : <BeanIcon size={24} filled={false} />}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const SectionTitle = ({ children }: { children: ReactNode }) => <h2 className="mb-2.5 font-serif text-xl font-semibold">{children}</h2>;
+
+/** Boletos en fila que se desliza; si solo hay uno, ocupa todo el ancho. */
+function TicketRow({ title, items, now }: { title: string; items: ScheduledHappening[]; now: LocalMoment }) {
+  if (items.length === 0) return null;
+  const single = items.length === 1;
+  return (
+    <section>
+      <SectionTitle>{title}</SectionTitle>
+      <ul className={single ? "" : "-mx-5 flex snap-x scroll-px-5 items-start gap-2.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none]"}>
+        {items.map(({ happening }) => (
+          <li key={happening.id} className={single ? "" : "w-72 shrink-0 snap-start"}>
+            <HappeningTicket happening={happening} now={now} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Categorías con productos, en el orden del catálogo. */
+function menuGroups(cafe: DirectoryCafe, categories: DirectoryCategory[]): MenuGroup[] {
+  const order = new Map(categories.map((c, i) => [c.key, i]));
+  const labels = new Map(categories.map((c) => [c.key, c.label]));
+  const position = (key: string) => order.get(key) ?? categories.length;
+  const sorted = [...cafe.menu].sort((a, b) => position(a.categoryKey) - position(b.categoryKey));
+  return groupBy(sorted, (m) => m.categoryKey).map(([key, items]) => ({ key, label: labels.get(key) ?? key, items }));
 }

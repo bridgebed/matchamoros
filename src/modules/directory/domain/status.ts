@@ -1,6 +1,4 @@
-import { formatTime, type LocalMoment, type OpeningShift } from "@/modules/cafes/domain";
-
-export { formatTime };
+import { closingTime, DAY_NAME, formatTime, nextOpening, type LocalMoment } from "@/modules/cafes/domain";
 import { isOpenNow } from "./filters";
 import type { DirectoryCafe } from "./types";
 
@@ -19,18 +17,20 @@ export const OPEN_STATE_LABELS: Record<OpenState, string> = {
   "temporarily-closed": "Cerrado temporalmente",
 };
 
-export const WEEKDAY_LABELS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-
-/** Horario semanal empezando en lunes, con los turnos de cada día ya formateados. */
-export function weeklySchedule(hours: OpeningShift[]): { weekday: number; label: string; shifts: string[] }[] {
-  return [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
-    weekday,
-    label: WEEKDAY_LABELS[weekday],
-    shifts: hours
-      .filter((h) => h.weekday === weekday)
-      .sort((a, b) => a.opensAt.localeCompare(b.opensAt))
-      .map((h) => `${formatTime(h.opensAt)} – ${formatTime(h.closesAt)}`),
-  }));
+/** Estado con la hora que importa: "Abierto · cierra 8:00 p.m.", "Cerrado · abre mañana 8:00 a.m.". */
+export function describeOpenState(cafe: DirectoryCafe, now: LocalMoment): string {
+  const state = openState(cafe, now);
+  if (state === "open") {
+    const closes = closingTime(cafe.hours, now);
+    return closes ? `Abierto · cierra ${formatTime(closes)}` : OPEN_STATE_LABELS.open;
+  }
+  if (state === "closed") {
+    const next = nextOpening(cafe.hours, now);
+    if (!next) return OPEN_STATE_LABELS.closed;
+    const day = next.inDays === 0 ? "" : next.inDays === 1 ? "mañana " : `el ${DAY_NAME[next.weekday].toLowerCase()} `;
+    return `Cerrado · abre ${day}${formatTime(next.opensAt)}`;
+  }
+  return OPEN_STATE_LABELS[state];
 }
 
 export const PRICE_LEVEL_LABELS: Record<number, string> = { 1: "$", 2: "$$", 3: "$$$", 4: "$$$$" };
