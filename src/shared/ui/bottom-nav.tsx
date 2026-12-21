@@ -13,9 +13,16 @@ const NAV_ITEMS = [
 const isActive = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-/** Barra inferior flotante en forma de pastilla. La sección actual se resalta en crema. */
+/** Barra inferior flotante que resalta la sección actual. */
 export function BottomNav() {
-  const pathname = usePathname();
+  return <NavBar pathname={usePathname()} />;
+}
+
+/**
+ * Barra inferior flotante en forma de pastilla. La sección actual se resalta en crema.
+ * Sin `pathname` (mientras se prerenderiza una ruta dinámica) no resalta ninguna.
+ */
+export function NavBar({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Principal"
@@ -23,7 +30,7 @@ export function BottomNav() {
     >
       <ul className="mx-auto flex h-16 max-w-md items-center justify-around rounded-full bg-forest px-2 shadow-[0_10px_24px_rgb(47_69_53/0.3)]">
         {NAV_ITEMS.map(({ href, label, Icon }) => {
-          const active = isActive(pathname, href);
+          const active = pathname !== null && isActive(pathname, href);
           return (
             <li key={href}>
               <Link

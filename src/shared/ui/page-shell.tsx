@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { APP_NAME } from "@/shared/lib/config";
-import { BottomNav } from "./bottom-nav";
+import { BottomNav, NavBar } from "./bottom-nav";
 import { BackIcon } from "./icons";
 
 /**
@@ -36,7 +36,10 @@ export function PageShell({
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4">{children}</main>
-      <BottomNav />
+      {/* La ruta actual solo se conoce al pedir la página: en rutas dinámicas llega después. */}
+      <Suspense fallback={<NavBar pathname={null} />}>
+        <BottomNav />
+      </Suspense>
     </div>
   );
 }
