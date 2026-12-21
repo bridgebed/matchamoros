@@ -6,6 +6,7 @@ import type {
   AttributeDefinition,
   CafeDetail,
   CafeRepository,
+  CafeSchedule,
   CafeSummary,
 } from "./cafe-repository";
 
@@ -109,6 +110,19 @@ export class SupabaseCafeRepository implements CafeRepository {
     }));
   }
 
+  async listSchedules(): Promise<CafeSchedule[]> {
+    const { data, error } = await this.db
+      .from("cafes")
+      .select("id, name, cafe_hours!inner(weekday, opens_at, closes_at)")
+      .order("name");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar los horarios");
+    return data.map((c) => ({
+      id: c.id,
+      name: c.name,
+      hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: toHHMM(h.opens_at), closesAt: toHHMM(h.closes_at) })),
+    }));
+  }
+
   async create(input: CafeInput): Promise<{ id: string }> {
     const { data, error } = await this.db.from("cafes").insert(toRow(input)).select("id").single();
     if (error?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, error.code);
@@ -125,9 +139,17 @@ export class SupabaseCafeRepository implements CafeRepository {
   }
 
   async update(id: string, input: CafeInput): Promise<void> {
-    const { error } = await this.db.from("cafes").update(toRow(input)).eq("id", id);
+    // Publicar es una acción aparte, desde el interruptor de la ficha.
+    const row = toRow(input);
+    delete row.is_published;
+    const { error } = await this.db.from("cafes").update(row).eq("id", id);
     if (error?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, error.code);
     if (error) throw toRepositoryError(error, "No se pudo guardar la cafetería");
+  }
+
+  async setPublished(id: string, isPublished: boolean): Promise<void> {
+    const { error } = await this.db.from("cafes").update({ is_published: isPublished }).eq("id", id);
+    if (error) throw toRepositoryError(error, "No se pudo cambiar la visibilidad");
   }
 
   async replaceHours(id: string, hours: HoursInput): Promise<void> {

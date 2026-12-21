@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromLocalInputValue, greetingFor, isLocalInputValue, localMonthKey, toLocalInputValue } from "./datetime";
+import { fromLocalInputValue, greetingFor, isLocalInputValue, localMonthKey, toLocalInputValue, formatRelativeDays } from "./datetime";
 
 const TZ = "America/Matamoros";
 
@@ -32,5 +32,16 @@ describe("greetingFor", () => {
     expect(greetingFor(new Date("2026-12-20T14:00:00Z"), tz)).toBe("Buenos días"); // 8 am
     expect(greetingFor(new Date("2026-12-20T21:00:00Z"), tz)).toBe("Buenas tardes"); // 3 pm
     expect(greetingFor(new Date("2026-12-21T03:00:00Z"), tz)).toBe("Buenas noches"); // 9 pm
+  });
+});
+
+describe("formatRelativeDays", () => {
+  const tz = "America/Matamoros";
+  it("cuenta días locales", () => {
+    expect(formatRelativeDays("2026-12-21T15:00:00Z", "2026-12-21", tz)).toBe("hoy");
+    // 2 a.m. UTC del 21 es la noche del 20 en Matamoros.
+    expect(formatRelativeDays("2026-12-21T02:00:00Z", "2026-12-21", tz)).toBe("ayer");
+    expect(formatRelativeDays("2026-12-16T18:00:00Z", "2026-12-21", tz)).toBe("hace 5 días");
+    expect(formatRelativeDays("2026-11-03T18:00:00Z", "2026-12-21", tz)).toBe("el 3 de nov");
   });
 });

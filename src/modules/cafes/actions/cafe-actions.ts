@@ -27,15 +27,15 @@ export async function saveCafe(_prev: ActionResult<{ id: string }> | null, formD
     if (typeof id === "string" && idSchema.safeParse(id).success) {
       await repo.update(id, parsed.data);
       refresh();
-    invalidateDirectory();
-      return { ok: true, data: { id }, message: "Guardado." };
+      invalidateDirectory();
+      return { ok: true, data: { id }, message: "Datos guardados." };
     }
     const created = await repo.create(parsed.data);
     invalidateDirectory();
     return { ok: true, data: created };
   });
 
-  if (result.ok && !id) redirect(`/diario/cafeterias/${result.data.id}`);
+  if (result.ok && !id) redirect(`/diario/cafeterias/${result.data.id}?nueva=1`);
   return result;
 }
 
@@ -64,5 +64,22 @@ export async function saveCafeAttributes(cafeId: string, attributes: unknown): P
     refresh();
     invalidateDirectory();
     return { ok: true, data: undefined, message: "Atributos guardados." };
+  });
+}
+
+/** Muestra u oculta la cafetería en el directorio público. */
+export async function setCafePublished(cafeId: string, isPublished: boolean): Promise<ActionResult> {
+  const parsedId = idSchema.safeParse(cafeId);
+  if (!parsedId.success) return { ok: false, error: "Cafetería inválida." };
+
+  return runAction(async () => {
+    await (await getCafeRepository()).setPublished(parsedId.data, isPublished === true);
+    refresh();
+    invalidateDirectory();
+    return {
+      ok: true,
+      data: undefined,
+      message: isPublished ? "Ya aparece en el directorio." : "Quedó oculta del directorio.",
+    };
   });
 }

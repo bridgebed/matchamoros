@@ -10,6 +10,7 @@ import { BottomNav, NavBar } from "./bottom-nav";
  * `eyebrow` reemplaza el nombre de la app arriba del título (p. ej. un saludo).
  * `back` muestra un botón para regresar en lugar del logo: un destino fijo o un
  * elemento propio (p. ej. uno que use el Atrás del navegador).
+ * `aside` va a la derecha del título.
  * `wide` deja que la pantalla use todo el ancho en escritorio (directorio, Descubrir).
  */
 export function PageShell({
@@ -17,12 +18,15 @@ export function PageShell({
   eyebrow,
   back,
   wide = false,
+  aside,
   children,
 }: {
   title: string;
   eyebrow?: ReactNode;
   back?: { href: string; label: string } | ReactElement;
   wide?: boolean;
+  /** Algo a la derecha del título (p. ej. un interruptor). */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -36,10 +40,11 @@ export function PageShell({
             <Image src="/brand/logo.png" alt="" width={48} height={48} className="rounded-full" priority />
           </Link>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-matcha">{eyebrow ?? APP_NAME}</p>
           <h1 className="font-serif text-3xl font-semibold leading-tight text-ink">{title}</h1>
         </div>
+        {aside ? <div className="shrink-0 self-start">{aside}</div> : null}
       </header>
       <main className="flex flex-1 flex-col gap-4">{children}</main>
       {/* La ruta actual solo se conoce al pedir la página: en rutas dinámicas llega después. */}

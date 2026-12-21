@@ -1,31 +1,40 @@
 "use client";
 
-import type { Map as MapLibreMap, Marker } from "maplibre-gl";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_CENTER } from "@/shared/lib/config";
+import type { LatLng } from "@/shared/lib/geo";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
 import { applyCozyMapTheme } from "@/shared/lib/map-theme";
-import { Button } from "@/shared/ui/form";
-
-interface LatLng {
-  lat: number;
-  lng: number;
-}
+import { CrosshairIcon } from "@/shared/ui/icons";
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /**
- * Mapa para ubicar la cafetería: toca el mapa o arrastra el pin.
- * Escribe lat/lng en inputs ocultos para que el formulario los envíe.
+ * Mapa para ubicar la cafetería: el pin se queda fijo al centro y tú mueves el mapa
+ * (más fácil con el dedo que atinarle a un pin). Escribe lat/lng en inputs ocultos
+ * para que el formulario los envíe, y avisa cada vez que el pin se asienta.
  */
-export function LocationPicker({ initial, error }: { initial: LatLng | null; error?: string[] }) {
+export function LocationPicker({
+  initial,
+  onChange,
+  className = "h-72",
+}: {
+  initial: LatLng | null;
+  onChange?: (point: LatLng) => void;
+  className?: string;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const markerRef = useRef<Marker | null>(null);
+  const onChangeRef = useRef(onChange);
   const [point, setPoint] = useState<LatLng | null>(initial);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,25 +46,20 @@ export function LocationPicker({ initial, error }: { initial: LatLng | null; err
         container: containerRef.current,
         style: MAP_STYLE_URL,
         center: [start.lng, start.lat],
-        zoom: initial ? 16 : 13,
+        zoom: initial ? 17 : 13,
+        attributionControl: { compact: true },
       });
       applyCozyMapTheme(map);
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
-
-      const marker = new maplibre.Marker({ color: "#44604a", draggable: true });
-      marker.on("dragend", () => {
-        const { lat, lng } = marker.getLngLat();
-        setPoint({ lat: round(lat), lng: round(lng) });
+      // Solo cuenta lo que mueve la persona (no el acomodo inicial del mapa).
+      map.on("moveend", (e) => {
+        if (!("originalEvent" in e) && !("byUser" in e)) return;
+        const c = map.getCenter();
+        const next = { lat: round(c.lat), lng: round(c.lng) };
+        setPoint(next);
+        onChangeRef.current?.(next);
       });
-      if (initial) marker.setLngLat([initial.lng, initial.lat]).addTo(map);
-
-      map.on("click", (e) => {
-        marker.setLngLat(e.lngLat).addTo(map);
-        setPoint({ lat: round(e.lngLat.lat), lng: round(e.lngLat.lng) });
-      });
-
       mapRef.current = map;
-      markerRef.current = marker;
     });
 
     return () => {
@@ -77,17 +81,12 @@ export function LocationPicker({ initial, error }: { initial: LatLng | null; err
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false);
-        const next = { lat: round(coords.latitude), lng: round(coords.longitude) };
-        setPoint(next);
-        const map = mapRef.current;
-        if (map && markerRef.current) {
-          markerRef.current.setLngLat([next.lng, next.lat]).addTo(map);
-          map.flyTo({ center: [next.lng, next.lat], zoom: 17 });
-        }
+        // `byUser` marca el movimiento como elegido por la persona.
+        mapRef.current?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 17 }, { byUser: true });
       },
       () => {
         setLocating(false);
-        setGeoError("No se pudo obtener tu ubicación. Toca el mapa para poner el pin.");
+        setGeoError("No se pudo obtener tu ubicación. Mueve el mapa hasta la cafetería.");
       },
       { enableHighAccuracy: true, timeout: 10000 },
     );
@@ -95,27 +94,33 @@ export function LocationPicker({ initial, error }: { initial: LatLng | null; err
 
   return (
     <div className="flex flex-col gap-2">
-      <div
-        ref={containerRef}
-        className="h-64 w-full overflow-hidden rounded-2xl border border-latte"
-        aria-label="Mapa para ubicar la cafetería"
-      />
+      <div className={`relative w-full overflow-hidden rounded-[1.75rem] bg-leaf shadow-soft ${className}`}>
+        <div ref={containerRef} className="absolute inset-0" aria-label="Mapa: muévelo para poner el pin en la cafetería" />
+        {/* El pin vive encima del mapa, con la punta justo en el centro. */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
+          <div className="flex size-11 -rotate-45 items-center justify-center rounded-[50%_50%_50%_0] bg-forest shadow-[0_4px_10px_rgb(47_69_53/0.35)]">
+            <span className="block h-5 w-3.5 rotate-45 rounded-[50%] bg-bean" />
+          </div>
+        </div>
+        <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-3.5 -translate-x-1/2 translate-y-0.5 rounded-[50%] bg-ink/25" />
+        {point ? null : (
+          <p className="pointer-events-none absolute inset-x-14 top-3 rounded-full bg-card px-3 py-2 text-center text-sm font-bold text-ink shadow-soft">
+            Mueve el mapa: el pin se queda al centro
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={useMyLocation}
+          disabled={locating}
+          className="absolute bottom-3 right-3 flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-extrabold text-paper shadow-soft disabled:opacity-70"
+        >
+          <CrosshairIcon size={18} />
+          {locating ? "Buscando..." : "Estoy aquí"}
+        </button>
+      </div>
       <input type="hidden" name="lat" value={point?.lat ?? ""} />
       <input type="hidden" name="lng" value={point?.lng ?? ""} />
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-forest">
-          {point ? `${point.lat}, ${point.lng}` : "Toca el mapa para poner el pin."}
-        </p>
-        <Button variant="secondary" onClick={useMyLocation} disabled={locating}>
-          {locating ? "Buscando..." : "Estoy aquí"}
-        </Button>
-      </div>
       {geoError ? <p className="text-sm text-red-700">{geoError}</p> : null}
-      {error?.map((e) => (
-        <p key={e} className="text-sm text-red-700">
-          {e}
-        </p>
-      ))}
     </div>
   );
 }

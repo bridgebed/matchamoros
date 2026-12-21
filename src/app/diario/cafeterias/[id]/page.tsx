@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { z } from "zod";
-import { AttributePicker, CafeForm, HoursEditor } from "@/modules/cafes";
-import { toLocalMoment } from "@/modules/cafes/domain";
+import {
+  AttributeIcon,
+  AttributePicker,
+  CafeForm,
+  CafePreviewCard,
+  HoursEditor,
+  ProfileProgressCard,
+  PublishSwitch,
+} from "@/modules/cafes";
+import { describeSchedule, profileProgress, toLocalMoment } from "@/modules/cafes/domain";
 import { getCafeRepository } from "@/modules/cafes/server";
-import { CafeJournal } from "@/modules/journal";
+import { happeningStatus } from "@/modules/happenings/domain";
 import { HappeningEditor } from "@/modules/happenings";
 import { getHappeningRepository } from "@/modules/happenings/server";
+import { CafeJournal } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
@@ -16,21 +25,36 @@ import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
+import { formatRelativeDays } from "@/shared/lib/datetime";
+import { BackLink } from "@/shared/ui/back-link";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
+import { SheetRow } from "@/shared/ui/sheet-row";
+import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
 
-export const metadata: Metadata = { title: "Editar cafetería" };
+export const metadata: Metadata = { title: "Ficha de cafetería" };
+
+const PRICE = ["", "$", "$$", "$$$", "$$$$"];
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export default function EditCafePage({ params }: PageProps<"/diario/cafeterias/[id]">) {
   return (
-    <PageShell title="Editar cafetería" back={{ href: "/diario/cafeterias", label: "Mis cafeterías" }}>
-      <Suspense fallback={<p className="text-forest">Cargando...</p>}>
-        <CafeEditor params={params} />
-      </Suspense>
-    </PageShell>
+    <Suspense
+      fallback={
+        <PageShell title="Cargando..." back={{ href: "/diario/cafeterias", label: "Mis cafeterías" }}>
+          <div aria-hidden className="h-28 animate-pulse rounded-3xl bg-leaf" />
+        </PageShell>
+      }
+    >
+      <CafeEditor params={params} />
+    </Suspense>
   );
 }
 
+/**
+ * Ficha viva: cómo se verá en el directorio, cuánto le falta y un renglón por cada parte.
+ * Cada renglón resume lo capturado y abre su editor en una hoja.
+ */
 async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">, "params">) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -44,6 +68,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
+      cafes.listSchedules(),
       menu.listCategories(),
       menu.listByCafe(id),
       photos.listForOwner("cafe", id),
@@ -51,56 +76,149 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       happenings.listByCafe(id),
     ]);
   });
-  if (result.error !== null) return <LoadError message={result.error} />;
-  const [cafe, definitions, categories, items, cafePhotos, cafeVisits, cafeHappenings] = result.data;
+  const back = { href: "/diario/cafeterias", label: "Mis cafeterías" };
+  if (result.error !== null) {
+    return (
+      <PageShell title="Ficha de cafetería" back={back}>
+        <LoadError message={result.error} />
+      </PageShell>
+    );
+  }
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings] = result.data;
   if (!cafe) notFound();
 
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="font-serif text-2xl">{cafe.name}</h2>
-      {cafe.isPublished ? (
-        <Link href={`/c/${cafe.slug}`} className="text-forest underline">
-          Ver ficha pública
-        </Link>
-      ) : null}
-      <Section title={`Mis visitas (${cafeVisits.length})`} open={cafeVisits.length > 0}>
-        <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
-      </Section>
-      <Section title="Datos y ubicación" open={cafeVisits.length === 0}>
-        <CafeForm cafe={cafe} />
-      </Section>
-      <Section title={`Horarios${cafe.hours.length ? "" : " (sin capturar)"}`}>
-        <HoursEditor cafeId={cafe.id} initial={cafe.hours} />
-      </Section>
-      <Section title="Atributos">
-        <AttributePicker cafeId={cafe.id} definitions={definitions} initial={cafe.attributes} />
-      </Section>
-      <Section title={`Menú (${items.length})`}>
-        <MenuEditor cafeId={cafe.id} categories={categories} items={items} />
-      </Section>
-      <Section title="Importar menú (JSON)">
-        <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
-      </Section>
-      <Section title={`Eventos y promos (${cafeHappenings.length})`}>
-        <HappeningEditor cafeId={cafe.id} items={cafeHappenings} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />
-      </Section>
-      <Section title={`Fotos (${cafePhotos.length})`}>
-        <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} />
-      </Section>
-    </div>
-  );
-}
+  const now = toLocalMoment(new Date(), APP_TIME_ZONE);
+  const markedAttributes = definitions.filter((d) => {
+    const v = cafe.attributes[d.key];
+    return v !== null && v !== undefined && v !== false && v !== "";
+  });
+  const progress = profileProgress({
+    ...cafe,
+    hoursCount: cafe.hours.length,
+    attributesCount: markedAttributes.length,
+    menuCount: items.length,
+    photosCount: cafePhotos.length,
+  });
+  const schedule = describeSchedule(cafe.hours);
+  const contact = [cafe.instagram ? `@${cafe.instagram}` : null, cafe.phone, cafe.website?.replace(/^https?:\/\/(www\.)?/, "")].filter(Boolean);
+  const dataSummary = [cafe.address, cafe.neighborhood, cafe.priceLevel ? PRICE[cafe.priceLevel] : null, ...contact].filter(Boolean).join(" · ");
+  const seasonal = items.filter((i) => i.availableFrom || i.availableUntil).length;
+  const currentHappenings = cafeHappenings.filter((h) => happeningStatus(h, now) !== null);
+  const lastVisit = cafeVisits.map((v) => v.visitedAt).sort().at(-1);
 
-function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
-    <details open={open} className="group rounded-3xl bg-card shadow-soft p-4">
-      <summary className="flex min-h-10 cursor-pointer items-center justify-between font-serif text-xl">
-        {title}
-        <span aria-hidden className="text-forest transition group-open:rotate-180">
-          ▾
-        </span>
-      </summary>
-      <div className="mt-3">{children}</div>
-    </details>
+    <ToastProvider>
+      <NotifyFromUrl param="nueva" message="Listo. Ahora llena lo que sepas" />
+      <PageShell
+        title={cafe.name}
+        eyebrow={[cafe.neighborhood, cafe.city].filter(Boolean).join(" · ") || "Ficha de cafetería"}
+        back={<BackLink href={back.href} label={back.label} />}
+        aside={<PublishSwitch cafeId={cafe.id} isPublished={cafe.isPublished} />}
+      >
+        <CafePreviewCard
+          name={cafe.name}
+          neighborhood={cafe.neighborhood}
+          priceLevel={cafe.priceLevel}
+          status={cafe.status}
+          hours={cafe.hours}
+          photoUrl={cafePhotos[0]?.url ?? null}
+          now={now}
+        />
+        {cafe.isPublished ? (
+          <Link href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
+            Ver ficha pública
+          </Link>
+        ) : null}
+        <ProfileProgressCard progress={progress} />
+
+        <h2 className="mt-2 font-serif text-xl font-semibold">Lo que sabes de ella</h2>
+
+        <SheetRow
+          title="Datos y contacto"
+          summary={dataSummary || "Dirección, precio y cómo contactarla"}
+          state={progress.missing.some((p) => p === "datos" || p === "contacto" || p === "descripcion") ? "neutral" : "done"}
+        >
+          <CafeForm cafe={cafe} />
+        </SheetRow>
+
+        <SheetRow
+          title="Horario"
+          summary={schedule.length ? schedule.join(" · ") : "Sin capturar · se necesita para «Abierto ahora»"}
+          state={schedule.length ? "done" : "missing"}
+          actionLabel={schedule.length ? undefined : "Agregar"}
+        >
+          <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={schedules} />
+        </SheetRow>
+
+        <SheetRow
+          title="Cómo es"
+          state={markedAttributes.length ? "done" : "neutral"}
+          actionLabel={markedAttributes.length ? undefined : "Agregar"}
+          summary={
+            markedAttributes.length ? (
+              <span className="mt-1 flex flex-wrap gap-1.5">
+                {markedAttributes.slice(0, 4).map((d) => (
+                  <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">
+                    <AttributeIcon attributeKey={d.key} size={14} />
+                    {d.type === "boolean" ? d.label : String(cafe.attributes[d.key])}
+                  </span>
+                ))}
+                {markedAttributes.length > 4 ? (
+                  <span className="rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">+{markedAttributes.length - 4}</span>
+                ) : null}
+              </span>
+            ) : (
+              "Wifi, enchufes, terraza, ruido..."
+            )
+          }
+        >
+          <AttributePicker cafeId={cafe.id} definitions={definitions} initial={cafe.attributes} />
+        </SheetRow>
+
+        <SheetRow
+          title="Menú"
+          state={items.length ? "done" : "neutral"}
+          actionLabel={items.length ? undefined : "Agregar"}
+          summary={items.length ? `${plural(items.length, "producto", "productos")}${seasonal ? ` · ${seasonal} de temporada` : ""}` : "Captúralo a mano o impórtalo"}
+        >
+          <MenuEditor cafeId={cafe.id} categories={categories} items={items} />
+          <details className="rounded-2xl bg-card p-4 shadow-soft">
+            <summary className="cursor-pointer font-extrabold text-forest">Importar menú (JSON)</summary>
+            <div className="mt-3">
+              <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
+            </div>
+          </details>
+        </SheetRow>
+
+        <SheetRow
+          title="Eventos y promos"
+          actionLabel={currentHappenings.length ? undefined : "+ Agregar"}
+          summary={
+            currentHappenings.length
+              ? `${plural(currentHappenings.length, "vigente", "vigentes")}: ${currentHappenings.map((h) => h.title).join(", ")}`
+              : "Nada por ahora"
+          }
+        >
+          <HappeningEditor cafeId={cafe.id} items={cafeHappenings} now={now} />
+        </SheetRow>
+
+        <section className="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-soft">
+          <h3 className="text-base font-extrabold">Fotos</h3>
+          <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} />
+        </section>
+
+        <SheetRow
+          title="Mis visitas"
+          actionLabel={cafeVisits.length ? undefined : "Registrar"}
+          summary={
+            cafeVisits.length
+              ? `${plural(cafeVisits.length, "visita", "visitas")}${lastVisit ? ` · la última ${formatRelativeDays(lastVisit, now.date, APP_TIME_ZONE)}` : ""}`
+              : "Aún no la visitas"
+          }
+        >
+          <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
+        </SheetRow>
+      </PageShell>
+    </ToastProvider>
   );
 }

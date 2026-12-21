@@ -1,3 +1,4 @@
+import { AttributeIcon } from "@/modules/cafes";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { scheduleHappenings } from "@/modules/happenings/domain";
 import { HappeningCard } from "@/modules/happenings";
@@ -100,12 +101,14 @@ export function CafeProfile({
           <h3 className="mb-2 font-serif text-xl">Lo que ofrece</h3>
           <ul className="flex flex-wrap gap-2">
             {amenities.map((a) => (
-              <li key={a.key} className="rounded-full bg-cream px-3 py-1 text-sm">
-                ✓ {a.label}
+              <li key={a.key} className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-sm font-semibold">
+                <AttributeIcon attributeKey={a.key} size={16} />
+                {a.label}
               </li>
             ))}
             {otherAttributes.map((a) => (
-              <li key={a.key} className="rounded-full bg-cream px-3 py-1 text-sm">
+              <li key={a.key} className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-sm font-semibold">
+                <AttributeIcon attributeKey={a.key} size={16} />
                 {a.label}: {String(cafe.attributes[a.key])}
               </li>
             ))}

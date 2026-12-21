@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Button, StatusMessage } from "@/shared/ui/form";
+import { PlusIcon } from "@/shared/ui/icons";
 import { photosChanged } from "../actions/photo-actions";
 import { SupabasePhotoRepository } from "../data/photo-repository";
 import type { Photo, PhotoOwnerType } from "../domain/photo";
@@ -22,6 +23,8 @@ export function PhotoManager({
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const repo = () => new SupabasePhotoRepository(createClient());
 
   async function onFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -42,49 +45,83 @@ export function PhotoManager({
     }
   }
 
-  async function onRemove(photo: Photo) {
-    if (!window.confirm("¿Borrar esta foto?")) return;
-    setBusy("Borrando...");
+  async function act(label: string, task: () => Promise<void>) {
+    setBusy(label);
     setError(null);
     try {
-      await repo().remove(photo);
+      await task();
       void photosChanged().catch(() => undefined);
+      setSelectedId(null);
+      setConfirming(false);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo borrar la foto");
+      setError(e instanceof Error ? e.message : "No se pudo completar");
     } finally {
       setBusy(null);
     }
   }
 
+  const selected = photos.find((p) => p.id === selectedId) ?? null;
+
   return (
     <div className="flex flex-col gap-3">
-      {photos.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2">
-          {photos.map((p) => (
-            <li key={p.id} className="relative">
+      <ul className="grid grid-cols-4 gap-2">
+        {photos.map((p, i) => (
+          <li key={p.id} className="relative">
+            <button
+              type="button"
+              aria-pressed={selectedId === p.id}
+              aria-label={`${i === 0 ? "Portada" : `Foto ${i + 1}`}: ver opciones`}
+              onClick={() => {
+                setSelectedId(selectedId === p.id ? null : p.id);
+                setConfirming(false);
+              }}
+              className={`block w-full overflow-hidden rounded-2xl ${selectedId === p.id ? "ring-3 ring-forest ring-offset-2 ring-offset-card" : ""}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- ya viene comprimida y servida por Supabase */}
-              <img src={p.url} alt={p.caption ?? "Foto de la cafetería"} className="aspect-square w-full rounded-lg object-cover" />
-              <Button
-                variant="danger"
-                aria-label="Borrar foto"
-                className="absolute right-1 top-1 min-h-8 bg-card px-2 text-sm"
-                onClick={() => onRemove(p)}
-                disabled={busy !== null}
-              >
-                ✕
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-forest">Todavía no hay fotos.</p>
-      )}
-      <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-forest font-semibold text-forest">
-        {busy ?? "+ Agregar fotos"}
-        <input type="file" accept="image/*" multiple className="sr-only" onChange={onFiles} disabled={busy !== null} />
-      </label>
-      <p className="text-sm text-forest/80">Se reducen a 1600 px y menos de 1 MB antes de subir.</p>
+              <img src={p.url} alt="" className="aspect-square w-full object-cover" />
+            </button>
+            {i === 0 ? (
+              <span className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold">Portada</span>
+            ) : null}
+          </li>
+        ))}
+        <li>
+          <label className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-forest text-forest has-focus-visible:outline-2 has-focus-visible:outline-forest">
+            <PlusIcon size={26} />
+            <span className="sr-only">Agregar fotos</span>
+            <input type="file" accept="image/*" multiple className="sr-only" onChange={onFiles} disabled={busy !== null} />
+          </label>
+        </li>
+      </ul>
+
+      {selected ? (
+        <div className="flex flex-wrap gap-2">
+          {photos[0]?.id !== selected.id ? (
+            <Button
+              variant="secondary"
+              className="flex-1"
+              disabled={busy !== null}
+              onClick={() => act("Cambiando portada...", () => repo().makeCover(selected))}
+            >
+              Hacer portada
+            </Button>
+          ) : null}
+          {confirming ? (
+            <Button variant="danger" className="flex-1" disabled={busy !== null} onClick={() => act("Borrando...", () => repo().remove(selected))}>
+              Sí, borrarla
+            </Button>
+          ) : (
+            <Button variant="ghost" className="flex-1" disabled={busy !== null} onClick={() => setConfirming(true)}>
+              Borrar
+            </Button>
+          )}
+        </div>
+      ) : null}
+
+      <p className="text-sm text-forest">
+        {busy ?? (photos.length ? "Toca una foto para hacerla portada o borrarla." : "La primera que subas será la portada.")}
+      </p>
       {error ? <StatusMessage ok={false}>{error}</StatusMessage> : null}
     </div>
   );
