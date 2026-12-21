@@ -1,42 +1,49 @@
 import Link from "next/link";
+import { Beans } from "@/shared/ui/beans";
 import type { Visit } from "../data/visit-repository";
 import { visitScore } from "../domain/summary";
-import { cups, formatMxn, formatVisitDate, moodLabel } from "./format";
+import { formatMxn, formatVisitDate, moodLabel, visitDay } from "./format";
 
-/** Página de la bitácora: una visita resumida, con sello de fecha. */
+/** Página de la bitácora: una visita resumida, con etiqueta de fecha y la nota a mano. */
 export function VisitCard({ visit, showCafe = true }: { visit: Visit; showCafe?: boolean }) {
   const score = visitScore(visit);
+  const day = visitDay(visit.visitedAt);
   return (
     <Link
       href={`/diario/visitas/${visit.id}`}
-      className="block rounded-2xl border border-latte bg-white/70 p-4 shadow-sm transition active:scale-[0.99]"
+      className="flex gap-3.5 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.99]"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          {showCafe ? <p className="font-serif text-lg leading-tight">{visit.cafeName}</p> : null}
-          <p className="text-sm first-letter:uppercase text-coffee">{formatVisitDate(visit.visitedAt)}</p>
+      <span
+        aria-hidden
+        className="flex w-13 shrink-0 flex-col items-center justify-center self-start rounded-2xl bg-leaf py-2"
+      >
+        <span className="text-xs font-extrabold uppercase">{day.weekday}</span>
+        <span className="font-serif text-2xl font-semibold leading-none">{day.day}</span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            {showCafe ? <p className="font-serif text-lg font-semibold leading-tight">{visit.cafeName}</p> : null}
+            <p className="text-sm first-letter:uppercase text-forest">{formatVisitDate(visit.visitedAt)}</p>
+          </div>
+          {score !== null ? <Beans score={score} /> : null}
         </div>
-        {score !== null ? (
-          <span className="shrink-0 -rotate-6 rounded-full border-2 border-matcha px-2 py-0.5 text-sm font-bold text-matcha">
-            {score.toFixed(1)}
-          </span>
+        {visit.notes ? <p className="mt-1 line-clamp-2 font-hand text-xl leading-tight text-clay-deep">{visit.notes}</p> : null}
+        {visit.tastings.length > 0 ? (
+          <ul className="mt-2 flex flex-wrap gap-1">
+            {visit.tastings.map((t) => (
+              <li key={t.id} className="rounded-full bg-cream px-2.5 py-0.5 text-sm">
+                {t.name}
+              </li>
+            ))}
+          </ul>
         ) : null}
+        <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-forest">
+          {visit.mood ? <span>{moodLabel(visit.mood)}</span> : null}
+          {visit.spentMxn !== null ? <span>{formatMxn(visit.spentMxn)}</span> : null}
+          {visit.companions ? <span>con {visit.companions}</span> : null}
+        </p>
       </div>
-      {visit.tastings.length > 0 ? (
-        <ul className="mt-2 flex flex-wrap gap-1">
-          {visit.tastings.map((t) => (
-            <li key={t.id} className="rounded-full bg-cream px-2 py-0.5 text-sm">
-              {t.name} <span aria-label={`${t.score} de 5`}>{cups(t.score)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-coffee">
-        {visit.mood ? <span>{moodLabel(visit.mood)}</span> : null}
-        {visit.spentMxn !== null ? <span>{formatMxn(visit.spentMxn)}</span> : null}
-        {visit.companions ? <span>con {visit.companions}</span> : null}
-      </p>
-      {visit.notes ? <p className="mt-2 line-clamp-2 text-espresso/80">{visit.notes}</p> : null}
     </Link>
   );
 }

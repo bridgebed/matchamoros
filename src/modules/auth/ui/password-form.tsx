@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { updatePassword, type FormState } from "../actions/auth-actions";
 
-const inputClass = "min-h-12 rounded-xl border border-latte bg-white px-4 text-base";
+const inputClass = "min-h-12 rounded-2xl border border-latte bg-card px-4 text-base";
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(updatePassword, { status: "idle" });
@@ -17,7 +17,7 @@ export function PasswordForm() {
         Repítela
       </label>
       <input id="confirm-password" name="confirm" type="password" autoComplete="new-password" minLength={8} required className={inputClass} />
-      <button type="submit" disabled={pending} className="min-h-12 rounded-xl bg-coffee font-semibold text-paper disabled:opacity-60">
+      <button type="submit" disabled={pending} className="min-h-12 rounded-2xl bg-forest font-semibold text-paper disabled:opacity-60">
         {pending ? "Guardando..." : "Guardar contraseña"}
       </button>
       {state.message ? (

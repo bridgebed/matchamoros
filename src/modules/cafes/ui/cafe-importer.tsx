@@ -34,7 +34,7 @@ export function CafeImporter({ existingSlugs }: { existingSlugs: string[] }) {
         </StatusMessage>
         <Link
           href="/diario/cafeterias"
-          className="flex min-h-12 items-center justify-center rounded-xl bg-coffee font-semibold text-paper"
+          className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
         >
           Ver mis cafeterías
         </Link>
@@ -57,7 +57,7 @@ export function CafeImporter({ existingSlugs }: { existingSlugs: string[] }) {
           type="checkbox"
           checked={publishReady}
           onChange={(e) => setPublishReady(e.target.checked)}
-          className="h-5 w-5 accent-coffee"
+          className="h-5 w-5 accent-forest"
         />
         <span>Publicar en el directorio las que tienen ubicación y siguen abiertas</span>
       </label>
@@ -70,18 +70,18 @@ export function CafeImporter({ existingSlugs }: { existingSlugs: string[] }) {
           <ul className="flex flex-col gap-2">
             {creates.map((p) =>
               p.action === "create" ? (
-                <li key={p.input.slug} className="rounded-xl border border-latte/70 bg-white/60 p-3">
+                <li key={p.input.slug} className="rounded-2xl bg-card shadow-soft p-3">
                   <p className="flex justify-between gap-2">
                     <span className="font-semibold">{p.name}</span>
-                    <span className={`shrink-0 text-sm ${p.input.isPublished ? "text-matcha" : "text-coffee"}`}>
+                    <span className={`shrink-0 text-sm ${p.input.isPublished ? "text-matcha" : "text-forest"}`}>
                       {p.input.isPublished ? "Pública" : "Oculta"}
                     </span>
                   </p>
-                  {p.input.neighborhood ? <p className="text-sm text-coffee">{p.input.neighborhood}</p> : null}
+                  {p.input.neighborhood ? <p className="text-sm text-forest">{p.input.neighborhood}</p> : null}
                   {p.warnings.length > 0 ? (
                     <p className="mt-1 flex flex-wrap gap-1">
                       {p.warnings.map((w) => (
-                        <span key={w} className="rounded-full bg-cream px-2 py-0.5 text-xs text-espresso">
+                        <span key={w} className="rounded-full bg-cream px-2 py-0.5 text-xs text-ink">
                           {w}
                         </span>
                       ))}
@@ -103,8 +103,8 @@ export function CafeImporter({ existingSlugs }: { existingSlugs: string[] }) {
           <ul className="flex flex-col gap-1">
             {skips.map((p, i) =>
               p.action === "skip" ? (
-                <li key={`${p.name}-${i}`} className="text-sm text-coffee">
-                  <span className="font-semibold text-espresso">{p.name || "(sin nombre)"}</span>: {p.reason}
+                <li key={`${p.name}-${i}`} className="text-sm text-forest">
+                  <span className="font-semibold text-ink">{p.name || "(sin nombre)"}</span>: {p.reason}
                 </li>
               ) : null,
             )}

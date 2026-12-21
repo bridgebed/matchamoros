@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { CafeImporter } from "@/modules/cafes";
 import { getCafeRepository } from "@/modules/cafes/server";
@@ -11,15 +10,12 @@ export const metadata: Metadata = { title: "Importar cafeterías" };
 
 export default function ImportCafesPage() {
   return (
-    <PageShell title="Importar cafeterías">
-      <Link href="/diario/cafeterias" className="text-coffee underline">
-        ← Mis cafeterías
-      </Link>
-      <p className="text-coffee">
+    <PageShell title="Importar cafeterías" back={{ href: "/diario/cafeterias", label: "Mis cafeterías" }}>
+      <p className="text-forest">
         Pega la lista en JSON. Antes de guardar verás cuáles se crean y cuáles se saltan (por ejemplo, las que ya tienes).
       </p>
       <Card>
-        <Suspense fallback={<p className="text-coffee">Cargando tu catálogo...</p>}>
+        <Suspense fallback={<p className="text-forest">Cargando tu catálogo...</p>}>
           <Importer />
         </Suspense>
       </Card>

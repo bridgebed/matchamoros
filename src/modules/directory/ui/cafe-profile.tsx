@@ -45,7 +45,7 @@ export function CafeProfile({
               key={p.url}
               src={p.url}
               alt={p.caption ?? cafe.name}
-              className="h-56 w-[85%] shrink-0 snap-center rounded-2xl object-cover"
+              className="h-56 w-[85%] shrink-0 snap-center rounded-3xl object-cover"
             />
           ))}
         </div>
@@ -53,12 +53,12 @@ export function CafeProfile({
 
       <header>
         <h2 className="font-serif text-3xl leading-tight">{cafe.name}</h2>
-        <p className="text-coffee">
+        <p className="text-forest">
           {[cafe.neighborhood, cafe.city !== "Matamoros" ? cafe.city : null, cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null]
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <p className={`mt-1 font-semibold ${state === "open" ? "text-matcha" : "text-coffee"}`}>{OPEN_STATE_LABELS[state]}</p>
+        <p className={`mt-1 font-semibold ${state === "open" ? "text-matcha" : "text-forest"}`}>{OPEN_STATE_LABELS[state]}</p>
       </header>
 
       <div className="grid grid-cols-2 gap-2">
@@ -66,7 +66,7 @@ export function CafeProfile({
           href={links.google}
           target="_blank"
           rel="noreferrer"
-          className="flex min-h-12 items-center justify-center rounded-xl bg-coffee font-semibold text-paper"
+          className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
         >
           Cómo llegar
         </a>
@@ -74,7 +74,7 @@ export function CafeProfile({
           href={links.waze}
           target="_blank"
           rel="noreferrer"
-          className="flex min-h-12 items-center justify-center rounded-xl border border-coffee font-semibold text-coffee"
+          className="flex min-h-12 items-center justify-center rounded-2xl border border-forest font-semibold text-forest"
         >
           Abrir en Waze
         </a>
@@ -135,7 +135,7 @@ export function CafeProfile({
           <h3 className="mb-2 font-serif text-xl">Menú</h3>
           {menuGroups.map(([key, items]) => (
             <div key={key} className="mb-3">
-              <h4 className="font-semibold text-coffee">{categoryLabel.get(key) ?? key}</h4>
+              <h4 className="font-semibold text-forest">{categoryLabel.get(key) ?? key}</h4>
               <ul>
                 {items.map((m) => (
                   <li key={m.name} className="flex justify-between gap-3 border-b border-latte/50 py-1">
@@ -158,17 +158,17 @@ export function CafeProfile({
           <h3 className="mb-1 font-serif text-xl">Contacto</h3>
           {cafe.address ? <p>{cafe.address}</p> : null}
           {cafe.phone ? (
-            <a href={`tel:${cafe.phone.replace(/[^\d+]/g, "")}`} className="text-coffee underline">
+            <a href={`tel:${cafe.phone.replace(/[^\d+]/g, "")}`} className="text-forest underline">
               {cafe.phone}
             </a>
           ) : null}
           {cafe.instagram ? (
-            <a href={`https://instagram.com/${cafe.instagram}`} target="_blank" rel="noreferrer" className="text-coffee underline">
+            <a href={`https://instagram.com/${cafe.instagram}`} target="_blank" rel="noreferrer" className="text-forest underline">
               @{cafe.instagram}
             </a>
           ) : null}
           {cafe.website ? (
-            <a href={cafe.website} target="_blank" rel="noreferrer" className="break-all text-coffee underline">
+            <a href={cafe.website} target="_blank" rel="noreferrer" className="break-all text-forest underline">
               {cafe.website.replace(/^https?:\/\/(www\.)?/, "")}
             </a>
           ) : null}

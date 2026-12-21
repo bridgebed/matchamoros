@@ -14,17 +14,17 @@ export default function CafesPage() {
     <PageShell title="Mis cafeterías">
       <Link
         href="/diario/cafeterias/nueva"
-        className="flex min-h-12 items-center justify-center rounded-xl bg-coffee font-semibold text-paper"
+        className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
       >
         + Registrar cafetería
       </Link>
       <Link
         href="/diario/cafeterias/importar"
-        className="flex min-h-12 items-center justify-center rounded-xl border border-coffee font-semibold text-coffee"
+        className="flex min-h-12 items-center justify-center rounded-2xl border border-forest font-semibold text-forest"
       >
         Importar desde JSON
       </Link>
-      <Suspense fallback={<p className="text-coffee">Cargando cafeterías...</p>}>
+      <Suspense fallback={<p className="text-forest">Cargando cafeterías...</p>}>
         <CafeList />
       </Suspense>
     </PageShell>
@@ -37,7 +37,7 @@ async function CafeList() {
   if (cafes.length === 0) {
     return (
       <Card>
-        <p className="text-coffee">Aún no registras cafeterías. Empieza por tu favorita.</p>
+        <p className="text-forest">Aún no registras cafeterías. Empieza por tu favorita.</p>
       </Card>
     );
   }
@@ -47,17 +47,17 @@ async function CafeList() {
         <li key={cafe.id}>
           <Link
             href={`/diario/cafeterias/${cafe.id}`}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-latte bg-white/70 p-4"
+            className="flex items-center justify-between gap-3 rounded-3xl bg-card shadow-soft p-4"
           >
             <span>
               <span className="block font-serif text-lg">{cafe.name}</span>
-              <span className="text-sm text-coffee">
+              <span className="text-sm text-forest">
                 {[cafe.neighborhood, cafe.status !== "active" ? CAFE_STATUS_LABELS[cafe.status] : null].filter(Boolean).join(" · ") ||
                   "Sin colonia"}
               </span>
             </span>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${cafe.isPublished ? "bg-matcha/20 text-matcha" : "bg-latte/50 text-coffee"}`}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${cafe.isPublished ? "bg-matcha/20 text-matcha" : "bg-latte/50 text-forest"}`}
             >
               {cafe.isPublished ? "Pública" : "Oculta"}
             </span>

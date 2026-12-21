@@ -69,7 +69,7 @@ function AttributeInput({
           <input
             id={id}
             type="checkbox"
-            className="size-5 accent-coffee"
+            className="size-5 accent-forest"
             checked={value === true}
             onChange={(e) => onChange(e.target.checked)}
           />

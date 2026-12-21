@@ -3,9 +3,9 @@
 import { useActionState, useState } from "react";
 import { sendMagicLink, signInWithPassword, verifyOtpCode, type FormState } from "../actions/auth-actions";
 
-const inputClass = "min-h-12 rounded-xl border border-latte bg-white px-4 text-base";
-const buttonClass = "min-h-12 rounded-xl bg-coffee font-semibold text-paper disabled:opacity-60";
-const linkClass = "min-h-11 text-left font-semibold text-coffee underline";
+const inputClass = "min-h-12 rounded-2xl border border-latte bg-card px-4 text-base";
+const buttonClass = "min-h-12 rounded-2xl bg-forest font-semibold text-paper disabled:opacity-60";
+const linkClass = "min-h-11 text-left font-semibold text-forest underline";
 const idle: FormState = { status: "idle" };
 
 function Message({ state }: { state: FormState }) {

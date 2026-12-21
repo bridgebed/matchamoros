@@ -4,26 +4,40 @@ import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
+import { applyCozyMapTheme } from "@/shared/lib/map-theme";
 import type { DirectoryResult } from "../domain/query";
 import type { LatLng } from "../domain/types";
 
 type MapLib = Awaited<ReturnType<typeof loadMapLibre>>;
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** Pin en forma de grano de café, con borde crema para que resalte sobre el mapa. */
 function pinElement(selected: boolean, label: string) {
   const el = document.createElement("button");
   el.type = "button";
   el.setAttribute("aria-label", label);
-  el.textContent = "☕";
-  el.className = selected
-    ? "flex h-11 w-11 items-center justify-center rounded-full border-2 border-paper bg-matcha text-xl shadow-lg"
-    : "flex h-9 w-9 items-center justify-center rounded-full border-2 border-paper bg-coffee text-base shadow";
+  el.className = `flex items-center justify-center drop-shadow-md transition-transform ${selected ? "h-14 w-11 scale-110" : "h-11 w-9"}`;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 34 44");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "h-full w-full");
+  const bean = document.createElementNS(SVG_NS, "ellipse");
+  for (const [k, v] of Object.entries({ cx: "17", cy: "22", rx: "14", ry: "19", "stroke-width": "3" })) bean.setAttribute(k, v);
+  bean.setAttribute("class", `stroke-card ${selected ? "fill-forest" : "fill-bean"}`);
+  const crease = document.createElementNS(SVG_NS, "path");
+  for (const [k, v] of Object.entries({ d: "M17 6c-6 10 6 22 0 32", fill: "none", "stroke-width": "2.5", "stroke-linecap": "round" }))
+    crease.setAttribute(k, v);
+  crease.setAttribute("class", "stroke-paper");
+  svg.append(bean, crease);
+  el.append(svg);
   return el;
 }
 
 function originElement() {
   const el = document.createElement("div");
   el.setAttribute("aria-label", "Tu ubicación");
-  el.className = "h-4 w-4 rounded-full border-2 border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
+  el.className = "h-4.5 w-4.5 rounded-full border-4 border-card bg-forest shadow-[0_0_0_8px_rgb(68_96_74/0.22)]";
   return el;
 }
 
@@ -67,6 +81,7 @@ export function DirectoryMap({
         center: [origin.lng, origin.lat],
         zoom: 12.5,
       });
+      applyCozyMapTheme(map);
       map.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
       map.on("click", (e) => {
         if (handlers.current.picking) handlers.current.onPickOrigin({ lat: e.lngLat.lat, lng: e.lngLat.lng });
@@ -132,10 +147,10 @@ export function DirectoryMap({
   }, [selectedId, results]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-latte">
+    <div className="relative overflow-hidden rounded-3xl shadow-soft">
       <div ref={containerRef} className={`h-[42vh] min-h-64 w-full ${picking ? "cursor-crosshair" : ""}`} />
       {picking ? (
-        <p className="absolute inset-x-3 top-3 rounded-xl bg-espresso/90 p-2 text-center text-sm text-paper">
+        <p className="absolute inset-x-3 top-3 rounded-2xl bg-ink/90 p-2 text-center text-sm text-paper">
           Toca el mapa donde estás
         </p>
       ) : null}

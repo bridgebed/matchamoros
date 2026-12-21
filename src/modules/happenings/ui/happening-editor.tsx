@@ -88,13 +88,13 @@ export function HappeningEditor({ cafeId, items, now }: { cafeId: string; items:
         <button
           type="button"
           onClick={() => setEditingId(h.id)}
-          className="w-full rounded-xl border border-latte/70 bg-white/60 p-3 text-left"
+          className="w-full rounded-2xl bg-card shadow-soft p-3 text-left"
         >
           <span className="block font-semibold">
             {HAPPENING_KIND_ICONS[h.kind]} {h.title}
-            {!h.isPublished ? <span className="ml-2 text-sm font-normal text-coffee/70">(oculto)</span> : null}
+            {!h.isPublished ? <span className="ml-2 text-sm font-normal text-forest/70">(oculto)</span> : null}
           </span>
-          <span className="block text-sm text-coffee">
+          <span className="block text-sm text-forest">
             {status ? describeWhen(h, status, now) : `Terminó${h.endsOn ? ` el ${formatShortDate(h.endsOn)}` : ""}`}
           </span>
         </button>
@@ -103,7 +103,7 @@ export function HappeningEditor({ cafeId, items, now }: { cafeId: string; items:
 
   return (
     <div className="flex flex-col gap-3">
-      {items.length === 0 ? <p className="text-coffee">Nada registrado todavía.</p> : null}
+      {items.length === 0 ? <p className="text-forest">Nada registrado todavía.</p> : null}
       {current.length > 0 ? <ul className="flex flex-col gap-2">{current.map(row)}</ul> : null}
 
       {newKind ? (
@@ -120,7 +120,7 @@ export function HappeningEditor({ cafeId, items, now }: { cafeId: string; items:
 
       {past.length > 0 ? (
         <details>
-          <summary className="cursor-pointer text-sm font-semibold text-coffee">Terminados ({past.length})</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-forest">Terminados ({past.length})</summary>
           <ul className="mt-2 flex flex-col gap-2">{past.map(row)}</ul>
         </details>
       ) : null}
@@ -139,7 +139,7 @@ function HappeningForm({ cafeId, initial, onDone }: { cafeId: string; initial: D
   const oneDay = draft.endsOn !== "" && draft.endsOn === draft.startsOn;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-coffee/40 bg-white/80 p-3">
+    <div className="flex flex-col gap-3 rounded-2xl border border-forest/40 bg-card p-3">
       <Field label="Tipo" htmlFor="hp-kind" hint={KIND_HINTS[draft.kind]}>
         <Select id="hp-kind" value={draft.kind} onChange={(e) => set("kind", e.target.value as HappeningKind)}>
           {HAPPENING_KINDS.map((k) => (
@@ -169,7 +169,7 @@ function HappeningForm({ cafeId, initial, onDone }: { cafeId: string; initial: D
           <TextInput id="hp-until" type="date" value={draft.endsOn} onChange={(e) => set("endsOn", e.target.value)} />
         </Field>
       </div>
-      <p className="-mt-2 text-sm text-coffee/80">
+      <p className="-mt-2 text-sm text-forest/80">
         {oneDay ? "Es de un solo día." : draft.endsOn ? "" : "Sin fecha final: sigue hasta que lo quites."}
       </p>
 
@@ -184,14 +184,14 @@ function HappeningForm({ cafeId, initial, onDone }: { cafeId: string; initial: D
                 aria-pressed={draft.weekdays.includes(d)}
                 onClick={() => toggleDay(d)}
                 className={`min-h-10 flex-1 rounded-lg border text-sm font-semibold ${
-                  draft.weekdays.includes(d) ? "border-coffee bg-coffee text-paper" : "border-latte bg-white text-coffee"
+                  draft.weekdays.includes(d) ? "border-forest bg-forest text-paper" : "border-latte bg-card text-forest"
                 }`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <p className="mt-1 text-sm text-coffee/80">Sin marcar = todos los días.</p>
+          <p className="mt-1 text-sm text-forest/80">Sin marcar = todos los días.</p>
         </fieldset>
       ) : null}
 
@@ -223,7 +223,7 @@ function HappeningForm({ cafeId, initial, onDone }: { cafeId: string; initial: D
       <label className="flex min-h-11 items-center gap-3">
         <input
           type="checkbox"
-          className="size-5 accent-coffee"
+          className="size-5 accent-forest"
           checked={draft.isPublished}
           onChange={(e) => set("isPublished", e.target.checked)}
         />

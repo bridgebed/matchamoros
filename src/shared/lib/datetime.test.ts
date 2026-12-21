@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromLocalInputValue, isLocalInputValue, localMonthKey, toLocalInputValue } from "./datetime";
+import { fromLocalInputValue, greetingFor, isLocalInputValue, localMonthKey, toLocalInputValue } from "./datetime";
 
 const TZ = "America/Matamoros";
 
@@ -23,5 +23,14 @@ describe("datetime", () => {
     expect(isLocalInputValue("2026-12-16T08:30")).toBe(true);
     expect(isLocalInputValue("16/12/2026")).toBe(false);
     expect(() => fromLocalInputValue("ayer", TZ)).toThrow();
+  });
+});
+
+describe("greetingFor", () => {
+  const tz = "America/Matamoros";
+  it("saluda según la hora local", () => {
+    expect(greetingFor(new Date("2026-12-20T14:00:00Z"), tz)).toBe("Buenos días"); // 8 am
+    expect(greetingFor(new Date("2026-12-20T21:00:00Z"), tz)).toBe("Buenas tardes"); // 3 pm
+    expect(greetingFor(new Date("2026-12-21T03:00:00Z"), tz)).toBe("Buenas noches"); // 9 pm
   });
 });

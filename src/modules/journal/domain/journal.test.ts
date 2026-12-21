@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toSaveVisitArgs, visitInputSchema } from "./schemas";
-import { parseFlavorNotes, summarizeVisits, visitScore, type RatedVisit } from "./summary";
+import { parseFlavorNotes, passportStamps, summarizeVisits, visitScore, type RatedVisit } from "./summary";
 
 const base = {
   id: "30000000-0000-4000-8000-000000000001",
@@ -65,5 +65,19 @@ describe("summary", () => {
 
   it("separa notas de sabor", () => {
     expect(parseFlavorNotes("Chocolate, nuez; chocolate\ncaramelo, ")).toEqual(["chocolate", "nuez", "caramelo"]);
+  });
+});
+
+describe("passportStamps", () => {
+  it("da un sello por cafetería, la más reciente primero", () => {
+    const stamps = passportStamps([
+      { cafeId: "a", cafeName: "Pilea", visitedAt: "2026-12-10T10:00:00Z" },
+      { cafeId: "b", cafeName: "La Taza", visitedAt: "2026-12-16T08:00:00Z" },
+      { cafeId: "a", cafeName: "Pilea", visitedAt: "2026-12-12T10:00:00Z" },
+    ]);
+    expect(stamps).toEqual([
+      { cafeId: "b", cafeName: "La Taza" },
+      { cafeId: "a", cafeName: "Pilea" },
+    ]);
   });
 });

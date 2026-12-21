@@ -32,6 +32,24 @@ export function summarizeVisits(visits: RatedVisit[]): CafeJournalSummary {
   };
 }
 
+export interface PassportStamp {
+  cafeId: string;
+  cafeName: string;
+}
+
+/** Un sello por cafetería visitada, de la visita más reciente a la más antigua. */
+export function passportStamps(visits: { cafeId: string; cafeName: string; visitedAt: string }[]): PassportStamp[] {
+  const sorted = [...visits].sort((a, b) => (a.visitedAt < b.visitedAt ? 1 : a.visitedAt > b.visitedAt ? -1 : 0));
+  const seen = new Set<string>();
+  const stamps: PassportStamp[] = [];
+  for (const v of sorted) {
+    if (seen.has(v.cafeId)) continue;
+    seen.add(v.cafeId);
+    stamps.push({ cafeId: v.cafeId, cafeName: v.cafeName });
+  }
+  return stamps;
+}
+
 /** Separa "chocolate, nuez; caramelo" en notas limpias y sin repetir. */
 export function parseFlavorNotes(text: string): string[] {
   const seen = new Set<string>();

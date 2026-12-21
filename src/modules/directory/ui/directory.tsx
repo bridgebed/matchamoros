@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { HAPPENING_KIND_ICONS, describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE, DEFAULT_CENTER } from "@/shared/lib/config";
-import { Button, TextInput } from "@/shared/ui/form";
+import { Button } from "@/shared/ui/form";
+import { BeanIcon, DiceIcon, PinIcon, SearchIcon } from "@/shared/ui/icons";
 import { buildFilters, type FilterSpec } from "../domain/filters";
 import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
@@ -32,7 +33,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       onClick={onClick}
       className={`min-h-10 shrink-0 rounded-full border px-3 text-sm font-semibold ${
-        active ? "border-coffee bg-coffee text-paper" : "border-latte bg-white text-coffee"
+        active ? "border-forest bg-forest text-paper" : "border-transparent bg-card text-ink shadow-soft"
       }`}
     >
       {children}
@@ -154,19 +155,24 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
 
   return (
     <div className="flex flex-col gap-4">
-      <TextInput
-        type="search"
-        aria-label="Buscar"
-        placeholder="Buscar café, colonia o bebida (ej. matcha)"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <label className="flex min-h-13 items-center gap-2.5 rounded-full bg-card px-4 shadow-soft focus-within:ring-2 focus-within:ring-forest/30">
+        <SearchIcon size={20} className="shrink-0 text-matcha" />
+        <input
+          type="search"
+          aria-label="Buscar"
+          placeholder="Café, colonia o bebida (ej. matcha)"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-forest/60 focus:outline-none"
+        />
+      </label>
 
-      <Button onClick={feelingLucky} className="text-lg">
-        🍀 Voy a tener suerte
+      <Button variant="special" onClick={feelingLucky} className="flex min-h-14 items-center justify-center gap-2.5 text-lg">
+        <DiceIcon />
+        Voy a tener suerte
       </Button>
       {luckMessage ? (
-        <p role="status" className="rounded-xl bg-cream p-3 text-espresso">
+        <p role="status" className="rounded-2xl bg-cream p-3 text-ink">
           {luckMessage}
         </p>
       ) : null}
@@ -183,7 +189,7 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
       </div>
 
       {showMore ? (
-        <div className="flex flex-col gap-3 rounded-2xl border border-latte bg-white/70 p-4">
+        <div className="flex flex-col gap-3 rounded-3xl bg-card shadow-soft p-4">
           {moreGroups.map(({ group, specs }) =>
             specs.length ? (
               <fieldset key={group}>
@@ -235,13 +241,13 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
               <li key={h.id} className="w-60 shrink-0 snap-start">
                 <Link
                   href={`/c/${h.cafeSlug}`}
-                  className="flex h-full flex-col rounded-2xl border border-latte bg-white/70 p-3"
+                  className="flex h-full flex-col rounded-3xl bg-card shadow-soft p-3"
                 >
-                  <span className="text-sm font-semibold text-coffee">
+                  <span className="text-sm font-semibold text-forest">
                     {HAPPENING_KIND_ICONS[h.kind]} {h.cafeName}
                   </span>
                   <span className="font-serif text-lg leading-tight">{h.title}</span>
-                  <span className={`mt-auto text-sm ${status.state === "now" ? "font-semibold text-matcha" : "text-coffee"}`}>
+                  <span className={`mt-auto text-sm ${status.state === "now" ? "font-semibold text-matcha" : "text-forest"}`}>
                     {describeWhen(h, status, now)}
                   </span>
                 </Link>
@@ -260,13 +266,14 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
           onSelect={select}
           onPickOrigin={pickOrigin}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-coffee">
-          <span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-forest">
+          <span className="flex items-center gap-1 font-semibold">
+            <PinIcon size={16} />
             {source === "gps"
-              ? "📍 Cerca de ti"
+              ? "Cerca de ti"
               : source === "manual"
-                ? "📍 Desde el punto que elegiste"
-                : "📍 Desde el centro de Matamoros"}
+                ? "Desde el punto que elegiste"
+                : "Desde el centro de Matamoros"}
           </span>
           <span className="flex gap-1">
             {source !== "gps" ? (
@@ -279,14 +286,14 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
             </Button>
           </span>
         </div>
-        {geoMessage ? <p className="text-sm text-coffee">{geoMessage}</p> : null}
+        {geoMessage ? <p className="text-sm text-forest">{geoMessage}</p> : null}
       </div>
 
-      <p className="text-sm font-semibold text-coffee" aria-live="polite">
+      <p className="text-sm font-semibold text-forest" aria-live="polite">
         {results.length === 1 ? "1 cafetería" : `${results.length} cafeterías`}
       </p>
       {results.length === 0 ? (
-        <p className="rounded-2xl bg-cream p-4">Nada por aquí con esos filtros. Prueba con menos.</p>
+        <p className="rounded-3xl bg-cream p-4">Nada por aquí con esos filtros. Prueba con menos.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {results.map((r) => (
@@ -327,21 +334,21 @@ function ResultRow({
   return (
     <li
       ref={refCallback}
-      className={`flex gap-3 rounded-2xl border bg-white/70 p-3 ${selected ? "border-matcha ring-2 ring-matcha/40" : "border-latte"}`}
+      className={`flex gap-3.5 rounded-3xl bg-card p-2.5 shadow-soft ${selected ? "ring-2 ring-matcha" : ""}`}
     >
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+        <img src={photo.url} alt="" loading="lazy" className="size-24 shrink-0 rounded-2xl object-cover" />
       ) : (
-        <span aria-hidden className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-cream text-3xl">
-          ☕
+        <span aria-hidden className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-leaf">
+          <BeanIcon size={22} />
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link href={`/c/${cafe.slug}`} className="font-serif text-lg leading-tight underline-offset-2 hover:underline">
+        <Link href={`/c/${cafe.slug}`} className="pt-1 font-serif text-lg font-semibold leading-tight underline-offset-2 hover:underline">
           {cafe.name}
         </Link>
-        <p className="truncate text-sm text-coffee">
+        <p className="truncate text-sm text-forest">
           {[cafe.neighborhood, cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null].filter(Boolean).join(" · ")}
         </p>
         {today ? (
@@ -350,8 +357,12 @@ function ResultRow({
           </p>
         ) : null}
         <p className="mt-auto flex items-center justify-between gap-2 text-sm">
-          <span className={state === "open" ? "font-semibold text-matcha" : "text-coffee"}>{OPEN_STATE_LABELS[state]}</span>
-          <button type="button" onClick={onFocusMap} className="min-h-8 font-semibold text-coffee underline">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${state === "open" ? "bg-leaf text-ink" : "bg-cream text-forest"}`}
+          >
+            {OPEN_STATE_LABELS[state]}
+          </span>
+          <button type="button" onClick={onFocusMap} className="min-h-8 font-semibold text-forest underline">
             {formatDistance(distanceKm)}
           </button>
         </p>

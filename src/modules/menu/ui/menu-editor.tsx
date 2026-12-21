@@ -60,7 +60,7 @@ export function MenuEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      {items.length === 0 ? <p className="text-coffee">Todavía no hay productos.</p> : null}
+      {items.length === 0 ? <p className="text-forest">Todavía no hay productos.</p> : null}
       {groupBy(items, (i) => i.categoryKey).map(([key, group]) => (
         <section key={key}>
           <h4 className="mb-1 font-serif text-lg">{labelOf.get(key) ?? key}</h4>
@@ -75,11 +75,11 @@ export function MenuEditor({
                   <button
                     type="button"
                     onClick={() => setEditingId(item.id)}
-                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-latte/70 bg-white/60 p-3 text-left"
+                    className="flex w-full items-start justify-between gap-3 rounded-2xl bg-card shadow-soft p-3 text-left"
                   >
                     <span>
                       <span className="font-semibold">{item.name}</span>
-                      {!item.isAvailable ? <span className="ml-2 text-sm text-coffee/70">(no disponible)</span> : null}
+                      {!item.isAvailable ? <span className="ml-2 text-sm text-forest/70">(no disponible)</span> : null}
                       {item.availableFrom || item.availableUntil ? (
                         <span className="block text-sm text-matcha">
                           Temporada {item.availableFrom ?? "…"} a {item.availableUntil ?? "…"}
@@ -156,7 +156,7 @@ function MenuItemForm({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-coffee/40 bg-white/80 p-3">
+    <div className="flex flex-col gap-3 rounded-2xl border border-forest/40 bg-card p-3">
       <Field label="Producto" htmlFor="mi-name" errors={errors.name}>
         <TextInput id="mi-name" value={draft.name} onChange={(e) => set("name", e.target.value)} />
       </Field>
@@ -207,7 +207,7 @@ function MenuItemForm({
       </Field>
 
       <details>
-        <summary className="cursor-pointer font-semibold text-coffee">Temporada y disponibilidad</summary>
+        <summary className="cursor-pointer font-semibold text-forest">Temporada y disponibilidad</summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
           <Field label="Desde" htmlFor="mi-from">
             <TextInput id="mi-from" type="date" value={draft.availableFrom} onChange={(e) => set("availableFrom", e.target.value)} />
@@ -217,7 +217,7 @@ function MenuItemForm({
           </Field>
         </div>
         <label className="mt-2 flex min-h-11 items-center gap-3">
-          <input type="checkbox" className="size-5 accent-coffee" checked={draft.isAvailable} onChange={(e) => set("isAvailable", e.target.checked)} />
+          <input type="checkbox" className="size-5 accent-forest" checked={draft.isAvailable} onChange={(e) => set("isAvailable", e.target.checked)} />
           Disponible actualmente
         </label>
       </details>

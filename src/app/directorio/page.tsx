@@ -6,6 +6,7 @@ import { Directory } from "@/modules/directory";
 import { loadDirectory } from "@/modules/directory/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
+import { Greeting } from "@/shared/ui/greeting";
 import { PageShell } from "@/shared/ui/page-shell";
 
 export const metadata: Metadata = {
@@ -15,8 +16,8 @@ export const metadata: Metadata = {
 
 export default function DirectoryPage() {
   return (
-    <PageShell title="Cafés cerca de ti">
-      <Suspense fallback={<p className="text-coffee">Buscando cafeterías...</p>}>
+    <PageShell title="¿Un cafecito cerca?" eyebrow={<Greeting />}>
+      <Suspense fallback={<p className="text-forest">Buscando cafeterías...</p>}>
         <DirectoryLoader />
       </Suspense>
     </PageShell>
@@ -28,7 +29,7 @@ async function DirectoryLoader() {
   await connection();
   const { data, error } = await loadOrError(loadDirectory);
   if (error !== null) {
-    return <p className="rounded-2xl bg-red-50 p-4 text-red-800">No se pudo cargar el directorio. {error}</p>;
+    return <p className="rounded-3xl bg-red-50 p-4 text-red-800">No se pudo cargar el directorio. {error}</p>;
   }
   return <Directory data={data} initialNow={toLocalMoment(new Date(), APP_TIME_ZONE)} />;
 }
