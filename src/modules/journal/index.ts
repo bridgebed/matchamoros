@@ -1,6 +1,7 @@
 // API pública del diario (segura para cliente y servidor).
 export { MOODS, TASTING_SCALES, WEATHERS, type TastingInput, type VisitInput } from "./domain/schemas";
 export {
+  favoriteTasting,
   parseFlavorNotes,
   passportStamps,
   summarizeVisits,
@@ -13,6 +14,7 @@ export { VisitForm, type VisitFormProps } from "./ui/visit-form";
 export { VisitCard } from "./ui/visit-card";
 export { VisitDetail } from "./ui/visit-detail";
 export { DeleteVisitButton } from "./ui/delete-visit-button";
+export { CafeJournalStrip } from "./ui/cafe-journal-strip";
 export { CafeJournal } from "./ui/cafe-journal";
 export { formatMonthKey } from "./ui/format";
 export { Passport } from "./ui/passport";

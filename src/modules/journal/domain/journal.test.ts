@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toSaveVisitArgs, visitInputSchema } from "./schemas";
-import { parseFlavorNotes, passportStamps, summarizeVisits, visitScore, type RatedVisit } from "./summary";
+import { favoriteTasting, parseFlavorNotes, passportStamps, summarizeVisits, visitScore, type RatedVisit } from "./summary";
 
 const base = {
   id: "30000000-0000-4000-8000-000000000001",
@@ -79,5 +79,14 @@ describe("passportStamps", () => {
       { cafeId: "b", cafeName: "La Taza" },
       { cafeId: "a", cafeName: "Pilea" },
     ]);
+  });
+});
+
+describe("favoriteTasting", () => {
+  it("elige el mejor promedio y desempata por veces pedido", () => {
+    const visit = (...tastings: [string, number][]) => ({ tastings: tastings.map(([name, score]) => ({ name, score })) });
+    expect(favoriteTasting([])).toBeNull();
+    expect(favoriteTasting([visit(["Latte", 5], ["V60", 4]), visit(["Latte", 2])])).toBe("V60");
+    expect(favoriteTasting([visit(["Moka", 5]), visit(["Latte", 5]), visit(["Latte", 5])])).toBe("Latte");
   });
 });

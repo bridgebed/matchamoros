@@ -32,6 +32,15 @@ export function summarizeVisits(visits: RatedVisit[]): CafeJournalSummary {
   };
 }
 
+/** Lo que mejor calificaste en promedio (empate: lo que más veces pediste). */
+export function favoriteTasting(visits: { tastings: { name: string; score: number }[] }[]): string | null {
+  const scores = new Map<string, number[]>();
+  for (const t of visits.flatMap((v) => v.tastings)) scores.set(t.name, [...(scores.get(t.name) ?? []), t.score]);
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+  const [best] = [...scores].sort(([, a], [, b]) => mean(b) - mean(a) || b.length - a.length);
+  return best?.[0] ?? null;
+}
+
 export interface PassportStamp {
   cafeId: string;
   cafeName: string;

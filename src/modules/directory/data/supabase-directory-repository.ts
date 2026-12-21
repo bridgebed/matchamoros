@@ -80,6 +80,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
               name: m.name,
               categoryKey: m.category_key,
               tags: m.tags,
+              seasonal: m.available_from !== null || m.available_until !== null,
               prices: (prices.data ?? [])
                 .filter((p) => p.menu_item_id === m.id)
                 .map((p) => ({ sizeLabel: p.size_label ?? "", priceMxn: Number(p.price_mxn) }))

@@ -7,6 +7,8 @@ export interface DirectoryMenuItem {
   name: string;
   categoryKey: string;
   tags: string[];
+  /** Solo está en el menú por un tiempo. */
+  seasonal: boolean;
   /** Precio más bajo vigente, para mostrar "desde". */
   prices: { sizeLabel: string; priceMxn: number }[];
 }

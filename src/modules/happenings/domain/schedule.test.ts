@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalMoment } from "@/modules/cafes/domain";
-import { addDays, appliesOn, describeWhen, happeningStatus, scheduleHappenings } from "./schedule";
+import { addDays, appliesOn, describeRule, describeWhen, happeningPhase, happeningStatus, scheduleHappenings, whenLabel } from "./schedule";
 import { happeningInputSchema, type Happening } from "./schemas";
 
 // Miércoles 16 dic 2026
@@ -77,6 +77,31 @@ describe("scheduleHappenings y describeWhen", () => {
     expect(describeWhen(luego.happening, luego.status, now)).toBe("dom 20 dic · desde 5:00 p.m.");
     const martes = { ...base, startsOn: "2026-12-01", endsOn: "2027-01-31", weekdays: [2, 4], startsAt: null, endsAt: null };
     expect(describeWhen(martes, happeningStatus(martes, now)!, now)).toBe("Mañana · Los martes y jueves · hasta 31 ene");
+  });
+});
+
+describe("textos del boleto y pestañas", () => {
+  const now = at("12:00");
+  const recurring: Happening = { ...base, startsOn: "2026-12-01", endsOn: "2026-12-31", weekdays: [1, 2, 3, 4, 5], startsAt: "16:00", endsAt: "18:00" };
+
+  it("resume la regla", () => {
+    expect(describeRule(recurring)).toBe("Lun a Vie · 4:00 p.m. – 6:00 p.m. · hasta el 31 dic");
+    expect(describeRule({ ...recurring, weekdays: [], startsAt: null, endsAt: null, endsOn: null })).toBe("Todos los días");
+    expect(describeRule(base)).toBe("7:00 p.m. – 9:00 p.m.");
+    expect(describeRule({ ...base, startsAt: null, endsAt: null })).toBe("Todo el día");
+  });
+
+  it("etiqueta cuándo toca", () => {
+    expect(whenLabel({ state: "now", date: now.date }, now)).toBe("Ahora");
+    expect(whenLabel({ state: "today", date: now.date }, now)).toBe("Hoy");
+    expect(whenLabel({ state: "upcoming", date: "2026-12-17" }, now)).toBe("Mañana");
+    expect(whenLabel({ state: "upcoming", date: "2026-12-20" }, now)).toBe("dom 20 dic");
+  });
+
+  it("una promo entre semana sigue vigente en sábado", () => {
+    expect(happeningPhase(recurring, at("12:00", "2026-12-19"))).toBe("current");
+    expect(happeningPhase({ ...recurring, startsOn: "2026-12-20" }, now)).toBe("upcoming");
+    expect(happeningPhase(recurring, at("12:00", "2027-01-02"))).toBe("past");
   });
 });
 

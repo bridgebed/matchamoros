@@ -30,9 +30,7 @@ export function PageShell({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={`mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))] lg:pb-12 lg:pt-24 ${wide ? "lg:max-w-7xl lg:px-6" : "lg:max-w-2xl"}`}
-    >
+    <PageFrame wide={wide}>
       {back ? isValidElement(back) ? back : <BackLink href={back.href} label={back.label} /> : null}
       <header className="mb-6 flex items-center gap-3">
         {back ? null : (
@@ -47,6 +45,20 @@ export function PageShell({
         {aside ? <div className="shrink-0 self-start">{aside}</div> : null}
       </header>
       <main className="flex flex-1 flex-col gap-4">{children}</main>
+    </PageFrame>
+  );
+}
+
+/**
+ * Solo el marco (ancho, márgenes y navegación), para pantallas con su propio encabezado.
+ * `bleed` quita el margen de arriba en el celular, para que una portada llegue al borde.
+ */
+export function PageFrame({ wide = false, bleed = false, children }: { wide?: boolean; bleed?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className={`mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 lg:pb-12 lg:pt-24 ${bleed ? "" : "pt-[max(1.5rem,env(safe-area-inset-top))]"} ${wide ? "lg:max-w-7xl lg:px-6" : "lg:max-w-2xl"}`}
+    >
+      {children}
       {/* La ruta actual solo se conoce al pedir la página: en rutas dinámicas llega después. */}
       <Suspense fallback={<NavBar pathname={null} />}>
         <BottomNav />

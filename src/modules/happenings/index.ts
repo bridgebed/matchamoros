@@ -1,3 +1,3 @@
 export type { AdminHappening } from "./data/happening-repository";
-export { HappeningCard } from "./ui/happening-card";
+export { HappeningTicket } from "./ui/happening-ticket";
 export { HappeningEditor } from "./ui/happening-editor";

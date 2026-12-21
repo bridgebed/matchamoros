@@ -1,0 +1,38 @@
+"use client";
+
+import { useState } from "react";
+import type { DirectoryCafe } from "../domain/types";
+
+/** Portada: las fotos se deslizan de lado y un contador dice en cuál vas. */
+export function PhotoCover({ photos, name }: { photos: DirectoryCafe["photos"]; name: string }) {
+  const [current, setCurrent] = useState(0);
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label={`Fotos de ${name}`}
+        // Con teclado se recorre con las flechas.
+        tabIndex={photos.length > 1 ? 0 : undefined}
+        onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+      >
+        {photos.map((p, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={p.url}
+            src={p.url}
+            alt={p.caption ?? `${name}, foto ${i + 1}`}
+            loading={i === 0 ? "eager" : "lazy"}
+            className="size-full shrink-0 snap-center object-cover"
+          />
+        ))}
+      </div>
+      {photos.length > 1 ? (
+        <p className="pointer-events-none absolute right-4 top-[max(1rem,env(safe-area-inset-top))] rounded-full bg-card px-3 py-2 text-xs font-extrabold text-ink shadow-soft">
+          {current + 1} / {photos.length} fotos
+        </p>
+      ) : null}
+    </>
+  );
+}

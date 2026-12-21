@@ -124,11 +124,24 @@ export function crossesMidnight(r: TimeRange): boolean {
   }
 }
 
+export interface ScheduleRow {
+  days: Weekday[];
+  /** "Lun a Vie" */
+  label: string;
+  /** "8:00 a.m. – 8:00 p.m." o "Cerrado". */
+  hours: string;
+}
+
+/** El horario agrupado por días con los mismos turnos; al final, los días que cierra. */
+export function scheduleRows(shifts: readonly OpeningShift[]): ScheduleRow[] {
+  const blocks = toBlocks(shifts);
+  const rows = blocks.map((b) => ({ days: b.days, label: describeDays(b.days), hours: b.ranges.map(describeRange).join(", ") }));
+  const closed = closedDays(blocks);
+  if (blocks.length > 0 && closed.length > 0) rows.push({ days: closed, label: describeDays(closed), hours: "Cerrado" });
+  return rows;
+}
+
 /** Renglones para leer el horario: "Lun a Vie · 8:00 a.m. – 8:00 p.m.". */
 export function describeSchedule(shifts: readonly OpeningShift[]): string[] {
-  const blocks = toBlocks(shifts);
-  const lines = blocks.map((b) => `${describeDays(b.days)} · ${b.ranges.map(describeRange).join(", ")}`);
-  const closed = closedDays(blocks);
-  if (blocks.length > 0 && closed.length > 0) lines.push(`${describeDays(closed)} · Cerrado`);
-  return lines;
+  return scheduleRows(shifts).map((r) => `${r.label} · ${r.hours}`);
 }

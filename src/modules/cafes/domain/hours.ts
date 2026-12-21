@@ -99,3 +99,31 @@ export function formatTime(hhmm: string): string {
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
+
+/** A qué hora cierra el turno en curso ("HH:MM"), o null si está cerrada. Con turnos encimados, gana el que cierra más tarde. */
+export function closingTime(shifts: readonly OpeningShift[], moment: LocalMoment): string | null {
+  // Minutos que faltan para cerrar; un cierre "antes" de ahora es de la madrugada siguiente.
+  const remaining = (s: OpeningShift) => (parseTime(s.closesAt) - moment.minutes + MINUTES_PER_DAY) % MINUTES_PER_DAY || MINUTES_PER_DAY;
+  const current = shifts.filter((s) => shiftCovers(s, moment)).sort((a, b) => remaining(b) - remaining(a));
+  return current[0]?.closesAt ?? null;
+}
+
+export interface NextOpening {
+  /** 0 = hoy, 1 = mañana... */
+  inDays: number;
+  weekday: Weekday;
+  opensAt: string;
+}
+
+/** Próxima vez que abre después de ese momento, o null si no tiene horario. */
+export function nextOpening(shifts: readonly OpeningShift[], moment: LocalMoment): NextOpening | null {
+  for (let inDays = 0; inDays <= 7; inDays++) {
+    const weekday = ((moment.weekday + inDays) % 7) as Weekday;
+    const opensAt = shifts
+      .filter((s) => s.weekday === weekday && (inDays > 0 || parseTime(s.opensAt) > moment.minutes))
+      .map((s) => s.opensAt)
+      .sort()[0];
+    if (opensAt) return { inDays, weekday, opensAt };
+  }
+  return null;
+}

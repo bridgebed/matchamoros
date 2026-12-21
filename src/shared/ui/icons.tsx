@@ -151,6 +151,73 @@ export const TrashIcon = (p: IconProps) => (
   </Stroke>
 );
 
+export const DirectionsIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M3 11 21 3l-8 18-2-8Z" />
+  </Stroke>
+);
+
+export const InstagramIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="5" />
+    <circle cx="12" cy="12" r="3.5" />
+    <circle cx="17" cy="7" r=".8" fill="currentColor" />
+  </Stroke>
+);
+
+export const PhoneIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+  </Stroke>
+);
+
+export const ShareIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="6" cy="12" r="2.5" />
+    <circle cx="18" cy="6" r="2.5" />
+    <circle cx="18" cy="18" r="2.5" />
+    <path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" />
+  </Stroke>
+);
+
+export const GlobeIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+  </Stroke>
+);
+
+export const EyeIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </Stroke>
+);
+
+/* Íconos de eventos, promos y temporada. */
+
+export const MusicIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M9 18V5l11-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="17" cy="16" r="3" />
+  </Stroke>
+);
+
+export const TagIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M3 12V4h8l10 10-8 8Z" />
+    <circle cx="7.5" cy="8.5" r="1.5" />
+  </Stroke>
+);
+
+export const LeafIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15Z" />
+    <path d="M5 19 14 10" />
+  </Stroke>
+);
+
 /* Íconos de atributos de cafetería (amenidades, pago, ambiente). */
 
 export const WifiIcon = (p: IconProps) => (

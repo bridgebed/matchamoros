@@ -95,18 +95,20 @@ export function Sheet({
 
 /**
  * Botones de guardar/cancelar al pie de un editor. Dentro de una hoja quedan pegados abajo
- * y "Cancelar" la cierra; fuera de una hoja, Cancelar no aparece.
+ * y "Cancelar" la cierra (o hace lo que diga `onCancel`, p. ej. volver a una lista);
+ * fuera de una hoja y sin `onCancel`, Cancelar no aparece.
  */
-export function SheetFooter({ children }: { children: ReactNode }) {
+export function SheetFooter({ children, onCancel }: { children: ReactNode; onCancel?: () => void }) {
   const sheet = useSheet();
+  const cancel = onCancel ?? sheet?.close;
   return (
     <div
       className={`flex gap-2 ${sheet ? "sticky bottom-0 -mx-5 mt-2 border-t border-cream bg-paper px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" : ""}`}
     >
-      {sheet ? (
+      {cancel ? (
         <button
           type="button"
-          onClick={sheet.close}
+          onClick={cancel}
           className="min-h-12 flex-1 rounded-2xl border border-forest px-4 font-bold text-forest"
         >
           Cancelar
