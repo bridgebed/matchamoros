@@ -126,3 +126,105 @@ export const BeanIcon = ({ size = 14, filled = true, ...p }: IconProps & { fille
     <path d="M7 2c-3 4 3 10 0 14" className="stroke-paper" strokeWidth="1.4" fill="none" />
   </svg>
 );
+
+export const CheckIcon = (p: IconProps) => (
+  <Stroke strokeWidth={2.4} {...p}>
+    <path d="m5 12 5 5 9-10" />
+  </Stroke>
+);
+
+export const CloseIcon = (p: IconProps) => (
+  <Stroke strokeWidth={2.4} {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Stroke>
+);
+
+export const StarIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" />
+  </Stroke>
+);
+
+export const TrashIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+  </Stroke>
+);
+
+/* Íconos de atributos de cafetería (amenidades, pago, ambiente). */
+
+export const WifiIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0" />
+    <circle cx="12" cy="19.5" r="1" fill="currentColor" />
+  </Stroke>
+);
+
+export const PlugIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4" />
+  </Stroke>
+);
+
+export const LaptopIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <rect x="4" y="5" width="16" height="11" rx="2" />
+    <path d="M2 19h20" />
+  </Stroke>
+);
+
+export const SunIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" />
+  </Stroke>
+);
+
+export const BoardGameIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <circle cx="9" cy="9" r="1" fill="currentColor" />
+    <circle cx="15" cy="15" r="1" fill="currentColor" />
+    <circle cx="15" cy="9" r="1" fill="currentColor" />
+    <circle cx="9" cy="15" r="1" fill="currentColor" />
+  </Stroke>
+);
+
+export const PawIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="6" cy="10" r="2" />
+    <circle cx="18" cy="10" r="2" />
+    <circle cx="9" cy="5" r="2" />
+    <circle cx="15" cy="5" r="2" />
+    <path d="M12 12c-3 0-5 3-5 5.5 0 2 2 2.5 5 2.5s5-.5 5-2.5C17 15 15 12 12 12Z" />
+  </Stroke>
+);
+
+export const CardIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2" />
+    <path d="M3 10h18" />
+  </Stroke>
+);
+
+export const CarIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M5 17h14v-5l-2-5H7l-2 5Z" />
+    <circle cx="8" cy="17" r="1.5" />
+    <circle cx="16" cy="17" r="1.5" />
+  </Stroke>
+);
+
+export const WheelchairIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="11" cy="4" r="1.5" />
+    <path d="M11 7v6h5l2 5M11 10h4M8 11a5 5 0 1 0 7 6" />
+  </Stroke>
+);
+
+export const VolumeIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M4 10v4h4l5 4V6L8 10Z" />
+    <path d="M16.5 9a4 4 0 0 1 0 6" />
+  </Stroke>
+);

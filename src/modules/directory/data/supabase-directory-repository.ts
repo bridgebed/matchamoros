@@ -34,7 +34,8 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .select("owner_id, storage_path, caption, sort_order")
         .eq("owner_type", "cafe")
         .eq("is_public", true)
-        .order("sort_order"),
+        .order("sort_order")
+        .order("created_at"),
       this.db.from("attribute_definitions").select("key, label, attribute_group, type, is_filterable").order("sort_order"),
       this.db.from("menu_categories").select("key, label, parent_key").order("sort_order"),
       this.db

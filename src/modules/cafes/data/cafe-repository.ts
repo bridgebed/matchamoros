@@ -38,6 +38,14 @@ export interface CafeReader {
   listForAdmin(): Promise<CafeSummary[]>;
   getById(id: string): Promise<CafeDetail | null>;
   listAttributeDefinitions(): Promise<AttributeDefinition[]>;
+  /** Cafeterías que ya tienen horario, para copiarlo a otra. */
+  listSchedules(): Promise<CafeSchedule[]>;
+}
+
+export interface CafeSchedule {
+  id: string;
+  name: string;
+  hours: OpeningShift[];
 }
 
 /** Escritura del catálogo (solo el diario la usa). */
@@ -45,7 +53,9 @@ export interface CafeWriter {
   create(input: CafeInput): Promise<{ id: string }>;
   /** Alta en lote, todo o nada. */
   createMany(inputs: CafeInput[]): Promise<number>;
+  /** Actualiza los datos generales; no toca si está publicada (eso es `setPublished`). */
   update(id: string, input: CafeInput): Promise<void>;
+  setPublished(id: string, isPublished: boolean): Promise<void>;
   replaceHours(id: string, hours: HoursInput): Promise<void>;
   replaceAttributes(id: string, attributes: AttributesInput): Promise<void>;
 }

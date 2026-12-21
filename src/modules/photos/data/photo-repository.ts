@@ -6,6 +6,8 @@ export interface PhotoRepository {
   listForOwner(ownerType: PhotoOwnerType, ownerId: string): Promise<Photo[]>;
   upload(ownerType: PhotoOwnerType, ownerId: string, image: Blob, caption?: string): Promise<Photo>;
   remove(photo: Pick<Photo, "id" | "storagePath">): Promise<void>;
+  /** Pone la foto primero (la portada) sin cambiar el orden de las demás. */
+  makeCover(photo: Pick<Photo, "id" | "ownerType" | "ownerId">): Promise<void>;
 }
 
 /** Funciona igual con el cliente del navegador o del servidor (Liskov). */
@@ -68,5 +70,17 @@ export class SupabasePhotoRepository implements PhotoRepository {
     const { error } = await this.db.from("photos").delete().eq("id", photo.id);
     if (error) throw toRepositoryError(error, "No se pudo borrar la foto");
     await this.db.storage.from(CAFE_PHOTOS_BUCKET).remove([photo.storagePath]);
+  }
+
+  async makeCover(photo: Pick<Photo, "id" | "ownerType" | "ownerId">): Promise<void> {
+    const { error: shiftError } = await this.db
+      .from("photos")
+      .update({ sort_order: 1 })
+      .eq("owner_type", photo.ownerType)
+      .eq("owner_id", photo.ownerId)
+      .neq("id", photo.id);
+    if (shiftError) throw toRepositoryError(shiftError, "No se pudo cambiar la portada");
+    const { error } = await this.db.from("photos").update({ sort_order: 0 }).eq("id", photo.id);
+    if (error) throw toRepositoryError(error, "No se pudo cambiar la portada");
   }
 }

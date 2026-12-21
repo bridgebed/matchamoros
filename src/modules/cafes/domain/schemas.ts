@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseTime } from "./hours";
+import { normalizeInstagram } from "./profile";
 import { slugify } from "./slug";
 
 const optionalText = (max: number) =>
@@ -28,9 +29,13 @@ export const cafeInputSchema = z
     neighborhood: optionalText(80),
     city: z.string().trim().min(1).max(80).default("Matamoros"),
     phone: optionalText(30),
-    instagram: optionalText(60),
+    instagram: z.preprocess((v) => (typeof v === "string" ? normalizeInstagram(v) : v), optionalText(60)),
     website: z
-      .union([z.literal(""), z.url("URL inválida")])
+      .preprocess(
+        // "cafedelrio.mx" también vale: se le pone https:// adelante.
+        (v) => (typeof v === "string" && v.trim() && !/^https?:\/\//i.test(v.trim()) ? `https://${v.trim()}` : v),
+        z.union([z.literal(""), z.url("Revisa la dirección del sitio")]),
+      )
       .nullable()
       .default(null)
       .transform((v) => (v ? v : null)),

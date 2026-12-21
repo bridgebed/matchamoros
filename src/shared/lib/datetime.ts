@@ -59,3 +59,21 @@ export function greetingFor(date: Date, timeZone: string): string {
   if (hour >= 12 && hour < 19) return "Buenas tardes";
   return "Buenas noches";
 }
+
+/** Días entre dos fechas locales "AAAA-MM-DD". */
+function daysBetween(from: string, to: string): number {
+  const [a, b] = [from, to].map((d) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))));
+  return Math.round((b - a) / 86_400_000);
+}
+
+/** "hoy", "ayer", "hace 5 días" o "el 3 de nov" para un instante, visto desde la fecha local `today`. */
+export function formatRelativeDays(instant: string, today: string, timeZone: string): string {
+  const date = new Date(instant);
+  const p = partsIn(date, timeZone);
+  const days = daysBetween(`${p.year}-${pad(p.month)}-${pad(p.day)}`, today);
+  if (days <= 0) return "hoy";
+  if (days === 1) return "ayer";
+  if (days < 30) return `hace ${days} días`;
+  const month = new Intl.DateTimeFormat("es-MX", { timeZone, month: "short" }).format(date).replace(".", "");
+  return `el ${p.day} de ${month}`;
+}

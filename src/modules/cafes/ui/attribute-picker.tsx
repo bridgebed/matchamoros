@@ -2,22 +2,27 @@
 
 import { useState } from "react";
 import { groupBy } from "@/shared/lib/collections";
-import { Button, Field, Select, StatusMessage, TextInput } from "@/shared/ui/form";
+import { Button, Field, StatusMessage, TextInput } from "@/shared/ui/form";
+import { Segmented } from "@/shared/ui/segmented";
+import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveCafeAttributes } from "../actions/cafe-actions";
 import type { AttributeDefinition } from "../data/cafe-repository";
 import type { AttributesInput } from "../domain/schemas";
+import { AttributeIcon } from "./attribute-icons";
 
 const GROUP_LABELS: Record<string, string> = {
-  amenidades: "Amenidades",
+  amenidades: "Para quedarse",
   ambiente: "Ambiente",
-  pago: "Pago",
+  pago: "Pagar",
   servicio: "Servicio",
 };
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /**
- * Pinta cualquier atributo según su tipo. Un atributo nuevo en la base de
- * datos aparece aquí sin cambiar código (principio abierto/cerrado).
+ * Atributos como fichas que se prenden al tocarlas. Lo que no se marca queda "sin dato", no "no".
+ * Pinta cualquier atributo según su tipo: uno nuevo en la base de datos aparece sin cambiar código.
  */
 export function AttributePicker({
   cafeId,
@@ -30,29 +35,63 @@ export function AttributePicker({
 }) {
   const [values, setValues] = useState<AttributesInput>(initial);
   const { pending, result, run } = useActionFeedback();
+  const sheet = useSheet();
   const set = (key: string, value: AttributesInput[string]) => setValues((v) => ({ ...v, [key]: value }));
 
-  const groups = groupBy(definitions, (d) => d.group);
+  const marked = definitions.filter((d) => {
+    const v = values[d.key];
+    return v !== null && v !== undefined && v !== false && v !== "";
+  }).length;
 
   return (
-    <div className="flex flex-col gap-4">
-      {groups.map(([group, defs]) => (
-        <fieldset key={group} className="flex flex-col gap-2">
-          <legend className="mb-1 font-serif text-lg">{GROUP_LABELS[group] ?? group}</legend>
-          {defs.map((def) => (
-            <AttributeInput key={def.key} def={def} value={values[def.key] ?? null} onChange={(v) => set(def.key, v)} />
-          ))}
-        </fieldset>
-      ))}
-      <Button disabled={pending} onClick={() => run(() => saveCafeAttributes(cafeId, values))}>
-        {pending ? "Guardando..." : "Guardar atributos"}
-      </Button>
-      {result ? <StatusMessage ok={result.ok}>{result.ok ? result.message : result.error}</StatusMessage> : null}
+    <div className="flex flex-col gap-5">
+      <p className="-mt-1">Toca lo que tiene. Lo que no marques queda como «no sé», no como «no».</p>
+      {groupBy(definitions, (d) => d.group).map(([group, defs]) => {
+        const toggles = defs.filter((d) => d.type === "boolean");
+        const others = defs.filter((d) => d.type !== "boolean");
+        return (
+          <div key={group} className="flex flex-col gap-3">
+            {toggles.length ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 font-serif text-xl font-semibold">{GROUP_LABELS[group] ?? capitalize(group)}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {toggles.map((def) => {
+                    const on = values[def.key] === true;
+                    return (
+                      <button
+                        key={def.key}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => set(def.key, on ? null : true)}
+                        className={`inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] pl-3 pr-4 font-extrabold transition-colors ${
+                          on ? "border-forest bg-forest text-paper" : "border-latte bg-card text-ink"
+                        }`}
+                      >
+                        <AttributeIcon attributeKey={def.key} />
+                        {def.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ) : null}
+            {others.map((def) => (
+              <OtherAttribute key={def.key} def={def} value={values[def.key] ?? null} onChange={(v) => set(def.key, v)} />
+            ))}
+          </div>
+        );
+      })}
+      <SheetFooter>
+        <Button disabled={pending} onClick={() => run(() => saveCafeAttributes(cafeId, values), () => sheet?.done("Atributos guardados"))}>
+          {pending ? "Guardando..." : marked ? `Guardar (${marked} ${marked === 1 ? "marcado" : "marcados"})` : "Guardar"}
+        </Button>
+        {result && !result.ok ? <StatusMessage ok={false}>{result.error}</StatusMessage> : null}
+      </SheetFooter>
     </div>
   );
 }
 
-function AttributeInput({
+function OtherAttribute({
   def,
   value,
   onChange,
@@ -62,50 +101,34 @@ function AttributeInput({
   onChange: (value: AttributesInput[string]) => void;
 }) {
   const id = `attr-${def.key}`;
-  switch (def.type) {
-    case "boolean":
-      return (
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            id={id}
-            type="checkbox"
-            className="size-5 accent-forest"
-            checked={value === true}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-          {def.label}
-        </label>
-      );
-    case "enum":
-      return (
-        <Field label={def.label} htmlFor={id}>
-          <Select id={id} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || null)}>
-            <option value="">Sin definir</option>
-            {def.options?.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      );
-    case "number":
-      return (
-        <Field label={def.label} htmlFor={id}>
-          <TextInput
-            id={id}
-            type="number"
-            inputMode="decimal"
-            value={typeof value === "number" ? value : ""}
-            onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-          />
-        </Field>
-      );
-    default:
-      return (
-        <Field label={def.label} htmlFor={id}>
-          <TextInput id={id} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || null)} />
-        </Field>
-      );
+  if (def.type === "enum" && def.options?.length) {
+    return (
+      <Segmented
+        label={def.label}
+        allowEmpty
+        options={def.options.map((o) => ({ value: o, label: capitalize(o) }))}
+        value={typeof value === "string" ? value : ""}
+        onChange={(v) => onChange(v || null)}
+        size={def.options.length > 3 ? "sm" : "md"}
+      />
+    );
   }
+  if (def.type === "number") {
+    return (
+      <Field label={def.label} htmlFor={id}>
+        <TextInput
+          id={id}
+          type="number"
+          inputMode="decimal"
+          value={typeof value === "number" ? value : ""}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        />
+      </Field>
+    );
+  }
+  return (
+    <Field label={def.label} htmlFor={id}>
+      <TextInput id={id} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || null)} />
+    </Field>
+  );
 }
