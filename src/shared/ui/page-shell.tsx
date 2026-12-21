@@ -1,14 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { isValidElement, Suspense, type ReactElement, type ReactNode } from "react";
 import { APP_NAME } from "@/shared/lib/config";
+import { BackLink } from "./back-link";
 import { BottomNav, NavBar } from "./bottom-nav";
-import { BackIcon } from "./icons";
 
 /**
  * Marco común de las pantallas: logo, encabezado, contenido centrado y barra flotante.
  * `eyebrow` reemplaza el nombre de la app arriba del título (p. ej. un saludo).
- * `back` muestra un botón para regresar en lugar del logo.
+ * `back` muestra un botón para regresar en lugar del logo: un destino fijo o un
+ * elemento propio (p. ej. uno que use el Atrás del navegador).
  */
 export function PageShell({
   title,
@@ -18,12 +19,12 @@ export function PageShell({
 }: {
   title: string;
   eyebrow?: ReactNode;
-  back?: { href: string; label: string };
+  back?: { href: string; label: string } | ReactElement;
   children: ReactNode;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      {back ? <BackLink {...back} /> : null}
+      {back ? isValidElement(back) ? back : <BackLink href={back.href} label={back.label} /> : null}
       <header className="mb-6 flex items-center gap-3">
         {back ? null : (
           <Link href="/" className="shrink-0" aria-label={`${APP_NAME}, inicio`}>
@@ -41,18 +42,6 @@ export function PageShell({
         <BottomNav />
       </Suspense>
     </div>
-  );
-}
-
-function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="mb-4 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full bg-card pl-2.5 pr-4 text-sm font-extrabold text-forest shadow-soft"
-    >
-      <BackIcon size={20} />
-      {label}
-    </Link>
   );
 }
 

@@ -6,6 +6,7 @@ import { pickLucky } from "./lucky";
 import { runDirectoryQuery } from "./query";
 import { matchesQuery, normalizeText } from "./search";
 import type { DirectoryCafe } from "./types";
+import { EMPTY_URL_STATE, parseDirectoryParams, serializeDirectoryParams } from "./url-state";
 
 const CENTER = { lat: 25.8697, lng: -97.5027 };
 const wednesday10am: LocalMoment = { date: "2026-12-16", weekday: 3, minutes: 10 * 60 };
@@ -188,5 +189,28 @@ describe("filtro de eventos y promos de hoy", () => {
     expect(hoy.test(cafe({ happenings: [promo] }), { now: wednesday10am })).toBe(true);
     expect(hoy.test(cafe({ happenings: [{ ...promo, weekdays: [4] }] }), { now: wednesday10am })).toBe(false);
     expect(hoy.test(cafe({}), { now: wednesday10am })).toBe(false);
+  });
+});
+
+describe("estado del directorio en la dirección", () => {
+  it("lee búsqueda, filtros y distancia, e ignora lo inválido", () => {
+    expect(parseDirectoryParams({ q: "matcha", f: "abierto,precio-2,,abierto", km: "3" })).toEqual({
+      text: "matcha",
+      filterIds: ["abierto", "precio-2"],
+      maxKm: 3,
+    });
+    expect(parseDirectoryParams({ km: "7" }).maxKm).toBeNull();
+    expect(parseDirectoryParams({})).toEqual(EMPTY_URL_STATE);
+  });
+
+  it("escribe solo lo que hay, en orden estable, y se lee de vuelta igual", () => {
+    expect(serializeDirectoryParams(EMPTY_URL_STATE)).toBe("");
+    const query = serializeDirectoryParams({ text: " café ñ ", filterIds: ["precio-2", "abierto"], maxKm: 5 });
+    expect(query).toBe("?q=caf%C3%A9+%C3%B1&f=abierto%2Cprecio-2&km=5");
+    expect(parseDirectoryParams(Object.fromEntries(new URLSearchParams(query)))).toEqual({
+      text: "café ñ",
+      filterIds: ["abierto", "precio-2"],
+      maxKm: 5,
+    });
   });
 });

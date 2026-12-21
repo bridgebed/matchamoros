@@ -3,6 +3,13 @@ export { buildFilters, isOpenNow, passesFilters, type FilterSpec } from "./filte
 export { directionsLinks, distanceKm, formatDistance } from "./geo";
 export { LUCKY_RADIUS_KM, pickLucky } from "./lucky";
 export { runDirectoryQuery, type DirectoryQuery, type DirectoryResult } from "./query";
+export {
+  DISTANCE_OPTIONS_KM,
+  EMPTY_URL_STATE,
+  parseDirectoryParams,
+  serializeDirectoryParams,
+  type DirectoryUrlState,
+} from "./url-state";
 export { matchesQuery, normalizeText } from "./search";
 export { OPEN_STATE_LABELS, openState, weeklySchedule } from "./status";
 export type * from "./types";
