@@ -54,6 +54,8 @@ export function DirectoryMap({
   onSelect,
   onDeselect,
   onPickOrigin,
+  focusOffsetY = -60,
+  className = "",
   children,
 }: {
   results: DirectoryResult[];
@@ -63,6 +65,9 @@ export function DirectoryMap({
   onSelect: (id: string) => void;
   onDeselect: () => void;
   onPickOrigin: (point: LatLng) => void;
+  /** Cuánto subir la cafetería elegida sobre el centro, para que la tarjeta no la tape. */
+  focusOffsetY?: number;
+  className?: string;
   children?: ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,6 +83,7 @@ export function DirectoryMap({
   // Crear el mapa una vez.
   useEffect(() => {
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
     loadMapLibre().then((lib) => {
       if (cancelled || !containerRef.current) return;
       const map = new lib.Map({
@@ -85,12 +91,14 @@ export function DirectoryMap({
         style: MAP_STYLE_URL,
         center: [origin.lng, origin.lat],
         zoom: 12.5,
-        // Los créditos van arriba: abajo se abre la tarjeta de la cafetería elegida.
         attributionControl: false,
       });
       applyCozyMapTheme(map);
-      map.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
-      map.addControl(new lib.AttributionControl({ compact: true }), "top-left");
+      // En el celular se acerca con los dedos y la búsqueda flota arriba: sin botones + y −,
+      // y los créditos van abajo, por encima del carrusel (ver globals.css).
+      const wide = window.matchMedia("(min-width: 1024px)").matches;
+      map.addControl(new lib.AttributionControl({ compact: true }), wide ? "top-left" : "bottom-left");
+      if (wide) map.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
       map.on("click", (e) => {
         if (handlers.current.picking) handlers.current.onPickOrigin({ lat: e.lngLat.lat, lng: e.lngLat.lng });
         // MapLibre también avisa "click" del mapa al tocar un pin: ese toque no deselecciona.
@@ -99,9 +107,13 @@ export function DirectoryMap({
       });
       libRef.current = lib;
       mapRef.current = map;
+      // El mapa puede nacer oculto (vista de lista en el celular): se ajusta al mostrarse.
+      resizeObserver = new ResizeObserver(() => map.resize());
+      resizeObserver.observe(containerRef.current);
     });
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       mapRef.current?.remove();
       mapRef.current = null;
     };
@@ -157,14 +169,14 @@ export function DirectoryMap({
   const selectedLng = selected?.lng;
   useEffect(() => {
     if (selectedLat === undefined || selectedLng === undefined || !mapRef.current) return;
-    mapRef.current.easeTo({ center: [selectedLng, selectedLat], zoom: Math.max(mapRef.current.getZoom(), 15), offset: [0, -60] });
-  }, [selectedId, selectedLat, selectedLng]);
+    mapRef.current.easeTo({ center: [selectedLng, selectedLat], zoom: Math.max(mapRef.current.getZoom(), 15), offset: [0, focusOffsetY] });
+  }, [selectedId, selectedLat, selectedLng, focusOffsetY]);
 
   return (
-    <div className="relative overflow-hidden rounded-3xl shadow-soft">
-      <div ref={containerRef} className={`h-[42vh] min-h-64 w-full ${picking ? "cursor-crosshair" : ""}`} />
+    <div className={`relative h-full w-full overflow-hidden ${className}`}>
+      <div ref={containerRef} className={`h-full w-full ${picking ? "cursor-crosshair" : ""}`} />
       {picking ? (
-        <p className="absolute inset-x-3 top-3 rounded-2xl bg-ink/90 p-2 text-center text-sm text-paper">
+        <p className="absolute inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10 rounded-2xl lg:bottom-3 bg-ink/90 p-3 text-center text-sm font-semibold text-paper">
           Toca el mapa donde estás
         </p>
       ) : null}

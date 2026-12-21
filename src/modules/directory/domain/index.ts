@@ -9,6 +9,7 @@ export {
   parseDirectoryParams,
   serializeDirectoryParams,
   type DirectoryUrlState,
+  type DirectoryView,
 } from "./url-state";
 export { matchesQuery, normalizeText } from "./search";
 export { OPEN_STATE_LABELS, openState, weeklySchedule } from "./status";

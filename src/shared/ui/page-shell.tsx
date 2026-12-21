@@ -10,24 +10,29 @@ import { BottomNav, NavBar } from "./bottom-nav";
  * `eyebrow` reemplaza el nombre de la app arriba del título (p. ej. un saludo).
  * `back` muestra un botón para regresar en lugar del logo: un destino fijo o un
  * elemento propio (p. ej. uno que use el Atrás del navegador).
+ * `wide` deja que la pantalla use todo el ancho en escritorio (directorio, Descubrir).
  */
 export function PageShell({
   title,
   eyebrow,
   back,
+  wide = false,
   children,
 }: {
   title: string;
   eyebrow?: ReactNode;
   back?: { href: string; label: string } | ReactElement;
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <div
+      className={`mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))] lg:pb-12 lg:pt-24 ${wide ? "lg:max-w-7xl lg:px-6" : "lg:max-w-2xl"}`}
+    >
       {back ? isValidElement(back) ? back : <BackLink href={back.href} label={back.label} /> : null}
       <header className="mb-6 flex items-center gap-3">
         {back ? null : (
-          <Link href="/" className="shrink-0" aria-label={`${APP_NAME}, inicio`}>
+          <Link href="/" className="shrink-0 lg:hidden" aria-label={`${APP_NAME}, inicio`}>
             <Image src="/brand/logo.png" alt="" width={48} height={48} className="rounded-full" priority />
           </Link>
         )}

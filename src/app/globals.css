@@ -33,3 +33,10 @@ body {
 .font-serif {
   font-variation-settings: "SOFT" 100;
 }
+
+/* Mapa del directorio en el celular: los créditos quedan sobre el carrusel y los botones. */
+@media (max-width: 1023px) {
+  .maplibregl-ctrl-bottom-left {
+    bottom: 19rem;
+  }
+}
