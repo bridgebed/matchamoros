@@ -198,19 +198,23 @@ describe("estado del directorio en la dirección", () => {
       text: "matcha",
       filterIds: ["abierto", "precio-2"],
       maxKm: 3,
+      view: "lista",
     });
     expect(parseDirectoryParams({ km: "7" }).maxKm).toBeNull();
+    expect(parseDirectoryParams({ vista: "mapa" }).view).toBe("mapa");
+    expect(parseDirectoryParams({ vista: "satelite" }).view).toBe("lista");
     expect(parseDirectoryParams({})).toEqual(EMPTY_URL_STATE);
   });
 
   it("escribe solo lo que hay, en orden estable, y se lee de vuelta igual", () => {
     expect(serializeDirectoryParams(EMPTY_URL_STATE)).toBe("");
-    const query = serializeDirectoryParams({ text: " café ñ ", filterIds: ["precio-2", "abierto"], maxKm: 5 });
-    expect(query).toBe("?q=caf%C3%A9+%C3%B1&f=abierto%2Cprecio-2&km=5");
+    const query = serializeDirectoryParams({ text: " café ñ ", filterIds: ["precio-2", "abierto"], maxKm: 5, view: "mapa" });
+    expect(query).toBe("?q=caf%C3%A9+%C3%B1&f=abierto%2Cprecio-2&km=5&vista=mapa");
     expect(parseDirectoryParams(Object.fromEntries(new URLSearchParams(query)))).toEqual({
       text: "café ñ",
       filterIds: ["abierto", "precio-2"],
       maxKm: 5,
+      view: "mapa",
     });
   });
 });

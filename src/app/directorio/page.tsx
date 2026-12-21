@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function DirectoryPage() {
   return (
-    <PageShell title="¿Un cafecito cerca?" eyebrow={<Greeting />}>
+    <PageShell title="¿Un cafecito cerca?" eyebrow={<Greeting />} wide>
       <Suspense fallback={<p className="text-forest">Buscando cafeterías...</p>}>
         <DirectoryLoader />
       </Suspense>
