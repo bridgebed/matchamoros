@@ -68,7 +68,7 @@ export function PhotoManager({
               <Button
                 variant="danger"
                 aria-label="Borrar foto"
-                className="absolute right-1 top-1 min-h-8 bg-white/90 px-2 text-sm"
+                className="absolute right-1 top-1 min-h-8 bg-card px-2 text-sm"
                 onClick={() => onRemove(p)}
                 disabled={busy !== null}
               >
@@ -78,13 +78,13 @@ export function PhotoManager({
           ))}
         </ul>
       ) : (
-        <p className="text-coffee">Todavía no hay fotos.</p>
+        <p className="text-forest">Todavía no hay fotos.</p>
       )}
-      <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-dashed border-coffee font-semibold text-coffee">
+      <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-forest font-semibold text-forest">
         {busy ?? "+ Agregar fotos"}
         <input type="file" accept="image/*" multiple className="sr-only" onChange={onFiles} disabled={busy !== null} />
       </label>
-      <p className="text-sm text-coffee/80">Se reducen a 1600 px y menos de 1 MB antes de subir.</p>
+      <p className="text-sm text-forest/80">Se reducen a 1600 px y menos de 1 MB antes de subir.</p>
       {error ? <StatusMessage ok={false}>{error}</StatusMessage> : null}
     </div>
   );

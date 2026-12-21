@@ -17,7 +17,7 @@ export function DeleteVisitButton({ visitId }: { visitId: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-3">
+    <div className="flex flex-col gap-2 rounded-2xl border border-red-300 bg-red-50 p-3">
       <p className="text-red-800">¿Seguro? Se borran también sus catas y calificaciones.</p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={() => setConfirming(false)}>

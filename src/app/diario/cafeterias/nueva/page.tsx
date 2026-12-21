@@ -10,7 +10,7 @@ export default function NewCafePage() {
       <Card>
         <CafeForm />
       </Card>
-      <p className="text-sm text-coffee">Al crearla podrás agregar horarios, atributos, menú y fotos.</p>
+      <p className="text-sm text-forest">Al crearla podrás agregar horarios, atributos, menú y fotos.</p>
     </PageShell>
   );
 }

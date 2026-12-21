@@ -9,20 +9,20 @@ export function CafeJournal({ cafeId, visits }: { cafeId: string; visits: Visit[
   return (
     <div className="flex flex-col gap-3">
       {visits.length > 0 ? (
-        <p className="text-coffee">
+        <p className="text-forest">
           {summary.visits} {summary.visits === 1 ? "visita" : "visitas"}
           {summary.averageVisitScore !== null ? ` · visita ${summary.averageVisitScore.toFixed(1)}/5` : ""}
           {summary.averageTastingScore !== null ? ` · catas ${summary.averageTastingScore.toFixed(1)}/5` : ""}
         </p>
       ) : (
-        <p className="text-coffee">Aún no registras visitas aquí.</p>
+        <p className="text-forest">Aún no registras visitas aquí.</p>
       )}
       {visits.map((v) => (
         <VisitCard key={v.id} visit={v} showCafe={false} />
       ))}
       <Link
         href={`/diario/visitas/nueva?cafe=${cafeId}`}
-        className="flex min-h-12 items-center justify-center rounded-xl border border-coffee font-semibold text-coffee"
+        className="flex min-h-12 items-center justify-center rounded-2xl border border-forest font-semibold text-forest"
       >
         + Registrar visita aquí
       </Link>

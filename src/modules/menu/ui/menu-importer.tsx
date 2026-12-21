@@ -51,10 +51,10 @@ export function MenuImporter({ cafeId, categories, items }: { cafeId: string; ca
 
   return (
     <div className="flex flex-col gap-4">
-      <details className="rounded-xl bg-cream/60 p-3 text-sm">
+      <details className="rounded-2xl bg-cream/60 p-3 text-sm">
         <summary className="cursor-pointer font-semibold">¿Cómo saco el JSON? (prompt para Duet)</summary>
         <p className="mt-2">Mándale a Duet la foto del menú con este texto y pega aquí lo que te conteste:</p>
-        <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-white/80 p-2 font-mono text-xs">{prompt}</pre>
+        <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-card p-2 font-mono text-xs">{prompt}</pre>
         <Button
           variant="secondary"
           className="mt-2"
@@ -83,18 +83,18 @@ export function MenuImporter({ cafeId, categories, items }: { cafeId: string; ca
           <ul className="flex flex-col gap-2">
             {creates.map((p, i) =>
               p.action === "create" ? (
-                <li key={`${p.name}-${i}`} className="rounded-xl border border-latte/70 bg-white/60 p-3">
+                <li key={`${p.name}-${i}`} className="rounded-2xl bg-card shadow-soft p-3">
                   <p className="flex justify-between gap-2">
                     <span className="font-semibold">{p.name}</span>
-                    <span className="shrink-0 text-sm text-coffee">
+                    <span className="shrink-0 text-sm text-forest">
                       {p.input.prices.map((x) => (x.sizeLabel === "Único" ? money(x.priceMxn) : `${x.sizeLabel} ${money(x.priceMxn)}`)).join(" · ")}
                     </span>
                   </p>
-                  <p className="text-sm text-coffee">{labelOf(p.input.categoryKey)}</p>
+                  <p className="text-sm text-forest">{labelOf(p.input.categoryKey)}</p>
                   {p.warnings.length > 0 ? (
                     <p className="mt-1 flex flex-wrap gap-1">
                       {p.warnings.map((w) => (
-                        <span key={w} className="rounded-full bg-cream px-2 py-0.5 text-xs text-espresso">
+                        <span key={w} className="rounded-full bg-cream px-2 py-0.5 text-xs text-ink">
                           {w}
                         </span>
                       ))}
@@ -128,8 +128,8 @@ export function MenuImporter({ cafeId, categories, items }: { cafeId: string; ca
           <ul className="flex flex-col gap-1">
             {skips.map((p, i) =>
               p.action === "skip" ? (
-                <li key={`${p.name}-${i}`} className="text-sm text-coffee">
-                  <span className="font-semibold text-espresso">{p.name || "(sin nombre)"}</span>: {p.reason}
+                <li key={`${p.name}-${i}`} className="text-sm text-forest">
+                  <span className="font-semibold text-ink">{p.name || "(sin nombre)"}</span>: {p.reason}
                 </li>
               ) : null,
             )}

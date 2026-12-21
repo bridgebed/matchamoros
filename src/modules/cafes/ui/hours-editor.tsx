@@ -39,10 +39,10 @@ export function HoursEditor({ cafeId, initial }: { cafeId: string; initial: Open
       {DAYS.map((day) => {
         const dayShifts = shifts.map((s, index) => ({ s, index })).filter(({ s }) => s.weekday === day.weekday);
         return (
-          <div key={day.weekday} className="rounded-xl border border-latte/70 p-3">
+          <div key={day.weekday} className="rounded-2xl border border-latte/70 p-3">
             <div className="flex items-center justify-between">
               <p className="font-semibold">{day.label}</p>
-              {dayShifts.length === 0 ? <span className="text-sm text-coffee/70">Cerrado</span> : null}
+              {dayShifts.length === 0 ? <span className="text-sm text-forest/70">Cerrado</span> : null}
             </div>
             {dayShifts.map(({ s, index }) => (
               <div key={index} className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-1">
@@ -79,7 +79,7 @@ export function HoursEditor({ cafeId, initial }: { cafeId: string; initial: Open
           </div>
         );
       })}
-      <p className="text-sm text-coffee/80">Si cierra después de medianoche, pon la hora de cierre del día siguiente (por ejemplo 18:00 a 01:00).</p>
+      <p className="text-sm text-forest/80">Si cierra después de medianoche, pon la hora de cierre del día siguiente (por ejemplo 18:00 a 01:00).</p>
       <Button disabled={pending} onClick={() => run(() => saveCafeHours(cafeId, shifts))}>
         {pending ? "Guardando..." : "Guardar horarios"}
       </Button>

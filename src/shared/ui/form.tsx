@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const inputClass =
-  "min-h-12 w-full rounded-xl border border-latte bg-white px-4 text-base text-espresso focus:border-coffee focus:outline-none";
+  "min-h-12 w-full rounded-2xl border border-latte bg-card px-4 text-base text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20";
 
 export function Field({
   label,
@@ -18,11 +18,11 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="font-semibold text-espresso">
+      <label htmlFor={htmlFor} className="font-semibold text-ink">
         {label}
       </label>
       {children}
-      {hint ? <p className="text-sm text-coffee/80">{hint}</p> : null}
+      {hint ? <p className="text-sm text-forest/80">{hint}</p> : null}
       {errors?.map((e) => (
         <p key={e} className="text-sm text-red-700">
           {e}
@@ -44,13 +44,15 @@ export function Select(props: ComponentProps<"select">) {
   return <select {...props} className={`${inputClass} ${props.className ?? ""}`} />;
 }
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+type ButtonVariant = "primary" | "special" | "secondary" | "danger" | "ghost";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-coffee text-paper",
-  secondary: "border border-coffee text-coffee",
+  primary: "bg-forest text-paper",
+  /** Terracota con sombra de botón físico: para la acción especial de la pantalla. */
+  special: "bg-clay text-clay-ink font-extrabold shadow-[0_5px_0_#b8694d] active:translate-y-0.5 active:shadow-[0_3px_0_#b8694d]",
+  secondary: "border border-forest text-forest",
   danger: "border border-red-700 text-red-700",
-  ghost: "whitespace-nowrap px-2 text-coffee underline",
+  ghost: "whitespace-nowrap px-2 text-forest underline",
 };
 
 export function Button({ variant = "primary", className, ...props }: ComponentProps<"button"> & { variant?: ButtonVariant }) {
@@ -58,7 +60,7 @@ export function Button({ variant = "primary", className, ...props }: ComponentPr
     <button
       type="button"
       {...props}
-      className={`min-h-12 rounded-xl px-4 font-semibold disabled:opacity-60 ${buttonVariants[variant]} ${className ?? ""}`}
+      className={`min-h-12 rounded-2xl px-4 font-semibold disabled:opacity-60 ${buttonVariants[variant]} ${className ?? ""}`}
     />
   );
 }

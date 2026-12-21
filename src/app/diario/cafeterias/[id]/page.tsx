@@ -23,11 +23,8 @@ export const metadata: Metadata = { title: "Editar cafetería" };
 
 export default function EditCafePage({ params }: PageProps<"/diario/cafeterias/[id]">) {
   return (
-    <PageShell title="Editar cafetería">
-      <Link href="/diario/cafeterias" className="text-coffee underline">
-        ← Mis cafeterías
-      </Link>
-      <Suspense fallback={<p className="text-coffee">Cargando...</p>}>
+    <PageShell title="Editar cafetería" back={{ href: "/diario/cafeterias", label: "Mis cafeterías" }}>
+      <Suspense fallback={<p className="text-forest">Cargando...</p>}>
         <CafeEditor params={params} />
       </Suspense>
     </PageShell>
@@ -62,7 +59,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     <div className="flex flex-col gap-3">
       <h2 className="font-serif text-2xl">{cafe.name}</h2>
       {cafe.isPublished ? (
-        <Link href={`/c/${cafe.slug}`} className="text-coffee underline">
+        <Link href={`/c/${cafe.slug}`} className="text-forest underline">
           Ver ficha pública
         </Link>
       ) : null}
@@ -96,10 +93,10 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
 
 function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
-    <details open={open} className="group rounded-2xl border border-latte bg-white/70 p-4">
+    <details open={open} className="group rounded-3xl bg-card shadow-soft p-4">
       <summary className="flex min-h-10 cursor-pointer items-center justify-between font-serif text-xl">
         {title}
-        <span aria-hidden className="text-coffee transition group-open:rotate-180">
+        <span aria-hidden className="text-forest transition group-open:rotate-180">
           ▾
         </span>
       </summary>

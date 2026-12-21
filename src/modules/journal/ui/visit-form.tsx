@@ -216,10 +216,10 @@ export function VisitForm({ cafes, dimensions, newVisit, visit, initialMenu = []
     return (
       <div className="flex flex-col gap-3">
         <p className="font-serif text-xl">📥 Guardada en tu celular</p>
-        <p className="text-coffee">No hay señal. La visita se subirá sola en cuanto vuelva la conexión.</p>
+        <p className="text-forest">No hay señal. La visita se subirá sola en cuanto vuelva la conexión.</p>
         <Link
           href="/diario"
-          className="flex min-h-12 items-center justify-center rounded-xl bg-coffee font-semibold text-paper"
+          className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
         >
           Ir a mi diario
         </Link>
@@ -280,7 +280,7 @@ export function VisitForm({ cafes, dimensions, newVisit, visit, initialMenu = []
 
       <section className="flex flex-col gap-3">
         <h3 className="font-serif text-xl">Lo que probaste</h3>
-        {draft.tastings.length === 0 ? <p className="text-sm text-coffee">Agrega cada bebida o postre que pediste.</p> : null}
+        {draft.tastings.length === 0 ? <p className="text-sm text-forest">Agrega cada bebida o postre que pediste.</p> : null}
         {draft.tastings.map((t, i) => (
           <TastingFields
             key={t.key}
@@ -356,7 +356,7 @@ function TastingFields({
   const prefix = `tastings.${index}`;
   const hasDetails = TASTING_SCALES.some((s) => tasting[s.key] !== null) || tasting.flavorNotes || tasting.notes;
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-latte/70 bg-cream/40 p-3">
+    <div className="flex flex-col gap-3 rounded-2xl border border-latte/70 bg-cream/40 p-3">
       <div className="flex items-start gap-2">
         <div className="flex flex-1 flex-col gap-2">
           {menu.length > 0 ? (
@@ -396,7 +396,7 @@ function TastingFields({
       {errors[`${prefix}.score`] ? <p className="text-sm text-red-700">Califícalo de 1 a 5.</p> : null}
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-espresso">¿Lo volverías a pedir?</span>
+        <span className="text-ink">¿Lo volverías a pedir?</span>
         <span className="flex gap-2">
           {([true, false] as const).map((v) => (
             <button
@@ -405,7 +405,7 @@ function TastingFields({
               aria-pressed={tasting.wouldOrderAgain === v}
               onClick={() => onChange({ wouldOrderAgain: tasting.wouldOrderAgain === v ? null : v })}
               className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${
-                tasting.wouldOrderAgain === v ? "border-coffee bg-coffee text-paper" : "border-latte bg-white text-coffee"
+                tasting.wouldOrderAgain === v ? "border-forest bg-forest text-paper" : "border-latte bg-card text-forest"
               }`}
             >
               {v ? "Sí" : "No"}
@@ -415,7 +415,7 @@ function TastingFields({
       </div>
 
       <details open={Boolean(hasDetails)}>
-        <summary className="min-h-10 cursor-pointer py-2 font-semibold text-coffee">Notas de cata (opcional)</summary>
+        <summary className="min-h-10 cursor-pointer py-2 font-semibold text-forest">Notas de cata (opcional)</summary>
         <div className="flex flex-col gap-1">
           {TASTING_SCALES.map((s) => (
             <ScoreInput

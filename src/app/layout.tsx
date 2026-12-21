@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Nunito } from "next/font/google";
+import { Caveat, Fraunces, Nunito } from "next/font/google";
 import { OutboxAutoSync } from "@/modules/journal";
 import { APP_NAME } from "@/shared/lib/config";
 import { ServiceWorker } from "@/shared/ui/service-worker";
 import "./globals.css";
 
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["SOFT", "opsz"] });
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
+/** Letra a mano, solo para las notas del diario. */
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#6b4226",
+  themeColor: "#44604a",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -26,7 +28,7 @@ const OFFLINE_PAGES = ["/diario", "/diario/visitas/nueva"];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-MX" className={`${fraunces.variable} ${nunito.variable} h-full antialiased`}>
+    <html lang="es-MX" className={`${fraunces.variable} ${nunito.variable} ${caveat.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         {children}
         <ServiceWorker warmPaths={OFFLINE_PAGES} />

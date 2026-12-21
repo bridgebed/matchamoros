@@ -51,3 +51,11 @@ export function localMonthKey(date: Date, timeZone: string): string {
   const p = partsIn(date, timeZone);
   return `${p.year}-${pad(p.month)}`;
 }
+
+/** Saludo según la hora local: "Buenos días", "Buenas tardes" o "Buenas noches". */
+export function greetingFor(date: Date, timeZone: string): string {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(date));
+  if (hour >= 5 && hour < 12) return "Buenos días";
+  if (hour >= 12 && hour < 19) return "Buenas tardes";
+  return "Buenas noches";
+}

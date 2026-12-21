@@ -19,11 +19,8 @@ export const metadata: Metadata = { title: "Visita" };
 
 export default function VisitPage({ params }: PageProps<"/diario/visitas/[id]">) {
   return (
-    <PageShell title="Mi visita">
-      <Link href="/diario" className="text-coffee underline">
-        ← Mi diario
-      </Link>
-      <Suspense fallback={<p className="text-coffee">Abriendo la página...</p>}>
+    <PageShell title="Mi visita" back={{ href: "/diario", label: "Mi diario" }}>
+      <Suspense fallback={<p className="text-forest">Abriendo la página...</p>}>
         <VisitView params={params} />
       </Suspense>
     </PageShell>
@@ -54,18 +51,18 @@ async function VisitView({ params }: Pick<PageProps<"/diario/visitas/[id]">, "pa
   return (
     <div className="flex flex-col gap-3">
       <VisitDetail visit={visit} dimensions={dimensions} />
-      <Link href={`/diario/cafeterias/${visit.cafeId}`} className="text-coffee underline">
+      <Link href={`/diario/cafeterias/${visit.cafeId}`} className="text-forest underline">
         Ver {visit.cafeName}
       </Link>
 
-      <details className="rounded-2xl border border-latte bg-white/70 p-4">
+      <details className="rounded-3xl bg-card shadow-soft p-4">
         <summary className="flex min-h-10 cursor-pointer items-center font-serif text-xl">Fotos ({visitPhotos.length})</summary>
         <div className="mt-3">
           <PhotoManager ownerType="visit" ownerId={visit.id} photos={visitPhotos} />
         </div>
       </details>
 
-      <details className="rounded-2xl border border-latte bg-white/70 p-4">
+      <details className="rounded-3xl bg-card shadow-soft p-4">
         <summary className="flex min-h-10 cursor-pointer items-center font-serif text-xl">Editar visita</summary>
         <div className="mt-3">
           <VisitForm

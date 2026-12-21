@@ -1,18 +1,35 @@
 @import "tailwindcss";
 
-/* Paleta cozy: papel, crema, café y matcha. */
+/*
+ * Paleta "Sobremesa", sacada del logo: verde bosque, crema, terracota,
+ * cielo y grano de café. Los nombres describen el papel de cada color.
+ */
 @theme {
-  --color-paper: #fbf6ee;
-  --color-cream: #f3e9da;
-  --color-latte: #d9c3a5;
-  --color-coffee: #6b4226;
-  --color-espresso: #3b2416;
-  --color-matcha: #7a9a5b;
+  --color-paper: #f5ede1; /* fondo crema */
+  --color-card: #fffbf5; /* tarjetas */
+  --color-cream: #efe4d3; /* rellenos suaves, chips */
+  --color-latte: #dccdb8; /* bordes */
+  --color-forest: #44604a; /* color principal: botones, enlaces, barra */
+  --color-ink: #2f4535; /* texto */
+  --color-matcha: #4f6e56; /* estados positivos ("Abierto") */
+  --color-leaf: #dde7da; /* fondo de etiquetas verdes */
+  --color-clay: #d98a6c; /* terracota: acción especial, favoritos */
+  --color-clay-ink: #3a2219; /* texto sobre terracota */
+  --color-clay-deep: #a8553a; /* terracota legible como texto */
+  --color-sky: #b0c5c8; /* fondos suaves */
+  --color-bean: #7f3e2c; /* granos de calificación */
   --font-sans: var(--font-nunito), system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-hand: var(--font-caveat), cursive;
+  --shadow-soft: 0 2px 12px rgb(47 69 53 / 0.08);
 }
 
 body {
   background: var(--color-paper);
-  color: var(--color-espresso);
+  color: var(--color-ink);
+}
+
+/* Fraunces con el eje SOFT al máximo: letras redondas como las del logo. */
+.font-serif {
+  font-variation-settings: "SOFT" 100;
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -31,11 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
 
 export default function PublicCafePage({ params, searchParams }: PageProps<"/c/[slug]">) {
   return (
-    <PageShell title="Cafetería">
-      <Link href="/directorio" className="text-coffee underline">
-        ← Directorio
-      </Link>
-      <Suspense fallback={<p className="text-coffee">Preparando la ficha...</p>}>
+    <PageShell title="Cafetería" back={{ href: "/directorio", label: "Directorio" }}>
+      <Suspense fallback={<p className="text-forest">Preparando la ficha...</p>}>
         <Profile params={params} searchParams={searchParams} />
       </Suspense>
     </PageShell>
@@ -50,7 +46,7 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
   return (
     <>
       {suerte ? (
-        <p role="status" className="rounded-2xl bg-matcha/15 p-3 font-semibold text-espresso">
+        <p role="status" className="rounded-3xl bg-matcha/15 p-3 font-semibold text-ink">
           🍀 ¡Te tocó {cafe.name}! Está abierta ahora.
         </p>
       ) : null}

@@ -1,14 +1,39 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { APP_NAME } from "@/shared/lib/config";
+import { BottomNav } from "./bottom-nav";
+import { BackIcon } from "./icons";
 
-/** Marco común de las pantallas: encabezado, contenido centrado y navegación inferior. */
-export function PageShell({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Marco común de las pantallas: logo, encabezado, contenido centrado y barra flotante.
+ * `eyebrow` reemplaza el nombre de la app arriba del título (p. ej. un saludo).
+ * `back` muestra un botón para regresar en lugar del logo.
+ */
+export function PageShell({
+  title,
+  eyebrow,
+  back,
+  children,
+}: {
+  title: string;
+  eyebrow?: ReactNode;
+  back?: { href: string; label: string };
+  children: ReactNode;
+}) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-24 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <header className="mb-6">
-        <p className="text-sm font-semibold uppercase tracking-widest text-matcha">{APP_NAME}</p>
-        <h1 className="font-serif text-3xl text-espresso">{title}</h1>
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      {back ? <BackLink {...back} /> : null}
+      <header className="mb-6 flex items-center gap-3">
+        {back ? null : (
+          <Link href="/" className="shrink-0" aria-label={`${APP_NAME}, inicio`}>
+            <Image src="/brand/logo.png" alt="" width={48} height={48} className="rounded-full" priority />
+          </Link>
+        )}
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-matcha">{eyebrow ?? APP_NAME}</p>
+          <h1 className="font-serif text-3xl font-semibold leading-tight text-ink">{title}</h1>
+        </div>
       </header>
       <main className="flex flex-1 flex-col gap-4">{children}</main>
       <BottomNav />
@@ -16,32 +41,19 @@ export function PageShell({ title, children }: { title: string; children: ReactN
   );
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Inicio" },
-  { href: "/directorio", label: "Directorio" },
-  { href: "/diario", label: "Diario" },
-] as const;
-
-function BottomNav() {
+function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <nav
-      aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 border-t border-latte bg-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+    <Link
+      href={href}
+      className="mb-4 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full bg-card pl-2.5 pr-4 text-sm font-extrabold text-forest shadow-soft"
     >
-      <ul className="mx-auto flex max-w-md justify-around">
-        {NAV_ITEMS.map((item) => (
-          <li key={item.href}>
-            <Link href={item.href} className="flex min-h-12 min-w-20 items-center justify-center px-3 text-sm font-semibold text-coffee">
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+      <BackIcon size={20} />
+      {label}
+    </Link>
   );
 }
 
 /** Tarjeta tipo página de diario. */
 export function Card({ children }: { children: ReactNode }) {
-  return <section className="rounded-2xl border border-latte bg-white/70 p-5 shadow-sm">{children}</section>;
+  return <section className="rounded-3xl bg-card p-5 shadow-soft">{children}</section>;
 }

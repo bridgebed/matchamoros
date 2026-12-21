@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_CENTER } from "@/shared/lib/config";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
+import { applyCozyMapTheme } from "@/shared/lib/map-theme";
 import { Button } from "@/shared/ui/form";
 
 interface LatLng {
@@ -38,9 +39,10 @@ export function LocationPicker({ initial, error }: { initial: LatLng | null; err
         center: [start.lng, start.lat],
         zoom: initial ? 16 : 13,
       });
+      applyCozyMapTheme(map);
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
 
-      const marker = new maplibre.Marker({ color: "#6b4226", draggable: true });
+      const marker = new maplibre.Marker({ color: "#44604a", draggable: true });
       marker.on("dragend", () => {
         const { lat, lng } = marker.getLngLat();
         setPoint({ lat: round(lat), lng: round(lng) });
@@ -95,13 +97,13 @@ export function LocationPicker({ initial, error }: { initial: LatLng | null; err
     <div className="flex flex-col gap-2">
       <div
         ref={containerRef}
-        className="h-64 w-full overflow-hidden rounded-xl border border-latte"
+        className="h-64 w-full overflow-hidden rounded-2xl border border-latte"
         aria-label="Mapa para ubicar la cafetería"
       />
       <input type="hidden" name="lat" value={point?.lat ?? ""} />
       <input type="hidden" name="lng" value={point?.lng ?? ""} />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-coffee">
+        <p className="text-sm text-forest">
           {point ? `${point.lat}, ${point.lng}` : "Toca el mapa para poner el pin."}
         </p>
         <Button variant="secondary" onClick={useMyLocation} disabled={locating}>

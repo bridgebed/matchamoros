@@ -14,7 +14,7 @@ export function ChipPicker({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 font-semibold text-espresso">{label}</legend>
+      <legend className="mb-1 font-semibold text-ink">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const selected = value === o.key;
@@ -25,7 +25,7 @@ export function ChipPicker({
               aria-pressed={selected}
               onClick={() => onChange(selected ? "" : o.key)}
               className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${
-                selected ? "border-coffee bg-coffee text-paper" : "border-latte bg-white text-coffee"
+                selected ? "border-forest bg-forest text-paper" : "border-latte bg-card text-forest"
               }`}
             >
               {o.emoji} {o.label}

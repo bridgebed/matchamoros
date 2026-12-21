@@ -89,11 +89,11 @@ export function CafeForm({ cafe }: { cafe?: CafeDetail }) {
       </Field>
 
       <label className="flex min-h-12 items-center gap-3 font-semibold">
-        <input type="checkbox" name="isPublished" defaultChecked={cafe?.isPublished ?? false} className="size-5 accent-coffee" />
+        <input type="checkbox" name="isPublished" defaultChecked={cafe?.isPublished ?? false} className="size-5 accent-forest" />
         Mostrar en el directorio público
       </label>
 
-      <button type="submit" disabled={pending} className="min-h-12 rounded-xl bg-coffee font-semibold text-paper disabled:opacity-60">
+      <button type="submit" disabled={pending} className="min-h-12 rounded-2xl bg-forest font-semibold text-paper disabled:opacity-60">
         {pending ? "Guardando..." : cafe ? "Guardar cambios" : "Crear cafetería"}
       </button>
       {state ? <StatusMessage ok={state.ok}>{state.ok ? state.message : state.error}</StatusMessage> : null}

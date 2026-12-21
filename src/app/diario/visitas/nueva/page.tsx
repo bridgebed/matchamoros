@@ -17,11 +17,8 @@ export const metadata: Metadata = { title: "Nueva visita" };
 
 export default function NewVisitPage({ searchParams }: PageProps<"/diario/visitas/nueva">) {
   return (
-    <PageShell title="Nueva visita">
-      <Link href="/diario" className="text-coffee underline">
-        ← Mi diario
-      </Link>
-      <Suspense fallback={<p className="text-coffee">Preparando la página...</p>}>
+    <PageShell title="Nueva visita" back={{ href: "/diario", label: "Mi diario" }}>
+      <Suspense fallback={<p className="text-forest">Preparando la página...</p>}>
         <NewVisit searchParams={searchParams} />
       </Suspense>
     </PageShell>
@@ -47,7 +44,7 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
     return (
       <Card>
         <p>Primero registra la cafetería que visitaste.</p>
-        <Link href="/diario/cafeterias/nueva" className="mt-2 inline-block font-semibold text-coffee underline">
+        <Link href="/diario/cafeterias/nueva" className="mt-2 inline-block font-semibold text-forest underline">
           Registrar cafetería
         </Link>
       </Card>
