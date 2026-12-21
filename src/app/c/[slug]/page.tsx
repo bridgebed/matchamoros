@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { toLocalMoment } from "@/modules/cafes/domain";
-import { CafeProfile } from "@/modules/directory";
+import { BackToDirectory, CafeProfile } from "@/modules/directory";
 import { loadDirectory } from "@/modules/directory/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { PageShell } from "@/shared/ui/page-shell";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
 
 export default function PublicCafePage({ params, searchParams }: PageProps<"/c/[slug]">) {
   return (
-    <PageShell title="Cafetería" back={{ href: "/directorio", label: "Directorio" }}>
+    <PageShell title="Cafetería" back={<BackToDirectory />}>
       <Suspense fallback={<p className="text-forest">Preparando la ficha...</p>}>
         <Profile params={params} searchParams={searchParams} />
       </Suspense>

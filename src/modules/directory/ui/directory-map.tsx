@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
 import { applyCozyMapTheme } from "@/shared/lib/map-theme";
@@ -43,7 +43,8 @@ function originElement() {
 
 /**
  * Mapa del directorio: un pin por resultado y un punto azul en tu ubicación.
- * Tocar un pin lo selecciona; en modo "elegir", tocar el mapa fija tu ubicación.
+ * Tocar un pin lo selecciona; tocar el mapa quita la selección, y en modo "elegir"
+ * fija tu ubicación. `children` se dibuja encima del mapa (la tarjeta de la selección).
  */
 export function DirectoryMap({
   results,
@@ -51,24 +52,28 @@ export function DirectoryMap({
   selectedId,
   picking,
   onSelect,
+  onDeselect,
   onPickOrigin,
+  children,
 }: {
   results: DirectoryResult[];
   origin: LatLng;
   selectedId: string | null;
   picking: boolean;
   onSelect: (id: string) => void;
+  onDeselect: () => void;
   onPickOrigin: (point: LatLng) => void;
+  children?: ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const libRef = useRef<MapLib | null>(null);
   const pinsRef = useRef<Marker[]>([]);
   const originRef = useRef<Marker | null>(null);
-  const handlers = useRef({ onSelect, onPickOrigin, picking });
+  const handlers = useRef({ onSelect, onDeselect, onPickOrigin, picking });
   useEffect(() => {
-    handlers.current = { onSelect, onPickOrigin, picking };
-  }, [onSelect, onPickOrigin, picking]);
+    handlers.current = { onSelect, onDeselect, onPickOrigin, picking };
+  }, [onSelect, onDeselect, onPickOrigin, picking]);
 
   // Crear el mapa una vez.
   useEffect(() => {
@@ -80,11 +85,17 @@ export function DirectoryMap({
         style: MAP_STYLE_URL,
         center: [origin.lng, origin.lat],
         zoom: 12.5,
+        // Los créditos van arriba: abajo se abre la tarjeta de la cafetería elegida.
+        attributionControl: false,
       });
       applyCozyMapTheme(map);
       map.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
+      map.addControl(new lib.AttributionControl({ compact: true }), "top-left");
       map.on("click", (e) => {
         if (handlers.current.picking) handlers.current.onPickOrigin({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        // MapLibre también avisa "click" del mapa al tocar un pin: ese toque no deselecciona.
+        else if (!(e.originalEvent.target instanceof Element && e.originalEvent.target.closest(".maplibregl-marker")))
+          handlers.current.onDeselect();
       });
       libRef.current = lib;
       mapRef.current = map;
@@ -140,11 +151,14 @@ export function DirectoryMap({
     return () => cancelAnimationFrame(frame);
   }, [origin]);
 
-  // Centrar la cafetería elegida desde la lista.
+  // Centrar la cafetería elegida, un poco arriba del centro para que la tarjeta no la tape.
+  const selected = results.find((r) => r.cafe.id === selectedId)?.cafe;
+  const selectedLat = selected?.lat;
+  const selectedLng = selected?.lng;
   useEffect(() => {
-    const selected = results.find((r) => r.cafe.id === selectedId);
-    if (selected && mapRef.current) mapRef.current.easeTo({ center: [selected.cafe.lng, selected.cafe.lat], zoom: 15 });
-  }, [selectedId, results]);
+    if (selectedLat === undefined || selectedLng === undefined || !mapRef.current) return;
+    mapRef.current.easeTo({ center: [selectedLng, selectedLat], zoom: Math.max(mapRef.current.getZoom(), 15), offset: [0, -60] });
+  }, [selectedId, selectedLat, selectedLng]);
 
   return (
     <div className="relative overflow-hidden rounded-3xl shadow-soft">
@@ -154,6 +168,7 @@ export function DirectoryMap({
           Toca el mapa donde estás
         </p>
       ) : null}
+      {children}
     </div>
   );
 }
