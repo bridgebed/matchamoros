@@ -1,6 +1,6 @@
 import "server-only";
 import type { z } from "zod";
-import { RepositoryError, type ActionResult } from "./errors";
+import { RepositoryError, toRepositoryError, type ActionResult } from "./errors";
 import { createClient } from "./supabase/server";
 
 /** Verifica sesión antes de mutar. La autorización real la hacen las políticas RLS. */
@@ -8,6 +8,14 @@ export async function requireSession(): Promise<void> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) throw new RepositoryError("Tu sesión expiró. Vuelve a entrar.");
+}
+
+/** ¿Quien tiene la sesión es administrador? Usa la misma función que las políticas de la base; sirve para mostrar u ocultar. */
+export async function isAdmin(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_admin");
+  if (error) throw toRepositoryError(error, "No se pudieron revisar tus permisos");
+  return data === true;
 }
 
 export function validationError(error: z.ZodError): ActionResult<never> {

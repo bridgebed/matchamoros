@@ -32,7 +32,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Directorio: lista, mapa, filtros | `directorio/` | `directory` (`ui/directory.tsx`) |
 | Ficha pública | `c/[slug]/` | `directory` (`ui/cafe-profile.tsx`) |
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
-| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
+| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings`, `journal` y `posts` |
 | Entrar y cuenta | `login/`, `auth/`, `diario/cuenta/` | `auth` |
 
 Módulos en `src/modules/`:
@@ -43,6 +43,7 @@ Módulos en `src/modules/`:
 - `photos`: se comprimen en el celular y suben directo a Storage.
 - `happenings`: eventos, promos y temporada.
 - `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
+- `posts`: imágenes y texto para Instagram ("Crear post" en la ficha del diario, solo administradores). Se dibujan en un canvas del celular; no guardan nada.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
 Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, campos en `form.tsx`, íconos).
@@ -74,6 +75,8 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 **Fechas y horarios:** todo se evalúa en `APP_TIME_ZONE` (`America/Matamoros`), con `toLocalMoment` y `src/shared/lib/datetime.ts`; no uses la zona del servidor. Días: 0 = domingo. Un turno con cierre menor o igual a la apertura termina al día siguiente. "Abierto ahora" y la vigencia de promos se calculan en cada visita, no en caché.
 
 **Sin señal:** `public/sw.js` está escrito a mano; sube `VERSION` cuando lo cambies. Las visitas se encolan en IndexedDB y `save_visit()` es idempotente por el id que genera el celular: conserva ese id al reintentar.
+
+**Posts de Instagram:** diseño "Día a día" (parecido al sitio) y "Ocasión especial" (rótulo completo), en `src/modules/posts/ui/draw/`. `theme.ts` repite los colores de `globals.css` porque el canvas no lee Tailwind: cámbialos en los dos lados. Las letras de `public/fonts/` solo se bajan al abrir la hoja.
 
 **Mapa:** carga MapLibre siempre con `loadMapLibre()` (`src/shared/lib/map-client.ts`); sin su worker el mapa no aparece. Nominatim admite máximo una consulta por segundo.
 

@@ -24,6 +24,8 @@ import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
+import { PostStudio } from "@/modules/posts";
+import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
 import { formatRelativeDays } from "@/shared/lib/datetime";
@@ -75,6 +77,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       photos.listForOwner("cafe", id),
       visits.listByCafe(id),
       happenings.listByCafe(id),
+      isAdmin(),
     ]);
   });
   const back = { href: "/diario/cafeterias", label: "Mis cafeterías" };
@@ -85,7 +88,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, admin] = result.data;
   if (!cafe) notFound();
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
@@ -133,6 +136,21 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           </Link>
         ) : null}
         <ProfileProgressCard progress={progress} />
+
+        {admin ? (
+          <SheetRow title="Instagram" sheetTitle="Crear post" summary="Carrusel o historia con los datos de esta ficha" actionLabel="Crear post">
+            <PostStudio
+              cafe={{
+                ...cafe,
+                highlights: markedAttributes.filter((d) => d.type === "boolean").map((d) => d.label),
+                hasMenu: items.length > 0,
+                hasLocation: Boolean(cafe.lat && cafe.lng),
+              }}
+              photos={cafePhotos}
+              happenings={currentHappenings.filter((h) => h.isPublished)}
+            />
+          </SheetRow>
+        ) : null}
 
         <h2 className="mt-2 font-serif text-xl font-semibold">Lo que sabes de ella</h2>
 

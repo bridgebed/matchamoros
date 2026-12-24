@@ -180,6 +180,12 @@ export const ShareIcon = (p: IconProps) => (
   </Stroke>
 );
 
+export const DownloadIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+  </Stroke>
+);
+
 export const GlobeIcon = (p: IconProps) => (
   <Stroke {...p}>
     <circle cx="12" cy="12" r="9" />
