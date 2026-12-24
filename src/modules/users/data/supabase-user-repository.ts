@@ -37,4 +37,10 @@ export class SupabaseUserRepository implements UserRepository {
     const { error } = await this.db.rpc("set_user_access", { p_user_id: userId, p_status: status });
     if (error) throw toRepositoryError(error, "No se pudo cambiar el acceso");
   }
+
+  async deleteRequests(userIds: string[]): Promise<number> {
+    const { data, error } = await this.db.rpc("delete_requests", { p_user_ids: userIds });
+    if (error) throw toRepositoryError(error, "No se pudieron borrar las solicitudes");
+    return data;
+  }
 }

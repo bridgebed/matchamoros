@@ -30,12 +30,16 @@ export function authErrorMessage(code: string | undefined, status?: number): str
 const REQUEST_CLOSED = `No se están recibiendo solicitudes por aquí en este momento. Escríbeme por Instagram a @${CONTACT_INSTAGRAM}.`;
 const ALREADY_REGISTERED = "Ese correo ya tiene cuenta. Entra con tu contraseña para ver si ya te dieron acceso.";
 
+export const REQUESTS_FULL = `Hay muchas solicitudes por revisar y por ahora no se reciben más. Intenta en unos días o escríbeme por Instagram a @${CONTACT_INSTAGRAM}.`;
+
 /** Al solicitar acceso algunos códigos significan otra cosa que al entrar. */
 const REQUEST_MESSAGES: Record<string, string> = {
   signup_disabled: REQUEST_CLOSED,
   email_provider_disabled: REQUEST_CLOSED,
   email_address_not_authorized: REQUEST_CLOSED,
   over_email_send_rate_limit: REQUEST_CLOSED,
+  // Así responde Supabase cuando la base rechaza la cuenta por el tope de solicitudes.
+  unexpected_failure: REQUESTS_FULL,
   user_already_exists: ALREADY_REGISTERED,
   email_exists: ALREADY_REGISTERED,
 };

@@ -35,22 +35,23 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
 | Panel de administración y posts | `diario/admin/`, `diario/admin/posts/` | `admin`, `posts` |
 | Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
+| Fotos que comparten los usuarios | `diario/admin/fotos/` | `photos` |
 | Entrar, solicitar acceso y cuenta | `login/`, `login/solicitar/`, `auth/`, `diario/cuenta/` | `auth` |
 
 Módulos en `src/modules/`:
 
 - `auth`: correo y contraseña, con código por correo como respaldo. Solicitar acceso crea la cuenta, que nace pendiente.
-- `users`: aprobar o quitar el acceso al diario. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout.
+- `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
 - `menu`: productos, precios por presentación con historial, importador JSON.
-- `photos`: se comprimen en el celular y suben directo a Storage.
+- `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
 - `happenings`: eventos, promos y temporada.
 - `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
 - `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista. Se dibujan en un canvas del celular; no guardan nada.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
-Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, campos en `form.tsx`, íconos).
+Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, campos en `form.tsx`, íconos).
 
 ## Anatomía de un módulo
 

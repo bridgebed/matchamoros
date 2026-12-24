@@ -58,7 +58,7 @@ supabase/
    update public.profiles set is_admin = true
    where id = (select id from auth.users where email = 'TU_CORREO');
    ```
-7. Para recibir solicitudes de acceso, en **Authentication > Sign In / Providers** activa *Allow new users to sign up* y, en **Email**, desactiva *Confirm email* (el correo incluido en Supabase solo llega a miembros de tu organización; si configuras un SMTP propio puedes dejarlo activo). Las cuentas nuevas no ven ni guardan nada hasta que las apruebas en **Administración > Usuarios**.
+7. Para recibir solicitudes de acceso, en **Authentication > Sign In / Providers** activa *Allow new users to sign up* y, en **Email**, desactiva *Confirm email* (el correo incluido en Supabase solo llega a miembros de tu organización; si configuras un SMTP propio puedes dejarlo activo). Las cuentas nuevas no ven ni guardan nada hasta que las apruebas en **Administración > Usuarios**. Con 20 solicitudes sin revisar se dejan de recibir más, y tampoco podrás crear usuarios desde Supabase hasta que revises o borres algunas.
 
 ### 2. Local
 

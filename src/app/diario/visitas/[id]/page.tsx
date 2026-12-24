@@ -66,7 +66,7 @@ async function VisitView({ params }: Pick<PageProps<"/diario/visitas/[id]">, "pa
       <details className="rounded-3xl bg-card shadow-soft p-4">
         <summary className="flex min-h-10 cursor-pointer items-center font-serif text-xl">Fotos ({visitPhotos.length})</summary>
         <div className="mt-3">
-          <PhotoManager ownerType="visit" ownerId={visit.id} photos={visitPhotos} max={admin ? undefined : MAX_VISIT_PHOTOS} />
+          <PhotoManager ownerType="visit" ownerId={visit.id} photos={visitPhotos} max={admin ? undefined : MAX_VISIT_PHOTOS} share={{ cafeName: visit.cafeName, canPublish: admin }} />
         </div>
       </details>
 

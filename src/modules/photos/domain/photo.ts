@@ -7,6 +7,22 @@ export const MAX_VISIT_PHOTOS = 6;
 
 export type PhotoOwnerType = "cafe" | "menu_item" | "visit" | "happening";
 
+/**
+ * Las fotos de una visita son privadas hasta que su dueño las comparte ("proposed")
+ * y un administrador las publica en la ficha o decide no hacerlo ("declined").
+ */
+export type PhotoShare = "private" | "proposed" | "published" | "declined";
+
+/** Foto que alguien compartió para la ficha de una cafetería, como la ve el administrador. */
+export interface SharedPhoto {
+  id: string;
+  url: string;
+  published: boolean;
+  cafeName: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
 export interface Photo {
   id: string;
   ownerType: PhotoOwnerType;
@@ -15,6 +31,7 @@ export interface Photo {
   url: string;
   caption: string | null;
   isPublic: boolean;
+  share: PhotoShare;
 }
 
 /** Ruta en Storage: <tipo>/<id del dueño>/<id de la foto>.<ext> */

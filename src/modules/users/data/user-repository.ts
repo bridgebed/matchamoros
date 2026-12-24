@@ -5,4 +5,6 @@ export interface UserRepository {
   list(): Promise<AppUser[]>;
   countRequests(): Promise<number>;
   setAccess(userId: string, status: AccessStatus): Promise<void>;
+  /** Borra la solicitud y su cuenta; ignora a quien ya no esté pendiente. Devuelve cuántas borró. */
+  deleteRequests(userIds: string[]): Promise<number>;
 }

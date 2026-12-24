@@ -18,3 +18,14 @@ export async function setUserAccess(userId: string, status: "approved" | "blocke
     return { ok: true as const, data: undefined };
   });
 }
+
+/** Borra solicitudes pendientes, para limpiar basura. Quien se borró puede volver a solicitar. */
+export async function deleteRequests(userIds: string[]): Promise<ActionResult<{ deleted: number }>> {
+  const parsed = z.array(z.uuid()).min(1).max(100).safeParse(userIds);
+  if (!parsed.success) return validationError(parsed.error);
+  return runAction(async () => {
+    const deleted = await (await getUserRepository()).deleteRequests(parsed.data);
+    refresh();
+    return { ok: true as const, data: { deleted } };
+  });
+}

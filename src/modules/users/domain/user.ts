@@ -1,5 +1,8 @@
 export type AccessStatus = "pending" | "approved" | "blocked";
 
+/** Con estas solicitudes sin revisar ya no entran más; es el mismo número de requests_open() en la base. */
+export const MAX_REQUESTS = 20;
+
 /** Cuenta vista desde el panel. Del diario de cada quien solo se sabe cuántas visitas tiene. */
 export interface AppUser {
   id: string;

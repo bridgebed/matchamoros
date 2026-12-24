@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AdminOverview } from "@/modules/admin";
 import { loadAdminCatalog } from "@/modules/admin/server";
 import { toLocalMoment } from "@/modules/cafes/domain";
+import { SharedPhotosLink } from "@/modules/photos/server";
 import { UsersLink } from "@/modules/users/server";
 import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -31,6 +32,7 @@ async function Panel() {
   return (
     <>
       <UsersLink />
+      <SharedPhotosLink />
       <AdminOverview cafes={cafes} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />
     </>
   );

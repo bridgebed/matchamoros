@@ -6,7 +6,7 @@ import { z } from "zod";
 import { JOURNAL_HOME } from "@/shared/lib/config";
 import { createClient } from "@/shared/lib/supabase/server";
 import { accessRequestSchema, type AccessRequestValues } from "../domain/access-request";
-import { authErrorMessage, requestErrorMessage } from "../domain/auth-errors";
+import { authErrorMessage, requestErrorMessage, REQUESTS_FULL } from "../domain/auth-errors";
 import { emailSchema, passwordSchema } from "../domain/credentials";
 import { safeNextPath } from "../domain/redirects";
 
@@ -70,6 +70,10 @@ export async function requestAccess(_prev: RequestState, formData: FormData): Pr
   const { name, email, password, instagram, note } = parsed.data;
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
+  // Solo para dar un mensaje claro; el tope lo aplica la base de datos.
+  const { data: open } = await supabase.rpc("requests_open");
+  if (open === false) return { status: "error", message: REQUESTS_FULL, values };
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
