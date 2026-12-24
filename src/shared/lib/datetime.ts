@@ -60,10 +60,25 @@ export function greetingFor(date: Date, timeZone: string): string {
   return "Buenas noches";
 }
 
-/** Días entre dos fechas locales "AAAA-MM-DD". */
-function daysBetween(from: string, to: string): number {
-  const [a, b] = [from, to].map((d) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))));
-  return Math.round((b - a) / 86_400_000);
+// Fechas locales "AAAA-MM-DD": la aritmética va en UTC, sin sorpresas de horario de verano.
+const DAY_MS = 86_400_000;
+const toUtc = (d: string) => Date.parse(`${d}T00:00:00Z`);
+
+export function addDays(d: string, days: number): string {
+  return new Date(toUtc(d) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** 0 = domingo ... 6 = sábado. */
+export const weekdayOf = (d: string) => new Date(toUtc(d)).getUTCDay();
+
+/** Días entre dos fechas locales. */
+export const daysBetween = (from: string, to: string) => Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
+
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** "2026-12-20" → "20 dic" */
+export function formatShortDate(d: string): string {
+  return `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 }
 
 /** "hoy", "ayer", "hace 5 días" o "el 3 de nov" para un instante, visto desde la fecha local `today`. */

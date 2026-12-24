@@ -1,5 +1,7 @@
+import { loadSpecialDays } from "@/modules/cafes/server";
 import { HAPPENING_COLUMNS, toHappening } from "@/modules/happenings/server";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
+import { addDays } from "@/shared/lib/datetime";
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import type { Weekday } from "@/modules/cafes/domain";
@@ -14,7 +16,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
   async load(): Promise<DirectoryData> {
     // Con un día de margen: el caché dura horas y la fecha exacta se evalúa en el navegador.
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    const [cafes, items, prices, photos, attributes, categories, happenings] = await Promise.all([
+    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays] = await Promise.all([
       this.db
         .from("cafes")
         .select(
@@ -44,6 +46,8 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .eq("is_published", true)
         .or(`ends_on.is.null,ends_on.gte.${yesterday}`)
         .order("starts_on"),
+      // Dos días de margen: en Matamoros puede ser "ayer" en UTC, y el turno de anoche puede seguir abierto.
+      loadSpecialDays(this.db, addDays(new Date().toISOString().slice(0, 10), -2)),
     ]);
 
     for (const r of [cafes, items, prices, photos, attributes, categories, happenings]) {
@@ -73,6 +77,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
           lat: c.lat as number,
           lng: c.lng as number,
           hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: hhmm(h.opens_at), closesAt: hhmm(h.closes_at) })),
+          specialDays: specialDays.get(c.id) ?? [],
           attributes: Object.fromEntries(c.cafe_attributes.map((a) => [a.attribute_key, a.value as AttributeValue])),
           menu: (items.data ?? [])
             .filter((m) => m.cafe_id === c.id && inSeason(m.available_from, m.available_until))

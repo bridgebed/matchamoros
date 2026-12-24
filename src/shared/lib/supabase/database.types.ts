@@ -110,6 +110,36 @@ export type Database = {
           },
         ];
       };
+      cafe_special_days: {
+        Row: {
+          cafe_id: string;
+          note: string | null;
+          on_date: string;
+          shifts: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          note?: string | null;
+          on_date: string;
+          shifts?: NonNullable<Json>;
+        };
+        Update: {
+          cafe_id?: string;
+          note?: string | null;
+          on_date?: string;
+          shifts?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_special_days_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cafes: {
         Row: {
           address: string | null;
@@ -618,6 +648,10 @@ export type Database = {
       };
       replace_cafe_hours: {
         Args: { p_cafe_id: string; p_hours: Json };
+        Returns: undefined;
+      };
+      replace_cafe_special_days: {
+        Args: { p_cafe_id: string; p_days: Json; p_from: string };
         Returns: undefined;
       };
       save_visit: {

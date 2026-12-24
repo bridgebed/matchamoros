@@ -6,6 +6,7 @@ export {
   toLocalMoment,
   type LocalMoment,
   type OpeningShift,
+  type SpecialDay,
   type Weekday,
 } from "./domain/hours";
 export { slugify } from "./domain/slug";
@@ -17,5 +18,6 @@ export { AttributeIcon } from "./ui/attribute-icons";
 export { PublishSwitch } from "./ui/publish-switch";
 export { CafePreviewCard, ProfileProgressCard } from "./ui/cafe-overview";
 export { HoursEditor } from "./ui/hours-editor";
+export { SpecialDaysEditor } from "./ui/special-days-editor";
 export { AttributePicker } from "./ui/attribute-picker";
 export { CafeImporter } from "./ui/cafe-importer";

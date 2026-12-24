@@ -1,4 +1,4 @@
-import type { OpeningShift } from "@/modules/cafes/domain";
+import type { OpeningShift, SpecialDay } from "@/modules/cafes/domain";
 import type { Happening } from "@/modules/happenings/domain";
 
 export type AttributeValue = boolean | string | number | null;
@@ -29,6 +29,8 @@ export interface DirectoryCafe {
   lat: number;
   lng: number;
   hours: OpeningShift[];
+  /** Fechas con horario distinto al semanal, en orden (hoy se calcula en el navegador). */
+  specialDays: SpecialDay[];
   attributes: Record<string, AttributeValue>;
   menu: DirectoryMenuItem[];
   photos: { url: string; caption: string | null }[];

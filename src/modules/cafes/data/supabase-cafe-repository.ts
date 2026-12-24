@@ -1,6 +1,8 @@
 import type { AppSupabaseClient, Json, TablesInsert } from "@/shared/lib/supabase/types";
-import type { Weekday } from "../domain/hours";
-import type { AttributesInput, CafeInput, HoursInput } from "../domain/schemas";
+import { toLocalMoment, type Weekday } from "../domain/hours";
+import type { AttributesInput, CafeInput, HoursInput, SpecialDaysInput } from "../domain/schemas";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { addDays } from "@/shared/lib/datetime";
 import { RepositoryError, toRepositoryError } from "@/shared/lib/errors";
 import type {
   AttributeDefinition,
@@ -9,6 +11,7 @@ import type {
   CafeSchedule,
   CafeSummary,
 } from "./cafe-repository";
+import { loadSpecialDays, replaceSpecialDays } from "./special-days";
 
 const toPoint = (lat: number, lng: number) => `SRID=4326;POINT(${lng} ${lat})`;
 const toHHMM = (time: string) => time.slice(0, 5);
@@ -56,11 +59,15 @@ export class SupabaseCafeRepository implements CafeRepository {
   }
 
   async getById(id: string): Promise<CafeDetail | null> {
-    const { data, error } = await this.db
-      .from("cafes")
-      .select("*, cafe_hours(weekday, opens_at, closes_at), cafe_attributes(attribute_key, value)")
-      .eq("id", id)
-      .maybeSingle();
+    const yesterday = addDays(toLocalMoment(new Date(), APP_TIME_ZONE).date, -1);
+    const [{ data, error }, specialDays] = await Promise.all([
+      this.db
+        .from("cafes")
+        .select("*, cafe_hours(weekday, opens_at, closes_at), cafe_attributes(attribute_key, value)")
+        .eq("id", id)
+        .maybeSingle(),
+      loadSpecialDays(this.db, yesterday, id),
+    ]);
     if (error) throw toRepositoryError(error, "No se pudo cargar la cafetería");
     if (!data) return null;
 
@@ -87,6 +94,7 @@ export class SupabaseCafeRepository implements CafeRepository {
           closesAt: toHHMM(h.closes_at),
         }))
         .sort((a, b) => a.weekday - b.weekday || a.opensAt.localeCompare(b.opensAt)),
+      specialDays: specialDays.get(id) ?? [],
       attributes: Object.fromEntries(
         data.cafe_attributes.map((a) => [a.attribute_key, a.value as AttributesInput[string]]),
       ),
@@ -156,6 +164,10 @@ export class SupabaseCafeRepository implements CafeRepository {
     const payload = hours.map((h) => ({ weekday: h.weekday, opens_at: h.opensAt, closes_at: h.closesAt }));
     const { error } = await this.db.rpc("replace_cafe_hours", { p_cafe_id: id, p_hours: payload });
     if (error) throw toRepositoryError(error, "No se pudieron guardar los horarios");
+  }
+
+  async replaceSpecialDays(id: string, from: string, days: SpecialDaysInput): Promise<void> {
+    await replaceSpecialDays(this.db, id, from, days);
   }
 
   async replaceAttributes(id: string, attributes: AttributesInput): Promise<void> {

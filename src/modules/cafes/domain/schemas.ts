@@ -65,16 +65,30 @@ const timeSchema = z.string().refine(
   { message: "Hora inválida" },
 );
 
+const rangeFields = { opensAt: timeSchema, closesAt: timeSchema };
+const SAME_TIMES = { message: "Apertura y cierre no pueden ser iguales" };
+
+const rangeSchema = z.object(rangeFields).refine((r) => r.opensAt !== r.closesAt, SAME_TIMES);
+
 export const shiftSchema = z
-  .object({
-    weekday: z.coerce.number().int().min(0).max(6),
-    opensAt: timeSchema,
-    closesAt: timeSchema,
-  })
-  .refine((s) => s.opensAt !== s.closesAt, { message: "Apertura y cierre no pueden ser iguales" });
+  .object({ weekday: z.coerce.number().int().min(0).max(6), ...rangeFields })
+  .refine((s) => s.opensAt !== s.closesAt, SAME_TIMES);
 
 export const hoursInputSchema = z.array(shiftSchema).max(42);
 export type HoursInput = z.output<typeof hoursInputSchema>;
+
+/** Días con horario distinto al semanal, uno por fecha. Sin turnos = cerrado. */
+export const specialDaysInputSchema = z
+  .array(
+    z.object({
+      date: z.iso.date("Elige la fecha"),
+      ranges: z.array(rangeSchema).max(3),
+      note: optionalText(60),
+    }),
+  )
+  .max(60)
+  .refine((days) => new Set(days.map((d) => d.date)).size === days.length, { message: "Hay dos horarios para la misma fecha" });
+export type SpecialDaysInput = z.output<typeof specialDaysInputSchema>;
 
 /** Valores de atributos: booleano, texto (enum o libre) o número. */
 export const attributeValueSchema = z.union([z.boolean(), z.string().max(200), z.number()]).nullable();

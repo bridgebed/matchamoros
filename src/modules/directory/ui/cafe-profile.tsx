@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AttributeIcon } from "@/modules/cafes";
-import { DAY_NAME, scheduleRows, type LocalMoment } from "@/modules/cafes/domain";
+import { DAY_NAME, describeSpecialDay, scheduleRows, specialDayLabel, upcomingSpecialDays, type LocalMoment } from "@/modules/cafes/domain";
 import { HappeningTicket } from "@/modules/happenings";
 import { scheduleHappenings, type ScheduledHappening } from "@/modules/happenings/domain";
 import { groupBy } from "@/shared/lib/collections";
@@ -12,6 +12,9 @@ import { DirectionsButton } from "./directions-button";
 import { PhotoCover } from "./photo-cover";
 import { ProfileMenu, type MenuGroup } from "./profile-menu";
 import { QuickActions } from "./quick-actions";
+
+/** Con cuántos días de anticipación se anuncian los horarios especiales. */
+const SPECIAL_DAYS_HORIZON = 30;
 
 /** Ficha pública de una cafetería. `notice` va arriba de todo y `journal` es la franja privada del diario. */
 export function CafeProfile({
@@ -41,6 +44,8 @@ export function CafeProfile({
     return value === undefined || value === null || value === "" ? [] : [{ key: a.key, text: `${a.label}: ${String(value)}` }];
   });
   const schedule = scheduleRows(cafe.hours);
+  const specialDays = upcomingSpecialDays(cafe.specialDays, now.date, SPECIAL_DAYS_HORIZON);
+  const todayIsSpecial = specialDays[0]?.date === now.date;
   const place = [
     cafe.neighborhood,
     cafe.city !== "Matamoros" ? cafe.city : null,
@@ -89,15 +94,31 @@ export function CafeProfile({
         </Card>
       ) : null}
 
-      {schedule.length > 0 ? (
+      {schedule.length > 0 || specialDays.length > 0 ? (
         <Card>
           <div className="flex items-baseline justify-between gap-3">
             <SectionTitle>Horario</SectionTitle>
             <span className="text-sm font-extrabold text-forest">Hoy es {DAY_NAME[now.weekday].toLowerCase()}</span>
           </div>
+          {specialDays.length > 0 ? (
+            <ul aria-label="Días especiales" className="-mx-2.5 mb-2 flex flex-col gap-0.5 rounded-2xl bg-cream py-1">
+              {specialDays.map((day) => (
+                <li
+                  key={day.date}
+                  className={`flex justify-between gap-3 rounded-xl px-2.5 py-1.5 ${day.date === now.date ? "bg-leaf font-extrabold" : ""}`}
+                >
+                  <span>
+                    {specialDayLabel(day.date, now.date)}
+                    {day.note ? <span className="block text-sm font-semibold text-forest">{day.note}</span> : null}
+                  </span>
+                  <span className="text-right">{describeSpecialDay(day)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <ul className="-mx-2.5 flex flex-col gap-0.5">
             {schedule.map((row) => {
-              const isToday = row.days.includes(now.weekday);
+              const isToday = !todayIsSpecial && row.days.includes(now.weekday);
               return (
                 <li key={row.label} className={`flex justify-between gap-3 rounded-xl px-2.5 py-1.5 ${isToday ? "bg-leaf font-extrabold" : ""}`}>
                   <span>{row.label}</span>

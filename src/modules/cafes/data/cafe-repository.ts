@@ -1,5 +1,5 @@
-import type { OpeningShift } from "../domain/hours";
-import type { AttributesInput, CafeInput, HoursInput } from "../domain/schemas";
+import type { OpeningShift, SpecialDay } from "../domain/hours";
+import type { AttributesInput, CafeInput, HoursInput, SpecialDaysInput } from "../domain/schemas";
 
 export type CafeStatus = CafeInput["status"];
 
@@ -20,6 +20,8 @@ export interface CafeDetail extends Omit<CafeInput, "lat" | "lng"> {
   lat: number | null;
   lng: number | null;
   hours: OpeningShift[];
+  /** Desde ayer en adelante (el de ayer puede cruzar la medianoche). */
+  specialDays: SpecialDay[];
   attributes: AttributesInput;
 }
 
@@ -57,6 +59,8 @@ export interface CafeWriter {
   update(id: string, input: CafeInput): Promise<void>;
   setPublished(id: string, isPublished: boolean): Promise<void>;
   replaceHours(id: string, hours: HoursInput): Promise<void>;
+  /** Reemplaza los días especiales desde `from`; los anteriores no se tocan. */
+  replaceSpecialDays(id: string, from: string, days: SpecialDaysInput): Promise<void>;
   replaceAttributes(id: string, attributes: AttributesInput): Promise<void>;
 }
 

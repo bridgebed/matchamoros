@@ -19,7 +19,7 @@ export interface FilterSpec {
 }
 
 export const isOpenNow = (cafe: DirectoryCafe, now: LocalMoment) =>
-  cafe.status === "active" && cafe.hours.length > 0 && isOpenAtMoment(cafe.hours, now);
+  cafe.status === "active" && isOpenAtMoment(cafe.hours, now, cafe.specialDays);
 
 const happeningTodayFilter: FilterSpec = {
   id: "hoy",
