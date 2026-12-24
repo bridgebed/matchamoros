@@ -8,7 +8,7 @@ import { scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { Button } from "@/shared/ui/form";
-import { BeanIcon, CrosshairIcon, DiceIcon, ListIcon, MapIcon, PinIcon, SearchIcon, SlidersIcon } from "@/shared/ui/icons";
+import { CrosshairIcon, DiceIcon, ListIcon, MapIcon, PinIcon, SearchIcon, SlidersIcon } from "@/shared/ui/icons";
 import { buildFilters, type FilterSpec } from "../domain/filters";
 import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
@@ -18,6 +18,7 @@ import type { DirectoryData } from "../domain/types";
 import { DISTANCE_OPTIONS_KM, parseDirectoryParams, serializeDirectoryParams, type DirectoryView } from "../domain/url-state";
 import { DirectoryMap } from "./directory-map";
 import { MapPreviewCard } from "./map-preview-card";
+import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace, takeScrollFor } from "./return-place";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
@@ -514,9 +515,7 @@ function ResultCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo.url} alt="" loading="lazy" className="h-36 w-full rounded-2xl object-cover" />
         ) : (
-          <span aria-hidden className="flex size-18 shrink-0 items-center justify-center rounded-2xl bg-leaf">
-            <BeanIcon size={20} />
-          </span>
+          <NoPhoto cafe={cafe} className="size-18" />
         )}
         <span className={`flex min-w-0 flex-1 flex-col gap-1 ${photo ? "px-2 pb-2" : "pr-20"}`}>
           <span className="font-serif text-lg font-semibold leading-tight">{cafe.name}</span>
@@ -627,9 +626,7 @@ function MapCarousel({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo.url} alt="" className="h-full w-18 shrink-0 rounded-2xl object-cover" />
               ) : (
-                <span aria-hidden className="flex h-full w-18 shrink-0 items-center justify-center rounded-2xl bg-leaf">
-                  <BeanIcon size={20} />
-                </span>
+                <NoPhoto cafe={cafe} className="h-full w-18" />
               )}
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate font-serif text-lg font-semibold leading-tight">{cafe.name}</span>

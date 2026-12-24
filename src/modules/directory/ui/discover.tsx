@@ -13,6 +13,7 @@ import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
+import { NoPhoto } from "./no-photo";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
 const TILE_TINTS = ["bg-leaf", "bg-sky/60", "bg-[#f2d3c4]", "bg-cream"];
@@ -46,10 +47,13 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
   const thisWeek = useMemo(
     () =>
       scheduleHappenings(
-        all.flatMap((r) => r.cafe.happenings.map((h) => ({ ...h, cafeName: r.cafe.name, cafeSlug: r.cafe.slug }))),
+        all.flatMap((r) => r.cafe.happenings.map((h) => ({ ...h, cafeName: r.cafe.name, cafeSlug: r.cafe.slug, featured: r.cafe.featured }))),
         now,
         7,
-      ).slice(0, 8),
+      )
+        // Las destacadas primero; dentro de cada grupo se conserva el orden por fecha.
+        .sort((a, b) => Number(b.happening.featured) - Number(a.happening.featured))
+        .slice(0, 8),
     [all, now],
   );
 
@@ -184,9 +188,7 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={photo.url} alt="" loading="lazy" className="h-28 w-full rounded-2xl object-cover lg:h-32" />
                     ) : (
-                      <span aria-hidden className="flex h-28 w-full items-center justify-center rounded-2xl bg-leaf lg:h-32">
-                        <BeanIcon size={22} />
-                      </span>
+                      <NoPhoto cafe={cafe} className="h-28 w-full lg:h-32" />
                     )}
                     <span className="font-serif font-semibold leading-tight">{cafe.name}</span>
                     <span className="text-sm text-forest">
@@ -210,6 +212,7 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
                   <Link href={`/c/${h.cafeSlug}`} className="flex h-full flex-col gap-1 rounded-3xl bg-leaf p-3.5">
                     <span className="text-sm font-bold text-forest">
                       <NamedIcon icon={h.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> {h.cafeName}
+                      {h.featured ? <span className="ml-2 rounded-full bg-card px-2 py-0.5 text-xs font-extrabold text-ink">Destacado</span> : null}
                     </span>
                     <span className="font-serif text-lg font-semibold leading-tight">{h.title}</span>
                     <span className={`mt-auto text-sm ${status.state === "now" ? "font-bold text-matcha" : "text-forest"}`}>

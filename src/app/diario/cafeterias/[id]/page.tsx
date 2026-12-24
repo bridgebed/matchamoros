@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { StyleEditor } from "@/modules/cafe-style";
+import { CAFE_COLORS, limitToPlan } from "@/modules/cafe-style/domain";
+import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
   CafeForm,
@@ -25,6 +28,9 @@ import { PhotoManager } from "@/modules/photos";
 import { QrSign } from "@/modules/posts";
 import { MAX_CAFE_PHOTOS } from "@/modules/photos/domain";
 import { getPhotoRepository } from "@/modules/photos/server";
+import { PlanPicker } from "@/modules/plans";
+import { planOf } from "@/modules/plans/domain";
+import { getPlanRepository } from "@/modules/plans/server";
 import { CafeManagersLink, getUserRepository } from "@/modules/users/server";
 import { getAccess } from "@/shared/lib/actions";
 import { APP_TIME_ZONE, JOURNAL_HOME } from "@/shared/lib/config";
@@ -82,6 +88,8 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     const photos = await getPhotoRepository();
     const visits = await getVisitRepository();
     const happenings = await getHappeningRepository();
+    const styles = await getStyleRepository();
+    const plans = await getPlanRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -92,6 +100,8 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       visits.listByCafe(id),
       happenings.listByCafe(id),
       happenings.listKinds(),
+      styles.getByCafe(id),
+      plans.load(id),
     ]);
   });
   if (result.error !== null) {
@@ -101,7 +111,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, savedStyle, plans] = result.data;
   if (!cafe) notFound();
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
@@ -122,6 +132,17 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const dataSummary = [cafe.address, cafe.neighborhood, cafe.priceLevel ? PRICE[cafe.priceLevel] : null, ...contact].filter(Boolean).join(" · ");
   const seasonal = items.filter((i) => i.availableFrom || i.availableUntil).length;
   const currentHappenings = cafeHappenings.filter((h) => happeningStatus(h, now) !== null);
+  // Se pueden destacar las mismas que la ficha pública muestra.
+  const highlightOptions = markedAttributes
+    .filter((d) => d.isFilterable)
+    .map((d) => ({ key: d.key, icon: d.icon, label: d.type === "boolean" ? d.label : `${d.label}: ${String(cafe.attributes[d.key])}` }));
+  const plan = planOf(plans, cafe.id);
+  const shownStyle = limitToPlan({ ...savedStyle.style, logoUrl: savedStyle.logoUrl }, plan);
+  const styleSummary = [
+    shownStyle.logoUrl ? "Con logotipo" : "Sin logotipo",
+    CAFE_COLORS.find((c) => c.key === shownStyle.color)?.label,
+    shownStyle.tagline ? `«${shownStyle.tagline}»` : null,
+  ].filter(Boolean).join(" · ");
   const lastVisit = cafeVisits.map((v) => v.visitedAt).sort().at(-1);
 
   return (
@@ -260,6 +281,19 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           <h3 className="text-base font-extrabold">Fotos</h3>
           <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} max={admin ? undefined : MAX_CAFE_PHOTOS} />
         </section>
+
+        <SheetRow title="Estilo de la ficha" summary={styleSummary}>
+          <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
+        </SheetRow>
+
+        {admin && plans && plans.plans.length > 1 ? (
+          <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
+            <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />
+            <Link href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
+              Ver qué incluye cada nivel
+            </Link>
+          </section>
+        ) : null}
 
         {cafe.isPublished ? (
           <SheetRow title="Código QR" summary="Un letrero para imprimir que abre la ficha">

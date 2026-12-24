@@ -132,6 +132,28 @@ export type Database = {
           },
         ];
       };
+      cafe_plans: {
+        Row: { cafe_id: string; plan_key: string };
+        ComputedFields: never;
+        Insert: { cafe_id: string; plan_key: string };
+        Update: { cafe_id?: string; plan_key?: string };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_plans_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: true;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cafe_plans_plan_key_fkey";
+            columns: ["plan_key"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
       cafe_special_days: {
         Row: {
           cafe_id: string;
@@ -157,6 +179,36 @@ export type Database = {
             foreignKeyName: "cafe_special_days_cafe_id_fkey";
             columns: ["cafe_id"];
             isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cafe_styles: {
+        Row: {
+          cafe_id: string;
+          logo_path: string | null;
+          style: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          logo_path?: string | null;
+          style?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          cafe_id?: string;
+          logo_path?: string | null;
+          style?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_styles_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: true;
             referencedRelation: "cafes";
             referencedColumns: ["id"];
           },
@@ -527,6 +579,13 @@ export type Database = {
           },
         ];
       };
+      plans: {
+        Row: { features: string[]; key: string; label: string; sort_order: number };
+        ComputedFields: never;
+        Insert: { features?: string[]; key: string; label: string; sort_order?: number };
+        Update: { features?: string[]; key?: string; label?: string; sort_order?: number };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -753,6 +812,7 @@ export type Database = {
       };
     };
     Functions: {
+      cafe_has_feature: { Args: { p_cafe_id: string; p_feature: string }; Returns: boolean };
       cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
       cafe_ratings: {
         Args: Record<PropertyKey, never>;

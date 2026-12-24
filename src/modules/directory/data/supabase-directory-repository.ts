@@ -1,7 +1,11 @@
+import { DEFAULT_BRANDING, limitToPlan } from "@/modules/cafe-style/domain";
+import { loadBranding } from "@/modules/cafe-style/server";
 import { loadSpecialDays } from "@/modules/cafes/server";
 import { HAPPENING_COLUMNS, toHappening } from "@/modules/happenings/server";
 import { loadCafeRatings } from "@/modules/journal/server";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
+import { isFeatured, planOf } from "@/modules/plans/domain";
+import { loadPlans } from "@/modules/plans/server";
 import { addDays } from "@/shared/lib/datetime";
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
@@ -17,7 +21,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
   async load(): Promise<DirectoryData> {
     // Con un día de margen: el caché dura horas y la fecha exacta se evalúa en el navegador.
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays, ratings] = await Promise.all([
+    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays, branding, plans, ratings] = await Promise.all([
       this.db
         .from("cafes")
         .select(
@@ -49,6 +53,8 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .order("starts_on"),
       // Dos días de margen: en Matamoros puede ser "ayer" en UTC, y el turno de anoche puede seguir abierto.
       loadSpecialDays(this.db, addDays(new Date().toISOString().slice(0, 10), -2)),
+      loadBranding(this.db),
+      loadPlans(this.db),
       loadCafeRatings(this.db),
     ]);
 
@@ -93,6 +99,8 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
                 .map((p) => ({ sizeLabel: p.size_label ?? "", priceMxn: Number(p.price_mxn) }))
                 .sort((a, b) => a.priceMxn - b.priceMxn),
             })),
+          branding: limitToPlan(branding.get(c.id) ?? DEFAULT_BRANDING, planOf(plans, c.id)),
+          featured: isFeatured(plans, c.id),
           photos: (photos.data ?? [])
             .filter((p) => (p.owner_type === "cafe" ? p.owner_id : p.cafe_id) === c.id)
             // Primero las del catálogo, para que la portada siga siendo la que eligió el administrador.
