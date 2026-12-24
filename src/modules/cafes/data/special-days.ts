@@ -1,12 +1,9 @@
-import { toRepositoryError } from "@/shared/lib/errors";
+import { isMissingTable, toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import type { SpecialDay } from "../domain/hours";
 import { specialDaysInputSchema, type SpecialDaysInput } from "../domain/schemas";
 
 export type SpecialDaysByCafe = Map<string, SpecialDay[]>;
-
-/** Tabla que aún no existe: el código se publicó antes de aplicar la migración. */
-const MISSING_TABLE = ["42P01", "PGRST205"];
 
 /**
  * Días especiales desde `from`, por cafetería. Si falta la migración devuelve vacío:
@@ -16,7 +13,7 @@ export async function loadSpecialDays(db: AppSupabaseClient, from: string, cafeI
   let query = db.from("cafe_special_days").select("cafe_id, on_date, shifts, note").gte("on_date", from).order("on_date");
   if (cafeId) query = query.eq("cafe_id", cafeId);
   const { data, error } = await query;
-  if (error && MISSING_TABLE.includes(error.code)) {
+  if (error && isMissingTable(error)) {
     console.warn("Falta aplicar la migración de cafe_special_days; se usa solo el horario semanal.");
     return new Map();
   }

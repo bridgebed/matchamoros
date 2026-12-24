@@ -14,6 +14,14 @@ export function visitScore(visit: Pick<RatedVisit, "ratings">): number | null {
   return average(Object.values(visit.ratings));
 }
 
+/** Lo que opinan las personas del diario sobre una cafetería, sin decir quién. */
+export interface CafeRating {
+  /** De 1 a 5, con un decimal. */
+  average: number;
+  /** Cada persona cuenta una vez, sin importar sus visitas. */
+  people: number;
+}
+
 export interface CafeJournalSummary {
   visits: number;
   lastVisitAt: string | null;

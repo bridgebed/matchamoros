@@ -20,6 +20,7 @@ export async function saveVisit(input: unknown, options: { redirectToVisit?: boo
 
   const result = await runAction(async () => {
     const saved = await (await getVisitRepository()).save(parsed.data);
+    invalidateDirectory(); // La calificación promedio es pública.
     refresh();
     return { ok: true as const, data: saved, message: "Visita guardada." };
   });
@@ -37,7 +38,7 @@ export async function deleteVisit(visitId: string): Promise<ActionResult> {
     const visitPhotos = await photos.listForOwner("visit", parsedId.data);
     for (const photo of visitPhotos) await photos.remove(photo);
     await (await getVisitRepository()).remove(parsedId.data);
-    if (visitPhotos.some((p) => p.share === "published")) invalidateDirectory();
+    invalidateDirectory(); // Cambian la calificación promedio y las fotos publicadas.
     return { ok: true as const, data: undefined };
   });
   if (result.ok) redirect("/diario");

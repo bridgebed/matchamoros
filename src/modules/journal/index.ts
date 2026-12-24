@@ -7,6 +7,7 @@ export {
   summarizeVisits,
   visitScore,
   type CafeJournalSummary,
+  type CafeRating,
   type PassportStamp,
 } from "./domain/summary";
 export type { Mood, RatingDimension, Tasting, Visit, VisitReader, VisitWriter } from "./data/visit-repository";

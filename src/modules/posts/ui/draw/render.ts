@@ -13,7 +13,7 @@ const FONT_FILES = { PostFraunces: "fraunces-soft-bold", PostRanchers: "ranchers
 let fonts: Promise<unknown> | null = null;
 
 /** Letras de los posts: se bajan solo al abrir la pantalla, y una vez. */
-function loadFonts() {
+export function loadFonts() {
   fonts ??= Promise.all([
     ...Object.entries(FONT_FILES).map(async ([family, file]) => {
       document.fonts.add(await new FontFace(family, `url(/fonts/${file}.woff2)`).load());
@@ -29,7 +29,7 @@ function loadFonts() {
 const bitmaps = new Map<string, Promise<ImageBitmap>>();
 
 /** `fetch` y no <img>: una foto de otro dominio cargada con <img> bloquea la exportación del canvas. */
-function loadBitmap(url: string): Promise<ImageBitmap> {
+export function loadBitmap(url: string): Promise<ImageBitmap> {
   let bitmap = bitmaps.get(url);
   if (!bitmap) {
     bitmap = fetch(url).then(async (r) => {

@@ -26,10 +26,11 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
   try {
     const { cafe } = await findCafe(slug);
     if (!cafe) return { title: "Cafetería" };
+    const image = cafe.photos[0]?.url ?? cafe.branding.logoUrl;
     return {
       title: cafe.name,
       description: [cafe.neighborhood, cafe.city, cafe.description].filter(Boolean).join(" · ").slice(0, 160),
-      openGraph: cafe.photos[0] ? { images: [cafe.photos[0].url] } : undefined,
+      openGraph: image ? { images: [image] } : undefined,
     };
   } catch {
     return { title: "Cafetería" };
@@ -54,7 +55,10 @@ export default function PublicCafePage({ params, searchParams }: PageProps<"/c/[
 function ProfileSkeleton() {
   return (
     <>
-      <ProfileCover back={<BackToDirectory iconOnly />} />
+      <ProfileCover back={<BackToDirectory iconOnly />}>
+        {/* Neutro: todavía no se sabe el color de la cafetería. */}
+        <div className="size-full animate-pulse bg-latte" />
+      </ProfileCover>
       <p role="status" className="relative -mt-10 min-h-52 rounded-3xl bg-card p-5 text-forest shadow-soft lg:mx-6">
         Preparando la ficha...
       </p>

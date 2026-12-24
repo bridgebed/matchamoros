@@ -14,7 +14,11 @@ export async function resizeImage(file: File): Promise<Blob> {
   if (!context) throw new Error("No se pudo procesar la imagen");
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
+  return encodeCanvas(canvas);
+}
 
+/** Convierte el lienzo a WebP (o JPEG) bajando la calidad hasta que quepa en el límite de Storage. */
+export async function encodeCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
   const encode = (type: string, quality: number) =>
     new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 

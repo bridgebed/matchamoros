@@ -11,6 +11,7 @@ import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
+import { PanelLink } from "@/shared/ui/panel-link";
 
 export const metadata: Metadata = { title: "Administración" };
 
@@ -33,6 +34,7 @@ async function Panel() {
     <>
       <UsersLink />
       <SharedPhotosLink />
+      <PanelLink href="/diario/admin/niveles" title="Niveles" summary="Qué incluye Básico, Plus y Pro" />
       <AdminOverview cafes={cafes} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />
     </>
   );

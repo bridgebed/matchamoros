@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { toLocalMoment } from "@/modules/cafes/domain";
+import { getCafeRepository } from "@/modules/cafes/server";
 import { UsersPanel } from "@/modules/users";
 import { getUserRepository } from "@/modules/users/server";
 import { isAdmin } from "@/shared/lib/actions";
@@ -26,8 +27,14 @@ export default function UsersPage() {
 }
 
 async function Users() {
-  const { data, error } = await loadOrError(async () => ((await isAdmin()) ? (await getUserRepository()).list() : null));
+  const { data, error } = await loadOrError(async () => {
+    if (!(await isAdmin())) return null;
+    const users = await getUserRepository();
+    return Promise.all([users.list(), users.listAssignments(), (await getCafeRepository()).listForAdmin()]);
+  });
   if (error !== null) return <LoadError message={error} />;
   if (!data) redirect("/diario");
-  return <UsersPanel users={data} today={toLocalMoment(new Date(), APP_TIME_ZONE).date} />;
+  const [users, assignments, cafes] = data;
+  const options = cafes.map((c) => ({ id: c.id, name: c.name, neighborhood: c.neighborhood }));
+  return <UsersPanel users={users} assignments={assignments} cafes={options} today={toLocalMoment(new Date(), APP_TIME_ZONE).date} />;
 }

@@ -300,6 +300,7 @@ export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMe
 
       <section className="flex flex-col gap-1">
         <h3 className="font-serif text-xl">La visita en general</h3>
+        <p className="text-sm text-forest">Cuenta para el promedio público de la cafetería, sin tu nombre. Lo demás de tu visita es privado.</p>
         {dimensions.map((d) => (
           <ScoreInput
             key={d.key}

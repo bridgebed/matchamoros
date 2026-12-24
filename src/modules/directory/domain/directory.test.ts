@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_BRANDING } from "@/modules/cafe-style/domain";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { buildFilters, passesFilters } from "./filters";
 import { directionsLinks, distanceKm, formatDistance } from "./geo";
@@ -31,8 +32,11 @@ const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
   specialDays: [],
   attributes: {},
   menu: [],
+  branding: DEFAULT_BRANDING,
+  featured: false,
   photos: [],
   happenings: [],
+  rating: null,
   ...over,
 });
 

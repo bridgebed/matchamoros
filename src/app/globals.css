@@ -29,6 +29,44 @@
   --shadow-soft: 0 2px 12px rgb(47 69 53 / 0.08);
 }
 
+/*
+ * Color propio de una cafetería (módulo cafe-style): dentro de estas zonas, el color
+ * principal y su tono claro cambian y todo lo que usa `forest` y `leaf` los sigue.
+ * Cada par mantiene contraste AA con `paper` y `card`.
+ */
+[data-cafe-color="bosque"] {
+  --color-forest: #44604a;
+  --color-leaf: #dde7da;
+}
+[data-cafe-color="terracota"] {
+  --color-forest: #a04c33;
+  --color-leaf: #f3ddd2;
+}
+[data-cafe-color="cielo"] {
+  --color-forest: #3f6670;
+  --color-leaf: #dce7e8;
+}
+[data-cafe-color="grano"] {
+  --color-forest: #7f3e2c;
+  --color-leaf: #ebd9cf;
+}
+[data-cafe-color="matcha"] {
+  --color-forest: #55703a;
+  --color-leaf: #e4ebcf;
+}
+[data-cafe-color="ciruela"] {
+  --color-forest: #6b4a6e;
+  --color-leaf: #e9dde9;
+}
+[data-cafe-color="mostaza"] {
+  --color-forest: #7d6118;
+  --color-leaf: #f2e6c4;
+}
+[data-cafe-color="noche"] {
+  --color-forest: #2f3a4a;
+  --color-leaf: #dce0e6;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);

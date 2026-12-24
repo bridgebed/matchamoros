@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { StyleEditor } from "@/modules/cafe-style";
+import { CAFE_COLORS, limitToPlan } from "@/modules/cafe-style/domain";
+import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
   CafeForm,
@@ -22,10 +25,16 @@ import { getVisitRepository } from "@/modules/journal/server";
 import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
+import { QrSign } from "@/modules/posts";
+import { MAX_CAFE_PHOTOS } from "@/modules/photos/domain";
 import { getPhotoRepository } from "@/modules/photos/server";
-import { isAdmin } from "@/shared/lib/actions";
-import { APP_TIME_ZONE } from "@/shared/lib/config";
-import { loadOrError } from "@/shared/lib/errors";
+import { PlanPicker } from "@/modules/plans";
+import { planOf } from "@/modules/plans/domain";
+import { getPlanRepository } from "@/modules/plans/server";
+import { CafeManagersLink, getUserRepository } from "@/modules/users/server";
+import { getAccess } from "@/shared/lib/actions";
+import { APP_TIME_ZONE, JOURNAL_HOME } from "@/shared/lib/config";
+import { loadOrError, RepositoryError } from "@/shared/lib/errors";
 import { formatRelativeDays } from "@/shared/lib/datetime";
 import { BackLink } from "@/shared/ui/back-link";
 import { LoadError } from "@/shared/ui/load-error";
@@ -44,7 +53,7 @@ export default function EditCafePage({ params }: PageProps<"/diario/cafeterias/[
   return (
     <Suspense
       fallback={
-        <PageShell title="Cargando..." back={{ href: "/diario/cafeterias", label: "Mis cafeterías" }}>
+        <PageShell title="Cargando..." back={{ href: JOURNAL_HOME, label: "Mi diario" }}>
           <div aria-hidden className="h-28 animate-pulse rounded-3xl bg-leaf" />
         </PageShell>
       }
@@ -57,17 +66,31 @@ export default function EditCafePage({ params }: PageProps<"/diario/cafeterias/[
 /**
  * Ficha viva: cómo se verá en el directorio, cuánto le falta y un renglón por cada parte.
  * Cada renglón resume lo capturado y abre su editor en una hoja.
+ * La usan el administrador y los encargados de la cafetería; estos no ven lo que es del administrador.
  */
 async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">, "params">) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
+  const permission = await loadOrError(async () => {
+    const access = await getAccess();
+    if (access !== "member") return access;
+    const managed = await (await getUserRepository()).listAssignments(id);
+    return managed.length > 0 ? "manager" : null;
+  });
+  if (permission.error === null && permission.data !== "admin" && permission.data !== "manager") redirect(JOURNAL_HOME);
+  const admin = permission.data === "admin";
+  const back = admin ? { href: "/diario/cafeterias", label: "Mis cafeterías" } : { href: JOURNAL_HOME, label: "Mi diario" };
+
   const result = await loadOrError(async () => {
+    if (permission.error !== null) throw new RepositoryError(permission.error);
     const cafes = await getCafeRepository();
     const menu = await getMenuRepository();
     const photos = await getPhotoRepository();
     const visits = await getVisitRepository();
     const happenings = await getHappeningRepository();
+    const styles = await getStyleRepository();
+    const plans = await getPlanRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -78,10 +101,10 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       visits.listByCafe(id),
       happenings.listByCafe(id),
       happenings.listKinds(),
-      isAdmin(),
+      styles.getByCafe(id),
+      plans.load(id),
     ]);
   });
-  const back = { href: "/diario/cafeterias", label: "Mis cafeterías" };
   if (result.error !== null) {
     return (
       <PageShell title="Ficha de cafetería" back={back}>
@@ -89,7 +112,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, admin] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, savedStyle, plans] = result.data;
   if (!cafe) notFound();
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
@@ -110,6 +133,17 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const dataSummary = [cafe.address, cafe.neighborhood, cafe.priceLevel ? PRICE[cafe.priceLevel] : null, ...contact].filter(Boolean).join(" · ");
   const seasonal = items.filter((i) => i.availableFrom || i.availableUntil).length;
   const currentHappenings = cafeHappenings.filter((h) => happeningStatus(h, now) !== null);
+  // Se pueden destacar las mismas que la ficha pública muestra.
+  const highlightOptions = markedAttributes
+    .filter((d) => d.isFilterable)
+    .map((d) => ({ key: d.key, icon: d.icon, label: d.type === "boolean" ? d.label : `${d.label}: ${String(cafe.attributes[d.key])}` }));
+  const plan = planOf(plans, cafe.id);
+  const shownStyle = limitToPlan({ ...savedStyle.style, logoUrl: savedStyle.logoUrl }, plan);
+  const styleSummary = [
+    shownStyle.logoUrl ? "Con logotipo" : "Sin logotipo",
+    CAFE_COLORS.find((c) => c.key === shownStyle.color)?.label,
+    shownStyle.tagline ? `«${shownStyle.tagline}»` : null,
+  ].filter(Boolean).join(" · ");
   const lastVisit = cafeVisits.map((v) => v.visitedAt).sort().at(-1);
 
   return (
@@ -119,7 +153,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         title={cafe.name}
         eyebrow={[cafe.neighborhood, cafe.city].filter(Boolean).join(" · ") || "Ficha de cafetería"}
         back={<BackLink href={back.href} label={back.label} />}
-        aside={<PublishSwitch cafeId={cafe.id} isPublished={cafe.isPublished} />}
+        aside={admin ? <PublishSwitch cafeId={cafe.id} isPublished={cafe.isPublished} /> : null}
       >
         <CafePreviewCard
           name={cafe.name}
@@ -135,9 +169,16 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           <Link href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
             Ver ficha pública
           </Link>
-        ) : null}
+        ) : admin ? null : (
+          <p className="-mt-2 text-sm text-forest">Todavía no aparece en el directorio. Llena tu ficha y la publicamos.</p>
+        )}
         <ProfileProgressCard progress={progress} />
 
+        {admin ? (
+          <Suspense fallback={null}>
+            <CafeManagersLink cafeId={cafe.id} />
+          </Suspense>
+        ) : null}
         {admin ? (
           <Link
             href={`/diario/admin/posts?cafe=${cafe.id}`}
@@ -151,7 +192,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           </Link>
         ) : null}
 
-        <h2 className="mt-2 font-serif text-xl font-semibold">Lo que sabes de ella</h2>
+        <h2 className="mt-2 font-serif text-xl font-semibold">{admin ? "Lo que sabes de ella" : "Tu ficha"}</h2>
 
         <SheetRow
           title="Datos y contacto"
@@ -167,7 +208,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           state={schedule.length ? "done" : "missing"}
           actionLabel={schedule.length ? undefined : "Agregar"}
         >
-          <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={schedules} />
+          <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={admin ? schedules : []} />
         </SheetRow>
 
         <SheetRow
@@ -212,15 +253,17 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           title="Menú"
           state={items.length ? "done" : "neutral"}
           actionLabel={items.length ? undefined : "Agregar"}
-          summary={items.length ? `${plural(items.length, "producto", "productos")}${seasonal ? ` · ${seasonal} de temporada` : ""}` : "Captúralo a mano o impórtalo"}
+          summary={items.length ? `${plural(items.length, "producto", "productos")}${seasonal ? ` · ${seasonal} de temporada` : ""}` : admin ? "Captúralo a mano o impórtalo" : "Productos y precios"}
         >
           <MenuEditor cafeId={cafe.id} categories={categories} items={items} />
-          <details className="rounded-2xl bg-card p-4 shadow-soft">
-            <summary className="cursor-pointer font-extrabold text-forest">Importar menú (JSON)</summary>
-            <div className="mt-3">
-              <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
-            </div>
-          </details>
+          {admin ? (
+            <details className="rounded-2xl bg-card p-4 shadow-soft">
+              <summary className="cursor-pointer font-extrabold text-forest">Importar menú (JSON)</summary>
+              <div className="mt-3">
+                <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
+              </div>
+            </details>
+          ) : null}
         </SheetRow>
 
         <SheetRow
@@ -243,20 +286,41 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
 
         <section className="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-soft">
           <h3 className="text-base font-extrabold">Fotos</h3>
-          <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} />
+          <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} max={admin ? undefined : MAX_CAFE_PHOTOS} />
         </section>
 
-        <SheetRow
-          title="Mis visitas"
-          actionLabel={cafeVisits.length ? undefined : "Registrar"}
-          summary={
-            cafeVisits.length
-              ? `${plural(cafeVisits.length, "visita", "visitas")}${lastVisit ? ` · la última ${formatRelativeDays(lastVisit, now.date, APP_TIME_ZONE)}` : ""}`
-              : "Aún no la visitas"
-          }
-        >
-          <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
+        <SheetRow title="Estilo de la ficha" summary={styleSummary}>
+          <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
         </SheetRow>
+
+        {admin && plans && plans.plans.length > 1 ? (
+          <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
+            <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />
+            <Link href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
+              Ver qué incluye cada nivel
+            </Link>
+          </section>
+        ) : null}
+
+        {cafe.isPublished ? (
+          <SheetRow title="Código QR" summary="Un letrero para imprimir que abre la ficha">
+            <QrSign name={cafe.name} slug={cafe.slug} />
+          </SheetRow>
+        ) : null}
+
+        {admin ? (
+          <SheetRow
+            title="Mis visitas"
+            actionLabel={cafeVisits.length ? undefined : "Registrar"}
+            summary={
+              cafeVisits.length
+                ? `${plural(cafeVisits.length, "visita", "visitas")}${lastVisit ? ` · la última ${formatRelativeDays(lastVisit, now.date, APP_TIME_ZONE)}` : ""}`
+                : "Aún no la visitas"
+            }
+          >
+            <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
+          </SheetRow>
+        ) : null}
       </PageShell>
     </ToastProvider>
   );

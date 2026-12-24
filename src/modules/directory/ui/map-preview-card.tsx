@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
-import { BeanIcon } from "@/shared/ui/icons";
 import { directionsLinks, formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, PRICE_LEVEL_LABELS, openState } from "../domain/status";
+import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace } from "./return-place";
 
 /**
@@ -44,9 +44,7 @@ export function MapPreviewCard({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photo.url} alt="" className="size-20 shrink-0 rounded-2xl object-cover" />
       ) : (
-        <span aria-hidden className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-leaf">
-          <BeanIcon size={20} />
-        </span>
+        <NoPhoto cafe={cafe} className="size-20" />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-1">

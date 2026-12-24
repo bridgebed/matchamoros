@@ -127,6 +127,21 @@ export const BeanIcon = ({ size = 14, filled = true, ...p }: IconProps & { fille
   </svg>
 );
 
+/** Grano de un solo color, para sellos sobre cualquier fondo. */
+export const SealBeanIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <ellipse cx="12" cy="12" rx="6" ry="8.5" transform="rotate(30 12 12)" />
+    <path d="M14.5 5.5c-4 3-1 10-5 13" />
+  </Stroke>
+);
+
+export const CupIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" />
+    <path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3" />
+  </Stroke>
+);
+
 export const CheckIcon = (p: IconProps) => (
   <Stroke strokeWidth={2.4} {...p}>
     <path d="m5 12 5 5 9-10" />

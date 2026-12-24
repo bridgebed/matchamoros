@@ -110,6 +110,50 @@ export type Database = {
           },
         ];
       };
+      cafe_managers: {
+        Row: { cafe_id: string; created_at: string; user_id: string };
+        ComputedFields: never;
+        Insert: { cafe_id: string; created_at?: string; user_id: string };
+        Update: { cafe_id?: string; created_at?: string; user_id?: string };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_managers_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cafe_managers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cafe_plans: {
+        Row: { cafe_id: string; plan_key: string };
+        ComputedFields: never;
+        Insert: { cafe_id: string; plan_key: string };
+        Update: { cafe_id?: string; plan_key?: string };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_plans_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: true;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cafe_plans_plan_key_fkey";
+            columns: ["plan_key"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
       cafe_special_days: {
         Row: {
           cafe_id: string;
@@ -135,6 +179,36 @@ export type Database = {
             foreignKeyName: "cafe_special_days_cafe_id_fkey";
             columns: ["cafe_id"];
             isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cafe_styles: {
+        Row: {
+          cafe_id: string;
+          logo_path: string | null;
+          style: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          logo_path?: string | null;
+          style?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          cafe_id?: string;
+          logo_path?: string | null;
+          style?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_styles_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: true;
             referencedRelation: "cafes";
             referencedColumns: ["id"];
           },
@@ -505,6 +579,13 @@ export type Database = {
           },
         ];
       };
+      plans: {
+        Row: { features: string[]; key: string; label: string; sort_order: number };
+        ComputedFields: never;
+        Insert: { features?: string[]; key: string; label: string; sort_order?: number };
+        Update: { features?: string[]; key?: string; label?: string; sort_order?: number };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -731,7 +812,12 @@ export type Database = {
       };
     };
     Functions: {
+      cafe_has_feature: { Args: { p_cafe_id: string; p_feature: string }; Returns: boolean };
       cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
+      cafe_ratings: {
+        Args: Record<PropertyKey, never>;
+        Returns: { average: number; cafe_id: string; people: number }[];
+      };
       claim_loyalty_transfer: { Args: { p_token: string }; Returns: undefined };
       delete_requests: { Args: { p_user_ids: string[] }; Returns: number };
       give_loyalty_stamp: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
@@ -768,6 +854,8 @@ export type Database = {
       };
       loyalty_customer: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
       loyalty_desk: { Args: { p_cafe_id: string }; Returns: Json };
+      manages_cafe: { Args: { p_cafe_id: string }; Returns: boolean };
+      manages_cafe_file: { Args: { p_name: string }; Returns: boolean };
       my_access: { Args: Record<PropertyKey, never>; Returns: string | null };
       my_loyalty: { Args: Record<PropertyKey, never>; Returns: Json };
       my_loyalty_code: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -793,6 +881,10 @@ export type Database = {
       save_visit: {
         Args: { p_ratings: Json; p_tastings: Json; p_visit: Json };
         Returns: string;
+      };
+      set_cafe_manager: {
+        Args: { p_cafe_id: string; p_manages: boolean; p_user_id: string };
+        Returns: undefined;
       };
       set_user_access: {
         Args: { p_status: Database["public"]["Enums"]["access_status"]; p_user_id: string };
