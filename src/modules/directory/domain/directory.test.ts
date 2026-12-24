@@ -33,6 +33,7 @@ const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
   menu: [],
   photos: [],
   happenings: [],
+  rating: null,
   ...over,
 });
 

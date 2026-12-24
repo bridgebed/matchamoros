@@ -732,6 +732,10 @@ export type Database = {
     };
     Functions: {
       cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
+      cafe_ratings: {
+        Args: Record<PropertyKey, never>;
+        Returns: { average: number; cafe_id: string; people: number }[];
+      };
       delete_requests: { Args: { p_user_ids: string[] }; Returns: number };
       has_access: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };

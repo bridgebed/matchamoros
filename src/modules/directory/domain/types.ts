@@ -1,5 +1,6 @@
 import type { OpeningShift, SpecialDay } from "@/modules/cafes/domain";
 import type { Happening } from "@/modules/happenings/domain";
+import type { CafeRating } from "@/modules/journal";
 
 export type AttributeValue = boolean | string | number | null;
 
@@ -36,6 +37,8 @@ export interface DirectoryCafe {
   photos: { url: string; caption: string | null }[];
   /** Eventos, promos y temporada que no han terminado (la vigencia exacta se calcula en el navegador). */
   happenings: Happening[];
+  /** Promedio de quienes la calificaron en su diario; null si todavía son muy pocas personas. */
+  rating: CafeRating | null;
 }
 
 export interface DirectoryAttribute {
