@@ -129,6 +129,13 @@ export function rays(ctx: Ctx, cx: number, cy: number, color: string, count = 20
   }
 }
 
+/** La foto llena el espacio; lo que sobra se recorta parejo. */
+export function coverPhoto(ctx: Ctx, photo: ImageBitmap, x: number, y: number, w: number, h: number) {
+  const scale = Math.max(w / photo.width, h / photo.height);
+  const [cw, ch] = [w / scale, h / scale];
+  ctx.drawImage(photo, (photo.width - cw) / 2, (photo.height - ch) / 2, cw, ch, x, y, w, h);
+}
+
 /** Timbre postal con la foto recortada al centro; sin foto, una taza. */
 export function stamp(ctx: Ctx, theme: Theme, photo: ImageBitmap | null, x: number, y: number, w: number, h: number) {
   const r = 13;
@@ -157,9 +164,7 @@ export function stamp(ctx: Ctx, theme: Theme, photo: ImageBitmap | null, x: numb
   const m = 34;
   const [ix, iy, iw, ih] = [x + m, y + m, w - m * 2, h - m * 2];
   if (photo) {
-    const scale = Math.max(iw / photo.width, ih / photo.height);
-    const [cw, ch] = [iw / scale, ih / scale];
-    ctx.drawImage(photo, (photo.width - cw) / 2, (photo.height - ch) / 2, cw, ch, ix, iy, iw, ih);
+    coverPhoto(ctx, photo, ix, iy, iw, ih);
     return;
   }
   ctx.fillStyle = theme.leaf;

@@ -27,6 +27,8 @@ export interface Theme {
   forest: string;
   /** Tono claro del principal, para fondos. */
   leaf: string;
+  /** Fondo de los anuncios. */
+  ground: string;
   clay: string;
   /** Terracota legible como texto. */
   clayText: string;
@@ -71,6 +73,7 @@ export const THEMES: Record<PostStyle, Theme> = {
     accent: FRAUNCES,
     forest: FOREST,
     leaf: COLOR.leaf,
+    ground: COLOR.promo,
     clay: CLAY,
     clayText: CLAY_DEEP,
     tileSize: 90,
@@ -91,6 +94,7 @@ export const THEMES: Record<PostStyle, Theme> = {
     accent: SHRIKHAND,
     forest: SIGN_GREEN,
     leaf: COLOR.leaf,
+    ground: COLOR.mustard,
     clay: SIGN_RED,
     clayText: "#a8432a",
     tileSize: 135,
@@ -107,8 +111,8 @@ export const THEMES: Record<PostStyle, Theme> = {
   },
 };
 
-/** El mismo diseño con el color de una cafetería en lugar del verde. */
+/** El mismo diseño con otro color en lugar del verde. */
 export function brandTheme(theme: Theme, colors: Pick<Theme, "forest" | "leaf">): Theme {
   const swap = (c: string) => (c === theme.forest ? colors.forest : c === theme.leaf ? colors.leaf : c);
-  return { ...theme, ...colors, tiles: theme.tiles.map(([design, ...tones]) => [design, swap(tones[0]), swap(tones[1]), swap(tones[2])] as const) };
+  return { ...theme, ...colors, ground: theme.special ? theme.ground : colors.leaf, tiles: theme.tiles.map(([design, ...tones]) => [design, swap(tones[0]), swap(tones[1]), swap(tones[2])] as const) };
 }

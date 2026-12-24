@@ -1,4 +1,4 @@
-import { DEFAULT_STYLE } from "@/modules/cafe-style/domain";
+import { DEFAULT_STYLE, type CafeColor } from "@/modules/cafe-style/domain";
 import { SLIDE_LABEL, type PostBrand, type PostFormat, type PostStyle, type Slide } from "../../domain/content";
 import { drawSlide } from "./slides";
 import { fontString } from "./text";
@@ -43,8 +43,8 @@ export function loadBitmap(url: string): Promise<ImageBitmap> {
   return bitmap;
 }
 
-/** Los tonos del color de la cafetería, leídos de `globals.css`. */
-function brandColors(color: PostBrand["color"]): Pick<Theme, "forest" | "leaf"> {
+/** Los tonos de un color de la app, leídos de `globals.css`. */
+function colorTones(color: CafeColor): Pick<Theme, "forest" | "leaf"> {
   const probe = document.createElement("div");
   probe.dataset.cafeColor = color;
   document.body.append(probe);
@@ -54,18 +54,21 @@ function brandColors(color: PostBrand["color"]): Pick<Theme, "forest" | "leaf"> 
   return colors;
 }
 
-/** Dibuja todas las imágenes y las entrega como JPEG, el formato que pide Instagram. */
-export async function renderPost(options: {
+export interface PostDesign {
   slides: Slide[];
   format: PostFormat;
   style: PostStyle;
+  color: CafeColor;
+  /** La foto de la portada o el fondo de un anuncio. */
   photoUrl: string | null;
   slug: string;
   brand?: PostBrand;
-}): Promise<PostImage[]> {
-  const { slides, format, style, photoUrl, slug, brand } = options;
+}
+
+/** Dibuja todas las imágenes y las entrega como JPEG, el formato que pide Instagram. */
+export async function renderPost({ slides, format, style, color, photoUrl, slug, brand }: PostDesign): Promise<PostImage[]> {
   const logoUrl = brand ? brand.logoUrl : "/brand/logo.png";
-  const theme = brand && brand.color !== DEFAULT_STYLE.color ? brandTheme(THEMES[style], brandColors(brand.color)) : THEMES[style];
+  const theme = color === DEFAULT_STYLE.color ? THEMES[style] : brandTheme(THEMES[style], colorTones(color));
   const [photo, logo] = await Promise.all([photoUrl ? loadBitmap(photoUrl) : null, logoUrl ? loadBitmap(logoUrl) : null, loadFonts()]);
   const signedBy = brand ? { author: brand.name, byline: "De parte de" } : { author: "@matchamoros", byline: "Del diario de" };
   const images: PostImage[] = [];

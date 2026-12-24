@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { PostBrand, PostFormat, PostStyle, Slide } from "../domain/content";
-import { renderPost, type PostImage } from "./draw/render";
+import { renderPost, type PostDesign, type PostImage } from "./draw/render";
 
 export interface PreviewImage extends PostImage {
   url: string;
@@ -13,7 +12,7 @@ export interface PreviewImage extends PostImage {
  * Las imágenes se dejan listas de antemano: Safari solo abre el menú de compartir
  * si se le entregan los archivos en el mismo toque.
  */
-export function usePostImages(options: { slides: Slide[]; format: PostFormat; style: PostStyle; photoUrl: string | null; slug: string; brand?: PostBrand }) {
+export function usePostImages(options: PostDesign) {
   const key = JSON.stringify(options);
   const [result, setResult] = useState<{ key: string; images: PreviewImage[]; error: string | null }>({ key: "", images: [], error: null });
 

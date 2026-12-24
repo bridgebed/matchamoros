@@ -9,13 +9,12 @@ import { ListStudio } from "./list-studio";
 import { PostStudio } from "./post-studio";
 
 export interface DeskCafe extends PostCafe {
-  id: string;
   photos: Pick<Photo, "id" | "url">[];
   happenings: PostHappening[];
 }
 
 /** Pantalla de posts: de una cafetería (con sus promos) o una lista de varias. */
-export function PostDesk({ cafes, initialCafeId, initialHappeningId }: { cafes: DeskCafe[]; initialCafeId?: string; initialHappeningId?: string }) {
+export function PostDesk({ today, cafes, initialCafeId, initialTopic }: { today: string; cafes: DeskCafe[]; initialCafeId?: string; initialTopic?: string }) {
   const [mode, setMode] = useState<"cafe" | "lista">("cafe");
   const [cafeId, setCafeId] = useState(cafes.some((c) => c.id === initialCafeId) ? initialCafeId : (cafes.find((c) => c.isPublished) ?? cafes[0])?.id);
   const cafe = cafes.find((c) => c.id === cafeId);
@@ -49,10 +48,11 @@ export function PostDesk({ cafes, initialCafeId, initialHappeningId }: { cafes: 
           {/* Cada cafetería empieza con sus textos en blanco. */}
           <PostStudio
             key={cafe.id}
+            today={today}
             cafe={cafe}
             photos={cafe.photos}
             happenings={cafe.happenings}
-            initialHappeningId={cafe.id === initialCafeId ? initialHappeningId : undefined}
+            initialTopic={cafe.id === initialCafeId ? initialTopic : undefined}
           />
         </>
       )}
