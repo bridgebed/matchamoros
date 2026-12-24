@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_CENTER } from "@/shared/lib/config";
+import { getMyLocation, LOCATION_ERRORS } from "@/shared/lib/my-location";
 import type { LatLng } from "../domain/types";
 
 export type OriginSource = "default" | "gps" | "manual";
@@ -16,25 +17,17 @@ export function useOrigin() {
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const locate = useCallback(() => {
-    if (!navigator.geolocation) {
-      setMessage("Tu navegador no comparte ubicación. Elige tu punto en el mapa.");
+  const locate = useCallback(async () => {
+    setLocating(true);
+    setMessage(null);
+    const result = await getMyLocation();
+    setLocating(false);
+    if (!result.ok) {
+      setMessage(`${LOCATION_ERRORS[result.reason]} También puedes elegir tu punto en el mapa.`);
       return;
     }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        setMessage(null);
-        setOrigin({ lat: coords.latitude, lng: coords.longitude });
-        setSource("gps");
-      },
-      () => {
-        setLocating(false);
-        setMessage("No pudimos usar tu ubicación. Puedes elegir tu punto en el mapa.");
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    );
+    setOrigin(result.point);
+    setSource("gps");
   }, []);
 
   useEffect(() => {

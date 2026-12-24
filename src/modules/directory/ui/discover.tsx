@@ -26,7 +26,7 @@ const MAX_COLLECTIONS = 6;
  */
 export function Discover({ data, initialNow }: { data: DirectoryData; initialNow: LocalMoment }) {
   const router = useRouter();
-  const { origin, source, locating, locate } = useOrigin();
+  const { origin, source, locating, message: geoMessage, locate } = useOrigin();
   const [now, setNow] = useState(initialNow);
   const [query, setQuery] = useState("");
   const [luckMessage, setLuckMessage] = useState<string | null>(null);
@@ -177,6 +177,11 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
               </>
             ) : null}
           </p>
+          {geoMessage ? (
+            <p role="status" className="text-sm font-bold text-forest">
+              {geoMessage}
+            </p>
+          ) : null}
           <ul className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
             {near.map(({ cafe, distanceKm }) => {
               const photo = cafe.photos[0];

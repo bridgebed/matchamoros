@@ -12,6 +12,13 @@ const optionalText = (max: number) =>
     .nullable()
     .default(null);
 
+/** Vacío no es 0: sin esto, una cafetería sin pin se guardaba en medio del mar (0, 0). */
+const coordinate = (max: number) =>
+  z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? NaN : Number(v)),
+    z.number("Pon el pin en el mapa").min(-max, "Pin fuera del mapa").max(max, "Pin fuera del mapa"),
+  );
+
 export const CAFE_STATUSES = ["active", "temporarily_closed", "closed"] as const;
 export const CAFE_STATUS_LABELS: Record<(typeof CAFE_STATUSES)[number], string> = {
   active: "Abierta",
@@ -45,8 +52,8 @@ export const cafeInputSchema = z
     ),
     status: z.enum(CAFE_STATUSES).default("active"),
     isPublished: z.coerce.boolean().default(false),
-    lat: z.coerce.number().min(-90).max(90, "Latitud inválida"),
-    lng: z.coerce.number().min(-180).max(180, "Longitud inválida"),
+    lat: coordinate(90),
+    lng: coordinate(180),
   })
   .transform((v) => ({ ...v, slug: slugify(v.slug || v.name) }))
   .refine((v) => v.slug.length > 0, { message: "El nombre necesita letras o números", path: ["name"] });
