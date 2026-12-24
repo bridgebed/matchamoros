@@ -1,5 +1,6 @@
+import { moveKey } from "@/shared/lib/collections";
 import { describe, expect, it } from "vitest";
-import { attributeInputSchema, findSameLabel, moodInputSchema, moveKey, newKey, orderedAttributes, orderedCategories, sortByKeys } from "./catalogs";
+import { attributeInputSchema, findSameLabel, moodInputSchema, newKey, orderedAttributes, orderedCategories, sortByKeys } from "./catalogs";
 
 describe("newKey", () => {
   it("sale del nombre y evita las que ya existen", () => {
