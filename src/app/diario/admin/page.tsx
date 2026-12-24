@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AdminOverview } from "@/modules/admin";
+import { loadAdminCatalog } from "@/modules/admin/server";
+import { toLocalMoment } from "@/modules/cafes/domain";
+import { isAdmin } from "@/shared/lib/actions";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { loadOrError } from "@/shared/lib/errors";
+import { LoadError } from "@/shared/ui/load-error";
+import { PageShell } from "@/shared/ui/page-shell";
+
+export const metadata: Metadata = { title: "Administración" };
+
+export default function AdminPage() {
+  return (
+    <PageShell title="Administración" back={{ href: "/diario", label: "Mi diario" }}>
+      <Suspense fallback={<p className="text-forest">Abriendo el panel...</p>}>
+        <Panel />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function Panel() {
+  const { data, error } = await loadOrError(() => Promise.all([isAdmin(), loadAdminCatalog()]));
+  if (error !== null) return <LoadError message={error} />;
+  const [admin, cafes] = data;
+  if (!admin) redirect("/diario");
+  return <AdminOverview cafes={cafes} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />;
+}

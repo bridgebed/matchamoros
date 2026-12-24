@@ -32,7 +32,8 @@ export function drawSlide(canvas: HTMLCanvasElement, slide: Slide, format: PostF
   else if (slide.kind === "note") drawNote(scene, slide);
   else if (slide.kind === "closing") drawClosing(scene, slide);
   else if (slide.kind === "happening") drawHappening(scene, slide);
-  else drawStory(scene, slide);
+  else if (slide.kind === "story") drawStory(scene, slide);
+  else drawList(scene, slide);
 }
 
 type SlideOf<K extends Slide["kind"]> = Extract<Slide, { kind: K }>;
@@ -69,12 +70,13 @@ function floor(scene: Scene, offset = 0) {
   return y;
 }
 
-/** Logo y @matchamoros. */
-function signature(scene: Scene, y: number, options: { x?: number; color?: string } = {}) {
+/** Logo y @matchamoros, al centro o pegado a un lado. */
+function signature(scene: Scene, y: number, options: { side?: "left" | "right"; color?: string } = {}) {
   const { ctx, logo, width } = scene;
-  const handle = text(scene, "@matchamoros", NUNITO(800), { size: 38, color: options.color ?? COLOR.ink });
+  const { side, color = COLOR.ink } = options;
+  const handle = text(scene, "@matchamoros", NUNITO(800), { size: 38, color });
   const total = 108 + handle.width;
-  const x = options.x ?? (width - total) / 2;
+  const x = side === "left" ? MARGIN : side === "right" ? width - MARGIN - total : (width - total) / 2;
   if (logo) {
     // El archivo trae esquinas de fondo: se recorta en círculo.
     ctx.save();
@@ -193,7 +195,7 @@ function drawNote(scene: Scene, slide: SlideOf<"note">) {
   }
   note.draw(MARGIN, top);
   text(scene, "Del diario de", NUNITO(800), { size: 36, color: theme.special ? COLOR.ink : theme.clayText }).draw(MARGIN, 1126);
-  signature(scene, 1190, { x: MARGIN });
+  signature(scene, 1190, { side: "left" });
 }
 
 function drawClosing(scene: Scene, slide: SlideOf<"closing">) {
@@ -311,4 +313,49 @@ function drawStory(scene: Scene, slide: SlideOf<"story">) {
   drawStack(blocks, MARGIN, textTop);
   linkSpot(scene, 1250);
   signature(scene, 1480);
+}
+
+function drawList(scene: Scene, slide: SlideOf<"list">) {
+  const { ctx, theme, width, height } = scene;
+  const { special } = theme;
+  const story = height > 1350;
+  fill(scene, COLOR.paper);
+  awning(ctx, width, story ? 190 : 120, special ? 9 : 12, theme.clay);
+  if (story) floor(scene, 2);
+
+  const heading = title(scene, slide.title, { size: 124, specialSize: 176 });
+  const top = story ? 270 : 164;
+  heading.draw(MARGIN, top);
+  const start = top + heading.height + (special ? 34 : 40);
+  const end = story ? 1210 : 1180;
+
+  // Con pocas cafeterías los renglones no se estiran; con cinco se aprietan parejo.
+  const pad = special ? 0 : 48;
+  const count = Math.max(1, slide.rows.length);
+  const rowHeight = Math.min(170, (end - start - (special ? 0 : 24)) / count);
+  const scale = Math.min(1, rowHeight / 142);
+  if (!special) panel(ctx, MARGIN, start, INNER, rowHeight * count + 24, 44, COLOR.card);
+  slide.rows.forEach((row, i) => {
+    const y = start + (special ? 0 : 12) + rowHeight * i;
+    const value = text(scene, row.value, special ? theme.display : NUNITO(900), { size: 48 * scale, color: theme.clayText, width: 260, maxLines: 1 });
+    const right = MARGIN + INNER - pad;
+    const nameWidth = INNER - pad * 2 - (row.value ? value.width + 30 : 0);
+    const lines = [
+      text(scene, row.name, theme.display, { size: (special ? 60 : 50) * scale, color: theme.forest, width: nameWidth, maxLines: 1 }),
+      2,
+      text(scene, row.place, NUNITO(700), { size: 34 * scale, color: COLOR.ink, width: nameWidth, maxLines: 1 }),
+    ];
+    drawStack(lines, MARGIN + pad, y + (rowHeight - stackHeight(lines)) / 2);
+    if (row.value) value.draw(right - value.width, y + (rowHeight - value.height) / 2);
+    if (i < count - 1) dashedLine(ctx, MARGIN + pad, y + rowHeight, INNER - pad * 2, special ? theme.forest : COLOR.latte);
+  });
+
+  if (story) {
+    linkSpot(scene, 1250);
+    signature(scene, 1480);
+    return;
+  }
+  const footer = text(scene, "Link en la bio", NUNITO(800), { size: 36, color: COLOR.ink });
+  footer.draw(MARGIN, 1236 + (88 - footer.height) / 2);
+  signature(scene, 1236, { side: "right" });
 }

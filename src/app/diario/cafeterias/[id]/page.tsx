@@ -24,7 +24,6 @@ import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
-import { PostStudio } from "@/modules/posts";
 import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
@@ -138,18 +137,16 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         <ProfileProgressCard progress={progress} />
 
         {admin ? (
-          <SheetRow title="Instagram" sheetTitle="Crear post" summary="Carrusel o historia con los datos de esta ficha" actionLabel="Crear post">
-            <PostStudio
-              cafe={{
-                ...cafe,
-                highlights: markedAttributes.filter((d) => d.type === "boolean").map((d) => d.label),
-                hasMenu: items.length > 0,
-                hasLocation: Boolean(cafe.lat && cafe.lng),
-              }}
-              photos={cafePhotos}
-              happenings={currentHappenings.filter((h) => h.isPublished)}
-            />
-          </SheetRow>
+          <Link
+            href={`/diario/admin/posts?cafe=${cafe.id}`}
+            className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 shadow-soft"
+          >
+            <span className="flex-1">
+              <span className="block font-extrabold">Instagram</span>
+              <span className="text-sm text-forest">Carrusel o historia con los datos de esta ficha</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-forest px-3.5 py-2 text-sm font-extrabold text-paper">Crear post</span>
+          </Link>
         ) : null}
 
         <h2 className="mt-2 font-serif text-xl font-semibold">Lo que sabes de ella</h2>

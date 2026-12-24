@@ -12,7 +12,7 @@ const FONT_FILES = { PostFraunces: "fraunces-soft-bold", PostRanchers: "ranchers
 
 let fonts: Promise<unknown> | null = null;
 
-/** Letras de los posts: se bajan solo al abrir la hoja, y una vez. */
+/** Letras de los posts: se bajan solo al abrir la pantalla, y una vez. */
 function loadFonts() {
   fonts ??= Promise.all([
     ...Object.entries(FONT_FILES).map(async ([family, file]) => {

@@ -3,73 +3,49 @@
 /* eslint-disable @next/next/no-img-element -- vistas previas locales (blob:), next/image no aplica */
 import { useState } from "react";
 import type { Photo } from "@/modules/photos";
-import { Button, Field, Select, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
-import { DownloadIcon, ShareIcon } from "@/shared/ui/icons";
+import { Field, Select, TextArea, TextInput } from "@/shared/ui/form";
 import { Segmented } from "@/shared/ui/segmented";
-import { useNotify } from "@/shared/ui/toast";
 import {
   buildCaption,
   buildSlides,
   DEFAULT_HOOK,
   EMPTY_TEXTS,
-  FORMAT_SIZE,
   type PostCafe,
   type PostFormat,
   type PostHappening,
   type PostStyle,
   type PostTexts,
 } from "../domain/content";
-import { usePostImages } from "./use-post-images";
+import { PostCopy, PostPreview, StylePicker, useSiteUrl } from "./post-output";
 
 /** Arma las imágenes de Instagram con los datos de la cafetería y las comparte desde el celular. */
-export function PostStudio({ cafe, photos, happenings }: { cafe: PostCafe; photos: Pick<Photo, "id" | "url">[]; happenings: PostHappening[] }) {
-  const notify = useNotify();
-  const [happeningId, setHappeningId] = useState("");
+export function PostStudio({
+  cafe,
+  photos,
+  happenings,
+  initialHappeningId = "",
+}: {
+  cafe: PostCafe;
+  photos: Pick<Photo, "id" | "url">[];
+  happenings: PostHappening[];
+  initialHappeningId?: string;
+}) {
+  const [happeningId, setHappeningId] = useState(happenings.some((h) => h.id === initialHappeningId) ? initialHappeningId : "");
   const [format, setFormat] = useState<PostFormat>("post");
-  const [style, setStyle] = useState<PostStyle>("diario");
+  const [style, setStyle] = useState<PostStyle>(happeningId ? "especial" : "diario");
   const [photoUrl, setPhotoUrl] = useState<string | null>(photos[0]?.url ?? null);
   const [texts, setTexts] = useState<PostTexts>(EMPTY_TEXTS);
 
   const happening = happenings.find((h) => h.id === happeningId) ?? null;
   const slides = buildSlides(cafe, happening, format, texts);
   const showsPhoto = slides.some((s) => s.kind === "cover" || s.kind === "story");
-  const { images, error, pending } = usePostImages({ slides, format, style, photoUrl: showsPhoto ? photoUrl : null, slug: cafe.slug });
-  const files = images.map((i) => i.file);
-  const link = new URL(`/c/${cafe.slug}`, window.location.origin).href;
+  const link = useSiteUrl(`/c/${cafe.slug}`);
   const caption = buildCaption(cafe, happening, texts, link);
-  const canShare = files.length > 0 && typeof navigator.canShare === "function" && navigator.canShare({ files });
 
   /** Una promo arranca con el rótulo completo y la cafetería con el diseño de diario; siempre se puede cambiar. */
   const chooseSubject = (id: string) => {
     setHappeningId(id);
     setStyle(id ? "especial" : "diario");
-  };
-
-  const copy = async (value: string, done: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      notify(done);
-    } catch {
-      notify("No se pudo copiar");
-    }
-  };
-
-  const share = async () => {
-    try {
-      await navigator.share({ files });
-    } catch (e) {
-      // Cerrar el menú de compartir también llega aquí, y no es un problema.
-      if (!(e instanceof DOMException && e.name === "AbortError")) notify("No se pudo compartir. Descárgalas");
-    }
-  };
-
-  const download = () => {
-    for (const { url, file } of images) {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.name;
-      a.click();
-    }
   };
 
   const field = (key: keyof PostTexts, label: string, placeholder: string, maxLength: number, hint?: string) => (
@@ -83,8 +59,6 @@ export function PostStudio({ cafe, photos, happenings }: { cafe: PostCafe; photo
       />
     </Field>
   );
-
-  const { width, height } = FORMAT_SIZE[format];
 
   return (
     <>
@@ -116,50 +90,9 @@ export function PostStudio({ cafe, photos, happenings }: { cafe: PostCafe; photo
           { value: "historia", label: "Historia" },
         ]}
       />
-      <Segmented
-        label="Diseño"
-        value={style}
-        onChange={(v) => v && setStyle(v)}
-        options={[
-          { value: "diario", label: "Día a día" },
-          { value: "especial", label: "Ocasión especial" },
-        ]}
-      />
+      <StylePicker value={style} onChange={setStyle} />
 
-      <div aria-busy={pending} className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
-        {images.length ? (
-          images.map((image) => (
-            <figure key={image.url} className="flex shrink-0 snap-start flex-col gap-1.5">
-              <img
-                src={image.url}
-                alt={`Vista previa: ${image.label}`}
-                style={{ aspectRatio: `${width} / ${height}` }}
-                className={`h-80 rounded-2xl shadow-soft transition-opacity ${pending ? "opacity-60" : ""}`}
-              />
-              <figcaption className="text-center text-sm font-bold text-forest">{image.label}</figcaption>
-            </figure>
-          ))
-        ) : error ? null : (
-          <div className="h-80 w-64 shrink-0 animate-pulse rounded-2xl bg-leaf motion-reduce:animate-none" />
-        )}
-      </div>
-      {error ? <StatusMessage ok={false}>{error}</StatusMessage> : null}
-
-      <div className="flex gap-2">
-        {canShare ? (
-          <Button onClick={share} disabled={pending} className="flex flex-1 items-center justify-center gap-2">
-            <ShareIcon size={20} /> Compartir
-          </Button>
-        ) : null}
-        <Button
-          variant={canShare ? "secondary" : "primary"}
-          onClick={download}
-          disabled={pending || !images.length}
-          className="flex flex-1 items-center justify-center gap-2"
-        >
-          <DownloadIcon size={20} /> Descargar
-        </Button>
-      </div>
+      <PostPreview slides={slides} format={format} style={style} photoUrl={showsPhoto ? photoUrl : null} slug={cafe.slug} />
 
       {showsPhoto && photos.length > 1 ? (
         <fieldset className="flex flex-col gap-1.5">
@@ -208,24 +141,7 @@ export function PostStudio({ cafe, photos, happenings }: { cafe: PostCafe; photo
         </>
       )}
 
-      {format === "historia" ? (
-        <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
-          <h3 className="font-extrabold">Enlace para el sticker</h3>
-          <p className="break-all text-sm">{link}</p>
-          <p className="text-sm text-forest">En Instagram agrega el sticker de enlace y ponlo en el espacio debajo de la flecha.</p>
-          <Button variant="secondary" onClick={() => copy(link, "Enlace copiado")}>
-            Copiar enlace
-          </Button>
-        </section>
-      ) : (
-        <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
-          <h3 className="font-extrabold">Texto del post</h3>
-          <p className="whitespace-pre-line break-words text-sm">{caption}</p>
-          <Button variant="secondary" onClick={() => copy(caption, "Texto copiado")}>
-            Copiar texto
-          </Button>
-        </section>
-      )}
+      <PostCopy format={format} caption={caption} link={link} />
     </>
   );
 }

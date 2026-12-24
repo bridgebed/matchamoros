@@ -55,7 +55,8 @@ export type Slide =
   | { kind: "note"; title: string; body: string }
   | { kind: "closing"; sign: string; title: string; body: string }
   | { kind: "happening"; hook: string; title: string; detail: string; where: string }
-  | { kind: "story"; title: string; subtitle: string };
+  | { kind: "story"; title: string; subtitle: string }
+  | { kind: "list"; title: string; rows: { name: string; place: string; value: string }[] };
 
 export const SLIDE_LABEL: Record<Slide["kind"], string> = {
   cover: "Portada",
@@ -64,6 +65,7 @@ export const SLIDE_LABEL: Record<Slide["kind"], string> = {
   closing: "Ver en vivo",
   happening: "Promo",
   story: "Historia",
+  list: "Lista",
 };
 
 const joinList = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`);
