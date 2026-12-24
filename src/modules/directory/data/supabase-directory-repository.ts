@@ -1,5 +1,6 @@
 import { loadSpecialDays } from "@/modules/cafes/server";
 import { HAPPENING_COLUMNS, toHappening } from "@/modules/happenings/server";
+import { loadCafeRatings } from "@/modules/journal/server";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
 import { addDays } from "@/shared/lib/datetime";
 import { toRepositoryError } from "@/shared/lib/errors";
@@ -16,7 +17,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
   async load(): Promise<DirectoryData> {
     // Con un día de margen: el caché dura horas y la fecha exacta se evalúa en el navegador.
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays] = await Promise.all([
+    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays, ratings] = await Promise.all([
       this.db
         .from("cafes")
         .select(
@@ -48,6 +49,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .order("starts_on"),
       // Dos días de margen: en Matamoros puede ser "ayer" en UTC, y el turno de anoche puede seguir abierto.
       loadSpecialDays(this.db, addDays(new Date().toISOString().slice(0, 10), -2)),
+      loadCafeRatings(this.db),
     ]);
 
     for (const r of [cafes, items, prices, photos, attributes, categories, happenings]) {
@@ -97,6 +99,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
             .sort((a, b) => Number(a.owner_type === "visit") - Number(b.owner_type === "visit"))
             .map((p) => ({ url: publicUrl(p.storage_path), caption: p.caption })),
           happenings: (happenings.data ?? []).filter((h) => h.cafe_id === c.id).map(toHappening),
+          rating: ratings.get(c.id) ?? null,
         })),
       attributes: (attributes.data ?? [])
         .filter((a) => a.is_filterable)

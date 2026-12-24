@@ -47,7 +47,7 @@ Módulos en `src/modules/`:
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
 - `happenings`: eventos, promos y temporada.
-- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
+- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`). Las visitas son privadas; lo único público es el promedio por cafetería (`cafe_ratings()`), a partir de 3 personas y sin decir quién.
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
 - `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo de las visitas): alta, orden y borrado.
 - `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista. Se dibujan en un canvas del celular; no guardan nada.
