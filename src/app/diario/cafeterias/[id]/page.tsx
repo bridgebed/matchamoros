@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
-import { StyleEditor } from "@/modules/cafe-style";
-import { CAFE_COLORS, limitToPlan } from "@/modules/cafe-style/domain";
+import { PageEditor, StyleEditor } from "@/modules/cafe-style";
+import { CAFE_COLORS, limitToPlan, PAGE_TEMPLATES } from "@/modules/cafe-style/domain";
 import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
@@ -29,7 +29,7 @@ import { QrSign } from "@/modules/posts";
 import { MAX_CAFE_PHOTOS } from "@/modules/photos/domain";
 import { getPhotoRepository } from "@/modules/photos/server";
 import { PlanPicker } from "@/modules/plans";
-import { planOf } from "@/modules/plans/domain";
+import { includes, planOf } from "@/modules/plans/domain";
 import { getPlanRepository } from "@/modules/plans/server";
 import { CafeManagersLink, getUserRepository } from "@/modules/users/server";
 import { getAccess } from "@/shared/lib/actions";
@@ -285,6 +285,15 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         <SheetRow title="Estilo de la ficha" summary={styleSummary}>
           <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
         </SheetRow>
+
+        {includes(plan, "custom_page") ? (
+          <SheetRow
+            title="Página personalizada"
+            summary={`Plantilla ${PAGE_TEMPLATES.find((t) => t.key === savedStyle.style.page.template)?.label} · ${plural(savedStyle.style.page.blocks.length, "bloque", "bloques")}`}
+          >
+            <PageEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} saved={savedStyle} />
+          </SheetRow>
+        ) : null}
 
         {admin && plans && plans.plans.length > 1 ? (
           <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">

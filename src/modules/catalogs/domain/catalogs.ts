@@ -104,14 +104,6 @@ export const orderedAttributes = <T extends { group: string }>(items: readonly T
 export const orderedCategories = <T extends { key: string; parentKey: string | null }>(items: readonly T[]): T[] =>
   items.filter((c) => c.parentKey === null).flatMap((root) => [root, ...items.filter((c) => c.parentKey === root.key)]);
 
-/** Intercambia `key` con su vecino dentro de `siblings`, sin mover lo demás. */
-export function moveKey(order: readonly string[], siblings: readonly string[], key: string, step: -1 | 1): string[] {
-  const inOrder = order.filter((k) => siblings.includes(k));
-  const neighbor = inOrder[inOrder.indexOf(key) + step];
-  if (!inOrder.includes(key) || neighbor === undefined) return [...order];
-  return order.map((k) => (k === key ? neighbor : k === neighbor ? key : k));
-}
-
 /** Acomoda `items` según `order`; lo que no viene en la lista (alguien lo acaba de crear) queda al final. */
 export function sortByKeys<T extends { key: string }>(items: readonly T[], order: readonly string[]): T[] {
   const position = new Map(order.map((k, i) => [k, i]));

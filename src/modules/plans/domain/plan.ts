@@ -13,7 +13,7 @@ const FEATURES = [
   { key: "stats", label: "Estadísticas de su ficha", group: "tools", soon: true },
   { key: "branded_posts", label: "Posts e historias con su marca", group: "tools", soon: true },
   { key: "promo_priority", label: "Prioridad en promociones", group: "promos" },
-  { key: "custom_page", label: "Página personalizada", group: "page", soon: true },
+  { key: "custom_page", label: "Página personalizada", group: "page" },
   { key: "loyalty_campaigns", label: "Varios premios y campañas", group: "loyalty", soon: true },
   { key: "team", label: "Varias personas o sucursales", group: "tools", soon: true },
 ] as const;

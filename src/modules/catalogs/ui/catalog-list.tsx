@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { moveKey } from "@/shared/lib/collections";
 import { Button, StatusMessage } from "@/shared/ui/form";
-import { ChevronIcon } from "@/shared/ui/icons";
+import { MoveButton } from "@/shared/ui/move-button";
 import { Sheet } from "@/shared/ui/sheet";
 import { SheetRow } from "@/shared/ui/sheet-row";
 import { useNotify } from "@/shared/ui/toast";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { reorderCatalog } from "../actions/catalog-actions";
-import { moveKey, sortByKeys, type CatalogKind } from "../domain/catalogs";
+import { sortByKeys, type CatalogKind } from "../domain/catalogs";
 
 interface Item {
   key: string;
@@ -157,15 +158,3 @@ function EditGroup({ title, children }: { title: string; children: ReactNode }) 
     </>
   );
 }
-
-const MoveButton = ({ label, up = false, disabled, onClick }: { label: string; up?: boolean; disabled: boolean; onClick: () => void }) => (
-  <button
-    type="button"
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-leaf text-forest disabled:opacity-35"
-  >
-    <ChevronIcon size={20} className={up ? "-rotate-90" : "rotate-90"} />
-  </button>
-);
