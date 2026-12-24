@@ -2,15 +2,26 @@
 export {
   closingTime,
   formatTime,
+  hasScheduleToday,
   isOpenAt,
   isOpenAtMoment,
   nextOpening,
   parseTime,
+  specialDayOn,
   toLocalMoment,
   type LocalMoment,
+  type NextOpening,
   type OpeningShift,
+  type SpecialDay,
   type Weekday,
 } from "./hours";
+export {
+  describeSpecialDay,
+  holidaySuggestions,
+  specialDayLabel,
+  upcomingSpecialDays,
+  type SpecialDaySuggestion,
+} from "./special-days";
 export { slugify } from "./slug";
 export {
   applyPreset,

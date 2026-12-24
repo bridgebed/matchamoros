@@ -1,20 +1,13 @@
 import { describeDays, formatTime, parseTime, type LocalMoment, type Weekday } from "@/modules/cafes/domain";
+import { addDays, daysBetween, formatShortDate, weekdayOf } from "@/shared/lib/datetime";
 import type { Happening } from "./schemas";
+
+export { addDays, formatShortDate, weekdayOf };
 
 /**
  * Cuándo toca un evento o promo. Todo es con fechas locales "AAAA-MM-DD"
  * (las de Matamoros), así que la aritmética se hace en UTC sin sorpresas de horario de verano.
  */
-
-const DAY_MS = 86_400_000;
-const toUtc = (d: string) => Date.parse(`${d}T00:00:00Z`);
-
-export function addDays(d: string, days: number): string {
-  return new Date(toUtc(d) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-export const weekdayOf = (d: string) => new Date(toUtc(d)).getUTCDay();
-const daysBetween = (a: string, b: string) => Math.round((toUtc(b) - toUtc(a)) / DAY_MS);
 
 /** ¿Aplica en esa fecha (sin ver la hora)? */
 export function appliesOn(h: Pick<Happening, "startsOn" | "endsOn" | "weekdays">, d: string): boolean {
@@ -86,12 +79,6 @@ export const isHappeningToday = (h: Happening, now: LocalMoment) => {
 
 const WEEKDAY_SHORT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const WEEKDAY_PLURAL = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
-/** "2026-12-20" → "20 dic" */
-export function formatShortDate(d: string): string {
-  return `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
-}
 
 const listJoin = (items: string[]) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;

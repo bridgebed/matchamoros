@@ -6,8 +6,11 @@ import { z } from "zod";
 import { invalidateDirectory } from "@/shared/lib/cache-tags";
 import { runAction, validationError } from "@/shared/lib/actions";
 import type { ActionResult } from "@/shared/lib/errors";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { formatShortDate } from "@/shared/lib/datetime";
 import { getCafeRepository } from "../data";
-import { attributesInputSchema, cafeInputSchema, hoursInputSchema } from "../domain/schemas";
+import { toLocalMoment } from "../domain/hours";
+import { attributesInputSchema, cafeInputSchema, hoursInputSchema, specialDaysInputSchema } from "../domain/schemas";
 
 const idSchema = z.uuid();
 
@@ -50,6 +53,24 @@ export async function saveCafeHours(cafeId: string, hours: unknown): Promise<Act
     refresh();
     invalidateDirectory();
     return { ok: true, data: undefined, message: "Horarios guardados." };
+  });
+}
+
+/** Guarda los días especiales de hoy en adelante; los que ya pasaron quedan como estaban. */
+export async function saveCafeSpecialDays(cafeId: string, days: unknown): Promise<ActionResult> {
+  const parsedId = idSchema.safeParse(cafeId);
+  const parsed = specialDaysInputSchema.safeParse(days);
+  if (!parsedId.success) return { ok: false, error: "Cafetería inválida." };
+  if (!parsed.success) return { ok: false, error: `${parsed.error.issues[0].message}.` };
+
+  return runAction(async () => {
+    const today = toLocalMoment(new Date(), APP_TIME_ZONE).date;
+    const past = parsed.data.find((d) => d.date < today);
+    if (past) return { ok: false, error: `El ${formatShortDate(past.date)} ya pasó. Cambia la fecha o quítala.` };
+    await (await getCafeRepository()).replaceSpecialDays(parsedId.data, today, parsed.data);
+    refresh();
+    invalidateDirectory();
+    return { ok: true, data: undefined, message: "Días especiales guardados." };
   });
 }
 

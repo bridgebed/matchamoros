@@ -11,8 +11,9 @@ import {
   HoursEditor,
   ProfileProgressCard,
   PublishSwitch,
+  SpecialDaysEditor,
 } from "@/modules/cafes";
-import { describeSchedule, profileProgress, toLocalMoment } from "@/modules/cafes/domain";
+import { describeSchedule, describeSpecialDay, profileProgress, specialDayLabel, toLocalMoment, upcomingSpecialDays } from "@/modules/cafes/domain";
 import { getCafeRepository } from "@/modules/cafes/server";
 import { happeningStatus } from "@/modules/happenings/domain";
 import { HappeningEditor } from "@/modules/happenings";
@@ -100,6 +101,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     photosCount: cafePhotos.length,
   });
   const schedule = describeSchedule(cafe.hours);
+  const specialDays = upcomingSpecialDays(cafe.specialDays, now.date);
   const contact = [cafe.instagram ? `@${cafe.instagram}` : null, cafe.phone, cafe.website?.replace(/^https?:\/\/(www\.)?/, "")].filter(Boolean);
   const dataSummary = [cafe.address, cafe.neighborhood, cafe.priceLevel ? PRICE[cafe.priceLevel] : null, ...contact].filter(Boolean).join(" · ");
   const seasonal = items.filter((i) => i.availableFrom || i.availableUntil).length;
@@ -121,6 +123,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           priceLevel={cafe.priceLevel}
           status={cafe.status}
           hours={cafe.hours}
+          specialDays={cafe.specialDays}
           photoUrl={cafePhotos[0]?.url ?? null}
           now={now}
         />
@@ -148,6 +151,19 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           actionLabel={schedule.length ? undefined : "Agregar"}
         >
           <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={schedules} />
+        </SheetRow>
+
+        <SheetRow
+          title="Días especiales"
+          state={specialDays.length ? "done" : "neutral"}
+          actionLabel={specialDays.length ? undefined : "Agregar"}
+          summary={
+            specialDays.length
+              ? specialDays.map((d) => `${specialDayLabel(d.date, now.date)}: ${describeSpecialDay(d)}`).join(" · ")
+              : "Festivos y días que cierra o cambia de horario"
+          }
+        >
+          <SpecialDaysEditor cafeId={cafe.id} initial={specialDays} hours={cafe.hours} today={now.date} />
         </SheetRow>
 
         <SheetRow

@@ -28,6 +28,7 @@ const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
   lat: CENTER.lat,
   lng: CENTER.lng,
   hours: [{ weekday: 3, opensAt: "08:00", closesAt: "20:00" }],
+  specialDays: [],
   attributes: {},
   menu: [],
   photos: [],
@@ -157,6 +158,18 @@ describe("estado y horario", () => {
     expect(describeOpenState(pilea, wednesday11pm)).toMatch(/^Cerrado · abre .*8:00 a\.m\.$/);
     expect(describeOpenState(nativo, wednesday10am)).toBe("Cerrado temporalmente");
     expect(describeOpenState(cafe({ hours: [] }), wednesday10am)).toBe("Sin horario");
+  });
+
+  it("un día especial cambia el estado y el filtro 'abierto ahora'", () => {
+    const closedToday = cafe({ specialDays: [{ date: "2026-12-16", ranges: [], note: null }] });
+    expect(describeOpenState(closedToday, wednesday10am)).toBe("Cerrado · abre el miércoles 8:00 a.m.");
+    expect(passesFilters(closedToday, [f("abierto")], { now: wednesday10am })).toBe(false);
+    const early = cafe({ specialDays: [{ date: "2026-12-16", ranges: [{ opensAt: "08:00", closesAt: "15:00" }], note: null }] });
+    expect(describeOpenState(early, wednesday10am)).toBe("Abierto · cierra 3:00 p.m.");
+    const twoWeeksOff = cafe({
+      specialDays: ["2026-12-16", "2026-12-23"].map((date) => ({ date, ranges: [], note: null })),
+    });
+    expect(describeOpenState(twoWeeksOff, wednesday10am)).toBe("Cerrado · abre el 30 dic 8:00 a.m.");
   });
 
   it("distingue abierto, cerrado, temporal y sin horario", () => {

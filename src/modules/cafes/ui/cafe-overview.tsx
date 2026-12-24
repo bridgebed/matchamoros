@@ -1,5 +1,5 @@
 import { BeanIcon } from "@/shared/ui/icons";
-import { isOpenAtMoment, type LocalMoment, type OpeningShift } from "../domain/hours";
+import { hasScheduleToday, isOpenAtMoment, type LocalMoment, type OpeningShift, type SpecialDay } from "../domain/hours";
 import type { ProfileProgress } from "../domain/profile";
 import type { CafeStatus } from "../data/cafe-repository";
 
@@ -12,6 +12,7 @@ export function CafePreviewCard({
   priceLevel,
   status,
   hours,
+  specialDays,
   photoUrl,
   now,
 }: {
@@ -20,6 +21,7 @@ export function CafePreviewCard({
   priceLevel: number | null;
   status: CafeStatus;
   hours: OpeningShift[];
+  specialDays: SpecialDay[];
   photoUrl: string | null;
   now: LocalMoment;
 }) {
@@ -28,11 +30,11 @@ export function CafePreviewCard({
       ? "Cerró"
       : status === "temporarily_closed"
         ? "Cerrado temporalmente"
-        : hours.length === 0
-          ? "Sin horario"
-          : isOpenAtMoment(hours, now)
-            ? "Abierto ahora"
-            : "Cerrado ahora";
+        : isOpenAtMoment(hours, now, specialDays)
+          ? "Abierto ahora"
+          : hasScheduleToday(hours, specialDays, now)
+            ? "Cerrado ahora"
+            : "Sin horario";
   const open = badge === "Abierto ahora";
   const meta = [neighborhood, priceLevel ? PRICE[priceLevel] : null].filter(Boolean).join(" · ");
 

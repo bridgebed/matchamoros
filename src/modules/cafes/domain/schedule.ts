@@ -3,12 +3,9 @@
  * (L–V de 8 a 20, S–D de 9 a 14). La base de datos sigue guardando un turno por día;
  * esto solo cambia cómo se captura y se lee. Dominio puro.
  */
-import { formatTime, parseTime, type OpeningShift, type Weekday } from "./hours";
+import { formatTime, parseTime, type OpeningShift, type TimeRange, type Weekday } from "./hours";
 
-export interface TimeRange {
-  opensAt: string;
-  closesAt: string;
-}
+export type { TimeRange };
 
 export interface ScheduleBlock {
   days: Weekday[];
