@@ -17,6 +17,7 @@ src/
     happenings/        Eventos, promos y bebidas de temporada
     journal/           Visitas, catas y cola sin señal del diario
     users/             Solicitudes de acceso y quién puede usar el diario
+    loyalty/           Tarjeta de cliente frecuente: sellos, premios y mostrador
     directory/         Directorio público: mapa, filtros, búsqueda y ficha
   shared/              Config, clientes de Supabase y UI común
   proxy.ts             Refresca la sesión y protege /diario
@@ -37,7 +38,7 @@ supabase/
    where email = 'TU_CORREO';
    ```
    Después puedes cambiarla desde la app en **Mi diario > Mi cuenta**.
-3. En **Authentication > URL Configuration**, pon `Site URL` con tu dominio de Vercel y agrega a **Redirect URLs**: `http://localhost:3000/auth/callback` y `https://TU-APP.vercel.app/auth/callback`.
+3. En **Authentication > URL Configuration**, pon `Site URL` con tu dominio de Vercel y agrega a **Redirect URLs**: `http://localhost:3000/auth/callback` y `https://TU-APP.vercel.app/**` (con los asteriscos, para que se pueda volver a las tarjetas después de Google).
 4. El login es con correo y contraseña. Si la olvidas, la app manda un código por correo. En **Authentication > Emails > Magic Link**, cambia la plantilla para que incluya el código de 6 dígitos y un enlace que funcione en cualquier navegador:
    ```html
    <h2>Entra a Matchamoros</h2>
@@ -59,6 +60,8 @@ supabase/
    where id = (select id from auth.users where email = 'TU_CORREO');
    ```
 7. Para recibir solicitudes de acceso, en **Authentication > Sign In / Providers** activa *Allow new users to sign up* y, en **Email**, desactiva *Confirm email* (el correo incluido en Supabase solo llega a miembros de tu organización; si configuras un SMTP propio puedes dejarlo activo). Las cuentas nuevas no ven ni guardan nada hasta que las apruebas en **Administración > Usuarios**. Con 20 solicitudes sin revisar se dejan de recibir más, y tampoco podrás crear usuarios desde Supabase hasta que revises o borres algunas.
+8. Para las tarjetas de cliente frecuente, en **Authentication > Sign In / Providers** activa *Allow new users to sign up* y *Allow anonymous sign-ins*: así la gente saca su tarjeta con solo su nombre. Supabase abre máximo 30 de esas sesiones por hora desde la misma red; si una cafetería comparte su wifi, sube el límite en **Authentication > Rate Limits**.
+   Opcional, para que cada quien guarde su tarjeta en Google: activa ahí mismo *Allow manual linking* y el proveedor **Google** con tu ID y secreto de cliente de Google Cloud (gratis). El botón aparece solo cuando Google está activo.
 
 ### 2. Local
 
