@@ -10,10 +10,13 @@ Stack: Next.js (App Router) + TypeScript · Tailwind CSS · Supabase (Postgres +
 src/
   app/                 Rutas de Next.js (solo componen módulos)
   modules/             Dominio por módulo; se importan solo por su index.ts
-    auth/              Enlace mágico y cierre de sesión
+    auth/              Correo y contraseña, código de respaldo y cierre de sesión
     cafes/             Cafeterías: horarios, atributos, formulario y pin en mapa
     menu/              Menú con precios por presentación e historial
     photos/            Fotos comprimidas en el celular y guardadas en Storage
+    happenings/        Eventos, promos y bebidas de temporada
+    journal/           Visitas, catas y cola sin señal del diario
+    directory/         Directorio público: mapa, filtros, búsqueda y ficha
   shared/              Config, clientes de Supabase y UI común
   proxy.ts             Refresca la sesión y protege /diario
 supabase/
