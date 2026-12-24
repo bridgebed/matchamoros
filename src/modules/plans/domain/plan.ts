@@ -10,12 +10,12 @@ const FEATURES = [
   { key: "tagline", label: "Frase corta", group: "style" },
   { key: "highlights", label: "Lo mejor de aquí", group: "style" },
   { key: "loyalty", label: "Tarjeta de cliente frecuente", group: "loyalty" },
-  { key: "stats", label: "Estadísticas de su ficha", group: "tools", soon: true },
-  { key: "branded_posts", label: "Posts e historias con su marca", group: "tools", soon: true },
+  { key: "stats", label: "Estadísticas de su ficha", group: "tools" },
+  { key: "branded_posts", label: "Posts e historias con su marca", group: "tools" },
   { key: "promo_priority", label: "Prioridad en promociones", group: "promos" },
   { key: "custom_page", label: "Página personalizada", group: "page", soon: true },
   { key: "loyalty_campaigns", label: "Varios premios y campañas", group: "loyalty" },
-  { key: "team", label: "Varias personas o sucursales", group: "tools", soon: true },
+  { key: "team", label: "Varias personas o sucursales", group: "tools" },
 ] as const;
 export type PlanFeature = (typeof FEATURES)[number]["key"];
 export const PLAN_FEATURES: readonly { key: PlanFeature; label: string; group: string; soon?: boolean }[] = FEATURES;

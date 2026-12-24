@@ -162,7 +162,7 @@ export function stamp(ctx: Ctx, theme: Theme, photo: ImageBitmap | null, x: numb
     ctx.drawImage(photo, (photo.width - cw) / 2, (photo.height - ch) / 2, cw, ch, ix, iy, iw, ih);
     return;
   }
-  ctx.fillStyle = COLOR.leaf;
+  ctx.fillStyle = theme.leaf;
   ctx.fillRect(ix, iy, iw, ih);
   const mugHeight = ih * 0.8;
   mug(ctx, theme, ix + iw / 2 - mugHeight * 0.44, iy + ih * 0.08, mugHeight);

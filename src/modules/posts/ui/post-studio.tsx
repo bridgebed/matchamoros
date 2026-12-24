@@ -9,6 +9,7 @@ import {
   buildCaption,
   buildSlides,
   EMPTY_TEXTS,
+  type PostBrand,
   type PostCafe,
   type PostFormat,
   type PostHappening,
@@ -23,11 +24,13 @@ export function PostStudio({
   photos,
   happenings,
   initialHappeningId = "",
+  brand,
 }: {
   cafe: PostCafe;
   photos: Pick<Photo, "id" | "url">[];
   happenings: PostHappening[];
   initialHappeningId?: string;
+  brand?: PostBrand;
 }) {
   const [happeningId, setHappeningId] = useState(happenings.some((h) => h.id === initialHappeningId) ? initialHappeningId : "");
   const [format, setFormat] = useState<PostFormat>("post");
@@ -91,7 +94,7 @@ export function PostStudio({
       />
       <StylePicker value={style} onChange={setStyle} />
 
-      <PostPreview slides={slides} format={format} style={style} photoUrl={showsPhoto ? photoUrl : null} slug={cafe.slug} />
+      <PostPreview slides={slides} format={format} style={style} photoUrl={showsPhoto ? photoUrl : null} slug={cafe.slug} brand={brand} />
 
       {showsPhoto && photos.length > 1 ? (
         <fieldset className="flex flex-col gap-1.5">

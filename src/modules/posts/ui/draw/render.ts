@@ -1,7 +1,8 @@
-import { SLIDE_LABEL, type PostFormat, type PostStyle, type Slide } from "../../domain/content";
+import { DEFAULT_STYLE } from "@/modules/cafe-style/domain";
+import { SLIDE_LABEL, type PostBrand, type PostFormat, type PostStyle, type Slide } from "../../domain/content";
 import { drawSlide } from "./slides";
 import { fontString } from "./text";
-import { HAND, NUNITO } from "./theme";
+import { brandTheme, HAND, NUNITO, THEMES, type Theme } from "./theme";
 
 export interface PostImage {
   file: File;
@@ -42,6 +43,17 @@ export function loadBitmap(url: string): Promise<ImageBitmap> {
   return bitmap;
 }
 
+/** Los tonos del color de la cafetería, leídos de `globals.css`. */
+function brandColors(color: PostBrand["color"]): Pick<Theme, "forest" | "leaf"> {
+  const probe = document.createElement("div");
+  probe.dataset.cafeColor = color;
+  document.body.append(probe);
+  const css = getComputedStyle(probe);
+  const colors = { forest: css.getPropertyValue("--color-forest").trim(), leaf: css.getPropertyValue("--color-leaf").trim() };
+  probe.remove();
+  return colors;
+}
+
 /** Dibuja todas las imágenes y las entrega como JPEG, el formato que pide Instagram. */
 export async function renderPost(options: {
   slides: Slide[];
@@ -49,13 +61,17 @@ export async function renderPost(options: {
   style: PostStyle;
   photoUrl: string | null;
   slug: string;
+  brand?: PostBrand;
 }): Promise<PostImage[]> {
-  const { slides, format, style, photoUrl, slug } = options;
-  const [photo, logo] = await Promise.all([photoUrl ? loadBitmap(photoUrl) : null, loadBitmap("/brand/logo.png"), loadFonts()]);
+  const { slides, format, style, photoUrl, slug, brand } = options;
+  const logoUrl = brand ? brand.logoUrl : "/brand/logo.png";
+  const theme = brand && brand.color !== DEFAULT_STYLE.color ? brandTheme(THEMES[style], brandColors(brand.color)) : THEMES[style];
+  const [photo, logo] = await Promise.all([photoUrl ? loadBitmap(photoUrl) : null, logoUrl ? loadBitmap(logoUrl) : null, loadFonts()]);
+  const signedBy = brand ? { author: brand.name, byline: "De parte de" } : { author: "@matchamoros", byline: "Del diario de" };
   const images: PostImage[] = [];
   for (const [i, slide] of slides.entries()) {
     const canvas = document.createElement("canvas");
-    drawSlide(canvas, slide, format, style, { photo, logo });
+    drawSlide(canvas, slide, format, theme, { photo, logo, ...signedBy });
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) throw new Error("No se pudo crear la imagen");
     images.push({ file: new File([blob], `matchamoros-${slug}-${i + 1}.jpg`, { type: "image/jpeg" }), label: SLIDE_LABEL[slide.kind] });

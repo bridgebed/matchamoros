@@ -1,6 +1,6 @@
-import { isMissingTable, toRepositoryError } from "@/shared/lib/errors";
+import { isMissingFunction, isMissingTable, toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
-import type { AccessStatus, AppUser, CafeAssignment } from "../domain/user";
+import type { AccessStatus, AppUser, CafeAssignment, TeamMember } from "../domain/user";
 import type { UserRepository } from "./user-repository";
 
 export class SupabaseUserRepository implements UserRepository {
@@ -45,7 +45,7 @@ export class SupabaseUserRepository implements UserRepository {
   }
 
   async listAssignments(cafeId?: string): Promise<CafeAssignment[]> {
-    let query = this.db.from("cafe_managers").select("cafe_id, user_id, cafes(name), profiles(display_name)").order("created_at");
+    let query = this.db.from("cafe_managers").select("cafe_id, user_id, cafes(name), profiles!cafe_managers_user_id_fkey(display_name)").order("created_at");
     if (cafeId) query = query.eq("cafe_id", cafeId);
     const { data, error } = await query;
     // Sin la migración todavía no hay encargados; lo demás debe seguir abriendo.
@@ -62,5 +62,22 @@ export class SupabaseUserRepository implements UserRepository {
   async setManager(cafeId: string, userId: string, manages: boolean): Promise<void> {
     const { error } = await this.db.rpc("set_cafe_manager", { p_cafe_id: cafeId, p_user_id: userId, p_manages: manages });
     if (error) throw toRepositoryError(error, "No se pudo cambiar quién la administra");
+  }
+
+  async listTeam(cafeId: string): Promise<TeamMember[]> {
+    const { data, error } = await this.db.rpc("cafe_team", { p_cafe_id: cafeId });
+    if (error && isMissingFunction(error)) return [];
+    if (error) throw toRepositoryError(error, "No se pudo cargar el equipo");
+    return data.map((m) => ({ userId: m.user_id, name: m.display_name ?? "Sin nombre", email: m.email, isLead: m.is_lead }));
+  }
+
+  async addMember(cafeId: string, email: string): Promise<void> {
+    const { error } = await this.db.rpc("add_cafe_member", { p_cafe_id: cafeId, p_email: email });
+    if (error) throw toRepositoryError(error, "No se pudo agregar");
+  }
+
+  async removeMember(cafeId: string, userId: string): Promise<void> {
+    const { error } = await this.db.rpc("remove_cafe_member", { p_cafe_id: cafeId, p_user_id: userId });
+    if (error) throw toRepositoryError(error, "No se pudo quitar");
   }
 }

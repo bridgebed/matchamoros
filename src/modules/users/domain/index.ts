@@ -1,1 +1,1 @@
-export { groupUsers, MAX_REQUESTS, type AccessStatus, type AppUser, type CafeAssignment } from "./user";
+export { groupUsers, MAX_REQUESTS, type AccessStatus, type AppUser, type CafeAssignment, type TeamMember } from "./user";

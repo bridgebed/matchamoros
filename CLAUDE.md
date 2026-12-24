@@ -45,7 +45,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 Módulos en `src/modules/`:
 
 - `auth`: correo y contraseña, con código por correo como respaldo. Solicitar acceso crea la cuenta, que nace pendiente.
-- `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout. También asigna encargados (`cafe_managers`): una cuenta aprobada que edita la ficha de su cafetería, sin publicarla ni ocultarla.
+- `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout. También asigna encargados (`cafe_managers`): una cuenta aprobada que edita la ficha de su cafetería, sin publicarla ni ocultarla. Con el nivel que incluye equipo, el titular (`added_by` nulo) agrega a otras personas por correo. `getCafeRole()` dice con qué permiso se abre una ficha.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
 - `cafe-style`: logotipo, color, sello, frase y destacados de la ficha pública. Se guardan en `cafe_styles.style` (jsonb): una opción nueva va en `domain/style.ts` con su valor normal, sin migración. El color cambia `forest` y `leaf` dentro de `[data-cafe-color]` (`globals.css`).
 - `plans`: niveles de las cafeterías (Básico, Plus, Pro). El administrador los asigna en la ficha y decide qué incluye cada uno en `/diario/admin/niveles`; no hay cobro en línea. Lo que un nivel no incluye no se muestra (`limitToPlan`), pero se conserva. Algo nuevo que dependa del nivel es una clave en `PLAN_FEATURES`: se revisa con `includes(planOf(...))` y, en SQL, con `cafe_has_feature()`. Pro va primero en las promociones, siempre con la etiqueta "Destacado"; el nivel nunca cambia calificaciones ni el orden del directorio.
@@ -55,8 +55,9 @@ Módulos en `src/modules/`:
 - `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`). Las visitas son privadas; lo único público es el promedio por cafetería (`cafe_ratings()`), a partir de 3 personas y sin decir quién.
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
 - `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo de las visitas): alta, orden y borrado.
-- `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista, y el letrero con el QR de cada ficha (`shared/lib/qr.ts`). Se dibujan en un canvas del celular; no guardan nada.
+- `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista, y el letrero con el QR de cada ficha (`shared/lib/qr.ts`). Se dibujan en un canvas del celular; no guardan nada. Con `brand` salen con el logotipo, el color y el Instagram de la cafetería (`/diario/cafeterias/[id]/posts`, para encargados).
 - `loyalty`: tarjeta de cliente frecuente. La cafetería define diseño, visitas y premios; el cliente enseña un código de 5 minutos y el mostrador pone el sello.
+- `stats`: visitas a la ficha y toques en "Cómo llegar" y contacto, en totales por día y sin datos de quien visita. `trackCafe()` avisa a `/api/estadisticas`; se cuenta para todas las cafeterías, pero cada una lo ve solo si su nivel lo incluye.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
 Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).

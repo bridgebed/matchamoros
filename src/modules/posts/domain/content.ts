@@ -1,3 +1,4 @@
+import type { CafeColor } from "@/modules/cafe-style/domain";
 import { scheduleRows, type OpeningShift } from "@/modules/cafes/domain";
 import { describeRule, formatShortDate, type Happening } from "@/modules/happenings/domain";
 import { formatMxn } from "@/shared/lib/money";
@@ -27,6 +28,14 @@ export interface PostCafe {
   hasMenu: boolean;
   hasLocation: boolean;
   isPublished: boolean;
+}
+
+/** Con marca, el post sale a nombre de la cafetería y no de Matchamoros. */
+export interface PostBrand {
+  color: CafeColor;
+  logoUrl: string | null;
+  /** Cómo firma: su Instagram o su nombre. */
+  name: string;
 }
 
 export type PostHappening = Pick<

@@ -111,11 +111,18 @@ export type Database = {
         ];
       };
       cafe_managers: {
-        Row: { cafe_id: string; created_at: string; user_id: string };
+        Row: { added_by: string | null; cafe_id: string; created_at: string; user_id: string };
         ComputedFields: never;
-        Insert: { cafe_id: string; created_at?: string; user_id: string };
-        Update: { cafe_id?: string; created_at?: string; user_id?: string };
+        Insert: { added_by?: string | null; cafe_id: string; created_at?: string; user_id: string };
+        Update: { added_by?: string | null; cafe_id?: string; created_at?: string; user_id?: string };
         Relationships: [
+          {
+            foreignKeyName: "cafe_managers_added_by_fkey";
+            columns: ["added_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "cafe_managers_cafe_id_fkey";
             columns: ["cafe_id"];
@@ -177,6 +184,21 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "cafe_special_days_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cafe_stats: {
+        Row: { cafe_id: string; event: string; on_date: string; total: number };
+        ComputedFields: never;
+        Insert: { cafe_id: string; event: string; on_date: string; total?: number };
+        Update: { cafe_id?: string; event?: string; on_date?: string; total?: number };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_stats_cafe_id_fkey";
             columns: ["cafe_id"];
             isOneToOne: false;
             referencedRelation: "cafes";
@@ -822,6 +844,13 @@ export type Database = {
       delete_requests: { Args: { p_user_ids: string[] }; Returns: number };
       give_loyalty_stamp: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
       has_access: { Args: Record<PropertyKey, never>; Returns: boolean };
+      add_cafe_member: { Args: { p_cafe_id: string; p_email: string }; Returns: undefined };
+      cafe_team: {
+        Args: { p_cafe_id: string };
+        Returns: { display_name: string | null; email: string | null; is_lead: boolean; user_id: string }[];
+      };
+      remove_cafe_member: { Args: { p_cafe_id: string; p_user_id: string }; Returns: undefined };
+      track_cafe_event: { Args: { p_cafe_id: string; p_event: string }; Returns: undefined };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       join_loyalty: { Args: { p_cafe_id: string; p_name: string }; Returns: undefined };
       list_loyalty_programs: { Args: Record<PropertyKey, never>; Returns: Json };

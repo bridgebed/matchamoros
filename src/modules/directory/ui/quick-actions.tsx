@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { trackCafe } from "@/modules/stats";
 import { GlobeIcon, InstagramIcon, PhoneIcon, ShareIcon } from "@/shared/ui/icons";
 import { useNotify } from "@/shared/ui/toast";
 import type { DirectoryCafe } from "../domain/types";
@@ -14,8 +15,9 @@ const Bubble = ({ children }: { children: ReactNode }) => (
 );
 
 /** Atajos de contacto: solo salen los datos que la cafetería tiene; compartir, siempre. */
-export function QuickActions({ cafe }: { cafe: Pick<DirectoryCafe, "name" | "slug" | "instagram" | "phone" | "website"> }) {
+export function QuickActions({ cafe }: { cafe: Pick<DirectoryCafe, "id" | "name" | "slug" | "instagram" | "phone" | "website"> }) {
   const notify = useNotify();
+  const contact = () => trackCafe(cafe.id, "contact");
 
   const share = async () => {
     // Sin parámetros: quien la abra no necesita saber que salió en el dado.
@@ -35,7 +37,7 @@ export function QuickActions({ cafe }: { cafe: Pick<DirectoryCafe, "name" | "slu
   return (
     <nav aria-label="Atajos" className="flex gap-2">
       {cafe.instagram ? (
-        <a href={`https://instagram.com/${cafe.instagram}`} target="_blank" rel="noreferrer" className={actionClass}>
+        <a onClick={contact} href={`https://instagram.com/${cafe.instagram}`} target="_blank" rel="noreferrer" className={actionClass}>
           <Bubble>
             <InstagramIcon />
           </Bubble>
@@ -43,7 +45,7 @@ export function QuickActions({ cafe }: { cafe: Pick<DirectoryCafe, "name" | "slu
         </a>
       ) : null}
       {cafe.phone ? (
-        <a href={`tel:${cafe.phone.replace(/[^\d+]/g, "")}`} className={actionClass}>
+        <a onClick={contact} href={`tel:${cafe.phone.replace(/[^\d+]/g, "")}`} className={actionClass}>
           <Bubble>
             <PhoneIcon />
           </Bubble>
@@ -51,7 +53,7 @@ export function QuickActions({ cafe }: { cafe: Pick<DirectoryCafe, "name" | "slu
         </a>
       ) : null}
       {cafe.website ? (
-        <a href={cafe.website} target="_blank" rel="noreferrer" className={actionClass}>
+        <a onClick={contact} href={cafe.website} target="_blank" rel="noreferrer" className={actionClass}>
           <Bubble>
             <GlobeIcon />
           </Bubble>

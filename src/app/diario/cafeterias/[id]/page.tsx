@@ -29,10 +29,13 @@ import { QrSign } from "@/modules/posts";
 import { MAX_CAFE_PHOTOS } from "@/modules/photos/domain";
 import { getPhotoRepository } from "@/modules/photos/server";
 import { PlanPicker } from "@/modules/plans";
-import { planOf } from "@/modules/plans/domain";
+import { includes, planOf } from "@/modules/plans/domain";
 import { getPlanRepository } from "@/modules/plans/server";
-import { CafeManagersLink, getUserRepository } from "@/modules/users/server";
-import { getAccess } from "@/shared/lib/actions";
+import { StatsPanel } from "@/modules/stats";
+import { summarizeStats } from "@/modules/stats/domain";
+import { loadStats } from "@/modules/stats/server";
+import { CafeTeamEditor } from "@/modules/users";
+import { CafeManagersLink, getCafeRole, getUserRepository } from "@/modules/users/server";
 import { APP_TIME_ZONE, JOURNAL_HOME } from "@/shared/lib/config";
 import { loadOrError, RepositoryError } from "@/shared/lib/errors";
 import { formatRelativeDays } from "@/shared/lib/datetime";
@@ -72,16 +75,13 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const permission = await loadOrError(async () => {
-    const access = await getAccess();
-    if (access !== "member") return access;
-    const managed = await (await getUserRepository()).listAssignments(id);
-    return managed.length > 0 ? "manager" : null;
-  });
-  if (permission.error === null && permission.data !== "admin" && permission.data !== "manager") redirect(JOURNAL_HOME);
+  const permission = await loadOrError(() => getCafeRole(id));
+  if (permission.error === null && !permission.data) redirect(JOURNAL_HOME);
   const admin = permission.data === "admin";
   const back = admin ? { href: "/diario/cafeterias", label: "Mis cafeterías" } : { href: JOURNAL_HOME, label: "Mi diario" };
 
+  const now = toLocalMoment(new Date(), APP_TIME_ZONE);
+  const today = now.date;
   const result = await loadOrError(async () => {
     if (permission.error !== null) throw new RepositoryError(permission.error);
     const cafes = await getCafeRepository();
@@ -91,6 +91,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     const happenings = await getHappeningRepository();
     const styles = await getStyleRepository();
     const plans = await getPlanRepository();
+    const users = await getUserRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -103,6 +104,8 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       happenings.listKinds(),
       styles.getByCafe(id),
       plans.load(id),
+      loadStats(id, today),
+      admin ? [] : users.listTeam(id),
     ]);
   });
   if (result.error !== null) {
@@ -112,10 +115,9 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, savedStyle, plans] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, savedStyle, plans, dailyStats, team] = result.data;
   if (!cafe) notFound();
 
-  const now = toLocalMoment(new Date(), APP_TIME_ZONE);
   const markedAttributes = definitions.filter((d) => {
     const v = cafe.attributes[d.key];
     return v !== null && v !== undefined && v !== false && v !== "";
@@ -144,6 +146,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     CAFE_COLORS.find((c) => c.key === shownStyle.color)?.label,
     shownStyle.tagline ? `«${shownStyle.tagline}»` : null,
   ].filter(Boolean).join(" · ");
+  const stats = dailyStats && (admin || includes(plan, "stats")) ? summarizeStats(dailyStats, today) : null;
   const lastVisit = cafeVisits.map((v) => v.visitedAt).sort().at(-1);
 
   return (
@@ -190,6 +193,18 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
             </span>
             <span className="shrink-0 rounded-full bg-forest px-3.5 py-2 text-sm font-extrabold text-paper">Crear post</span>
           </Link>
+        ) : null}
+
+        {stats ? (
+          <SheetRow
+            title="Estadísticas"
+            summary={`${plural(stats.totals.view.current, "visita", "visitas")} a la ficha en 30 días · ${stats.totals.directions.current} en «Cómo llegar»`}
+          >
+            <StatsPanel summary={stats} />
+          </SheetRow>
+        ) : null}
+        {!admin && includes(plan, "branded_posts") ? (
+          <PanelLink href={`/diario/cafeterias/${cafe.id}/posts`} title="Instagram" summary="Crea posts e historias con tu logotipo y tu color" />
         ) : null}
 
         <h2 className="mt-2 font-serif text-xl font-semibold">{admin ? "Lo que sabes de ella" : "Tu ficha"}</h2>
@@ -292,6 +307,12 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         <SheetRow title="Estilo de la ficha" summary={styleSummary}>
           <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
         </SheetRow>
+
+        {team.length > 0 ? (
+          <SheetRow title="Equipo" summary={team.length === 1 ? "Agrega a quien te ayude con la ficha" : `${team.length} personas editan esta ficha`}>
+            <CafeTeamEditor cafeId={cafe.id} team={team} />
+          </SheetRow>
+        ) : null}
 
         {admin && plans && plans.plans.length > 1 ? (
           <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">

@@ -6,7 +6,7 @@ import { Button, StatusMessage } from "@/shared/ui/form";
 import { DownloadIcon, ShareIcon } from "@/shared/ui/icons";
 import { Segmented } from "@/shared/ui/segmented";
 import { useNotify } from "@/shared/ui/toast";
-import { FORMAT_SIZE, type PostFormat, type PostStyle, type Slide } from "../domain/content";
+import { FORMAT_SIZE, type PostBrand, type PostFormat, type PostStyle, type Slide } from "../domain/content";
 import { usePostImages } from "./use-post-images";
 
 const noSubscription = () => () => undefined;
@@ -77,7 +77,7 @@ export function ImageActions({ images, disabled }: { images: { url: string; file
 }
 
 /** Las imágenes terminadas, con sus botones de compartir y descargar. */
-export function PostPreview(props: { slides: Slide[]; format: PostFormat; style: PostStyle; photoUrl: string | null; slug: string }) {
+export function PostPreview(props: { slides: Slide[]; format: PostFormat; style: PostStyle; photoUrl: string | null; slug: string; brand?: PostBrand }) {
   const { images, error, pending } = usePostImages(props);
   const { width, height } = FORMAT_SIZE[props.format];
 
