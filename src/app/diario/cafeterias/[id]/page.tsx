@@ -22,6 +22,7 @@ import { getVisitRepository } from "@/modules/journal/server";
 import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
+import { QrSign } from "@/modules/posts";
 import { MAX_CAFE_PHOTOS } from "@/modules/photos/domain";
 import { getPhotoRepository } from "@/modules/photos/server";
 import { CafeManagersLink, getUserRepository } from "@/modules/users/server";
@@ -259,6 +260,12 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           <h3 className="text-base font-extrabold">Fotos</h3>
           <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} max={admin ? undefined : MAX_CAFE_PHOTOS} />
         </section>
+
+        {cafe.isPublished ? (
+          <SheetRow title="Código QR" summary="Un letrero para imprimir que abre la ficha">
+            <QrSign name={cafe.name} slug={cafe.slug} />
+          </SheetRow>
+        ) : null}
 
         {admin ? (
           <SheetRow

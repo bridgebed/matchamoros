@@ -50,7 +50,7 @@ Módulos en `src/modules/`:
 - `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
 - `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo de las visitas): alta, orden y borrado.
-- `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista. Se dibujan en un canvas del celular; no guardan nada.
+- `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista, y el letrero con el QR de cada ficha (`shared/lib/qr.ts`). Se dibujan en un canvas del celular; no guardan nada.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
 Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).

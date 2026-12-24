@@ -33,11 +33,9 @@ export function StylePicker({ value, onChange }: { value: PostStyle; onChange: (
   );
 }
 
-/** Las imágenes terminadas, con sus botones de compartir y descargar. */
-export function PostPreview(props: { slides: Slide[]; format: PostFormat; style: PostStyle; photoUrl: string | null; slug: string }) {
+/** Compartir (si el celular puede) y descargar imágenes ya creadas. */
+export function ImageActions({ images, disabled }: { images: { url: string; file: File }[]; disabled: boolean }) {
   const notify = useNotify();
-  const { images, error, pending } = usePostImages(props);
-  const { width, height } = FORMAT_SIZE[props.format];
   const files = images.map((i) => i.file);
   const canShare = files.length > 0 && typeof navigator.canShare === "function" && navigator.canShare({ files });
 
@@ -60,6 +58,30 @@ export function PostPreview(props: { slides: Slide[]; format: PostFormat; style:
   };
 
   return (
+    <div className="flex gap-2">
+      {canShare ? (
+        <Button onClick={share} disabled={disabled} className="flex flex-1 items-center justify-center gap-2">
+          <ShareIcon size={20} /> Compartir
+        </Button>
+      ) : null}
+      <Button
+        variant={canShare ? "secondary" : "primary"}
+        onClick={download}
+        disabled={disabled || !images.length}
+        className="flex flex-1 items-center justify-center gap-2"
+      >
+        <DownloadIcon size={20} /> Descargar
+      </Button>
+    </div>
+  );
+}
+
+/** Las imágenes terminadas, con sus botones de compartir y descargar. */
+export function PostPreview(props: { slides: Slide[]; format: PostFormat; style: PostStyle; photoUrl: string | null; slug: string }) {
+  const { images, error, pending } = usePostImages(props);
+  const { width, height } = FORMAT_SIZE[props.format];
+
+  return (
     <>
       <div aria-busy={pending} className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
         {images.length ? (
@@ -80,21 +102,7 @@ export function PostPreview(props: { slides: Slide[]; format: PostFormat; style:
       </div>
       {error ? <StatusMessage ok={false}>{error}</StatusMessage> : null}
 
-      <div className="flex gap-2">
-        {canShare ? (
-          <Button onClick={share} disabled={pending} className="flex flex-1 items-center justify-center gap-2">
-            <ShareIcon size={20} /> Compartir
-          </Button>
-        ) : null}
-        <Button
-          variant={canShare ? "secondary" : "primary"}
-          onClick={download}
-          disabled={pending || !images.length}
-          className="flex flex-1 items-center justify-center gap-2"
-        >
-          <DownloadIcon size={20} /> Descargar
-        </Button>
-      </div>
+      <ImageActions images={images} disabled={pending} />
     </>
   );
 }
