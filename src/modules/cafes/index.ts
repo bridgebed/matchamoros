@@ -14,7 +14,6 @@ export { CAFE_STATUS_LABELS, type CafeInput } from "./domain/schemas";
 export type { AttributeDefinition, CafeDetail, CafeReader, CafeSchedule, CafeSummary, CafeWriter } from "./data/cafe-repository";
 export { CafeForm } from "./ui/cafe-form";
 export { QuickCafeForm } from "./ui/quick-cafe-form";
-export { AttributeIcon } from "./ui/attribute-icons";
 export { PublishSwitch } from "./ui/publish-switch";
 export { CafePreviewCard, ProfileProgressCard } from "./ui/cafe-overview";
 export { HoursEditor } from "./ui/hours-editor";

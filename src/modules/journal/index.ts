@@ -1,5 +1,5 @@
 // API pública del diario (segura para cliente y servidor).
-export { MOODS, TASTING_SCALES, WEATHERS, type TastingInput, type VisitInput } from "./domain/schemas";
+export { TASTING_SCALES, WEATHERS, type TastingInput, type VisitInput } from "./domain/schemas";
 export {
   favoriteTasting,
   parseFlavorNotes,
@@ -9,7 +9,7 @@ export {
   type CafeJournalSummary,
   type PassportStamp,
 } from "./domain/summary";
-export type { RatingDimension, Tasting, Visit, VisitReader, VisitWriter } from "./data/visit-repository";
+export type { Mood, RatingDimension, Tasting, Visit, VisitReader, VisitWriter } from "./data/visit-repository";
 export { VisitForm, type VisitFormProps } from "./ui/visit-form";
 export { VisitCard } from "./ui/visit-card";
 export { VisitDetail } from "./ui/visit-detail";

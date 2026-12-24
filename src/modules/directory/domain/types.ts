@@ -43,6 +43,7 @@ export interface DirectoryAttribute {
   label: string;
   group: string;
   type: "boolean" | "enum" | "number" | "text";
+  icon: string | null;
 }
 
 export interface DirectoryCategory {

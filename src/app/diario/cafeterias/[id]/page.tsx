@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import {
-  AttributeIcon,
   AttributePicker,
   CafeForm,
   CafePreviewCard,
@@ -30,6 +29,7 @@ import { loadOrError } from "@/shared/lib/errors";
 import { formatRelativeDays } from "@/shared/lib/datetime";
 import { BackLink } from "@/shared/ui/back-link";
 import { LoadError } from "@/shared/ui/load-error";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { PageShell } from "@/shared/ui/page-shell";
 import { SheetRow } from "@/shared/ui/sheet-row";
 import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
@@ -76,6 +76,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       photos.listForOwner("cafe", id),
       visits.listByCafe(id),
       happenings.listByCafe(id),
+      happenings.listKinds(),
       isAdmin(),
     ]);
   });
@@ -87,7 +88,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, admin] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, admin] = result.data;
   if (!cafe) notFound();
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
@@ -190,7 +191,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
               <span className="mt-1 flex flex-wrap gap-1.5">
                 {markedAttributes.slice(0, 4).map((d) => (
                   <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">
-                    <AttributeIcon attributeKey={d.key} size={14} />
+                    <NamedIcon icon={d.icon} size={14} />
                     {d.type === "boolean" ? d.label : String(cafe.attributes[d.key])}
                   </span>
                 ))}
@@ -230,7 +231,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
               : "Nada por ahora"
           }
         >
-          <HappeningEditor cafeId={cafe.id} items={cafeHappenings} now={now} />
+          <HappeningEditor cafeId={cafe.id} items={cafeHappenings} kinds={happeningKinds} now={now} />
         </SheetRow>
 
         <section className="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-soft">

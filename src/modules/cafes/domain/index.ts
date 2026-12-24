@@ -22,6 +22,7 @@ export {
   upcomingSpecialDays,
   type SpecialDaySuggestion,
 } from "./special-days";
+export { ATTRIBUTE_GROUP_LABELS, attributeGroupLabel, capitalize } from "./attributes";
 export { slugify } from "./slug";
 export {
   applyPreset,

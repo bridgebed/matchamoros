@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
-import { HAPPENING_KIND_ICONS, scheduleHappenings } from "@/modules/happenings/domain";
+import { scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { Button } from "@/shared/ui/form";
 import { BeanIcon, CrosshairIcon, DiceIcon, ListIcon, MapIcon, PinIcon, SearchIcon, SlidersIcon } from "@/shared/ui/icons";
 import { buildFilters, type FilterSpec } from "../domain/filters";
@@ -529,7 +530,7 @@ function ResultCard({
           </span>
           {today ? (
             <span className="truncate text-sm font-semibold text-matcha">
-              {HAPPENING_KIND_ICONS[today.happening.kind]} Hoy: {today.happening.title}
+              <NamedIcon icon={today.happening.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> Hoy: {today.happening.title}
             </span>
           ) : null}
         </span>

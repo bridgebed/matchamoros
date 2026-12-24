@@ -6,6 +6,13 @@ export interface RatingDimension {
   sortOrder: number;
 }
 
+/** Estado de ánimo. Se edita en Catálogos. */
+export interface Mood {
+  key: string;
+  label: string;
+  emoji: string;
+}
+
 export interface Tasting {
   id: string;
   menuItemId: string | null;
@@ -27,7 +34,7 @@ export interface Visit {
   cafeName: string;
   visitedAt: string;
   companions: string | null;
-  mood: string | null;
+  mood: Mood | null;
   weather: string | null;
   spentMxn: number | null;
   notes: string | null;
@@ -40,6 +47,7 @@ export interface VisitReader {
   listByCafe(cafeId: string): Promise<Visit[]>;
   getById(id: string): Promise<Visit | null>;
   listRatingDimensions(): Promise<RatingDimension[]>;
+  listMoods(): Promise<Mood[]>;
 }
 
 export interface VisitWriter {

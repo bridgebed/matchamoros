@@ -10,7 +10,7 @@ export function VisitDetail({ visit, dimensions }: { visit: Visit; dimensions: R
   const score = visitScore(visit);
   const facts = [
     visit.companions ? `Con ${visit.companions}` : null,
-    moodLabel(visit.mood),
+    visit.mood ? moodLabel(visit.mood) : null,
     weatherLabel(visit.weather),
     visit.spentMxn !== null ? formatMxn(visit.spentMxn) : null,
   ].filter((f): f is string => Boolean(f));

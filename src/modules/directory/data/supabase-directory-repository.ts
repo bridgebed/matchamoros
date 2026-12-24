@@ -38,7 +38,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .or("and(owner_type.eq.cafe,is_public.eq.true),and(owner_type.eq.visit,share_status.eq.published)")
         .order("sort_order")
         .order("created_at"),
-      this.db.from("attribute_definitions").select("key, label, attribute_group, type, is_filterable").order("sort_order"),
+      this.db.from("attribute_definitions").select("key, label, attribute_group, type, icon, is_filterable").order("sort_order"),
       this.db.from("menu_categories").select("key, label, parent_key").order("sort_order"),
       this.db
         .from("happenings")
@@ -100,7 +100,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         })),
       attributes: (attributes.data ?? [])
         .filter((a) => a.is_filterable)
-        .map((a) => ({ key: a.key, label: a.label, group: a.attribute_group, type: a.type })),
+        .map((a) => ({ key: a.key, label: a.label, group: a.attribute_group, type: a.type, icon: a.icon })),
       categories: (categories.data ?? []).map((c) => ({ key: c.key, label: c.label, parentKey: c.parent_key })),
     };
   }

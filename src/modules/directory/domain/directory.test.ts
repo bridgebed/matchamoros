@@ -68,9 +68,9 @@ const filters = buildFilters(
     { key: "te_matcha", label: "Té y matcha", parentKey: "bebidas" },
   ],
   [
-    { key: "wifi", label: "Wifi", group: "amenidades", type: "boolean" },
-    { key: "board_games", label: "Juegos de mesa", group: "amenidades", type: "boolean" },
-    { key: "noise_level", label: "Ruido", group: "ambiente", type: "enum" },
+    { key: "wifi", label: "Wifi", group: "amenidades", type: "boolean", icon: null },
+    { key: "board_games", label: "Juegos de mesa", group: "amenidades", type: "boolean", icon: null },
+    { key: "noise_level", label: "Ruido", group: "ambiente", type: "enum", icon: null },
   ],
 );
 const f = (id: string) => filters.find((x) => x.id === id)!;
@@ -183,7 +183,7 @@ describe("estado y horario", () => {
 describe("filtro de eventos y promos de hoy", () => {
   const promo = {
     id: "p",
-    kind: "promo" as const,
+    kind: { key: "promo", label: "Promo", hint: null, icon: "tag", color: "promo", defaultWhen: "always", hook: "¡Sí hay!" } as const,
     title: "2x1",
     description: null,
     startsOn: "2026-12-01",

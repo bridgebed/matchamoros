@@ -3,22 +3,14 @@
 import { useState } from "react";
 import { groupBy } from "@/shared/lib/collections";
 import { Button, Field, StatusMessage, TextInput } from "@/shared/ui/form";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { Segmented } from "@/shared/ui/segmented";
 import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveCafeAttributes } from "../actions/cafe-actions";
 import type { AttributeDefinition } from "../data/cafe-repository";
+import { attributeGroupLabel, capitalize } from "../domain/attributes";
 import type { AttributesInput } from "../domain/schemas";
-import { AttributeIcon } from "./attribute-icons";
-
-const GROUP_LABELS: Record<string, string> = {
-  amenidades: "Para quedarse",
-  ambiente: "Ambiente",
-  pago: "Pagar",
-  servicio: "Servicio",
-};
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Atributos como fichas que se prenden al tocarlas. Lo que no se marca queda "sin dato", no "no".
@@ -53,7 +45,7 @@ export function AttributePicker({
           <div key={group} className="flex flex-col gap-3">
             {toggles.length ? (
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 font-serif text-xl font-semibold">{GROUP_LABELS[group] ?? capitalize(group)}</legend>
+                <legend className="mb-2 font-serif text-xl font-semibold">{attributeGroupLabel(group)}</legend>
                 <div className="flex flex-wrap gap-2">
                   {toggles.map((def) => {
                     const on = values[def.key] === true;
@@ -67,7 +59,7 @@ export function AttributePicker({
                           on ? "border-forest bg-forest text-paper" : "border-latte bg-card text-ink"
                         }`}
                       >
-                        <AttributeIcon attributeKey={def.key} />
+                        <NamedIcon icon={def.icon} />
                         {def.label}
                       </button>
                     );

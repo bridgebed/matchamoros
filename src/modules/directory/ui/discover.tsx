@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
-import { HAPPENING_KIND_ICONS, describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
+import { describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { BeanIcon, ChevronIcon, DiceIcon, SearchIcon } from "@/shared/ui/icons";
 import { buildFilters, isOpenNow, type FilterSpec } from "../domain/filters";
 import { formatDistance } from "../domain/geo";
@@ -208,7 +209,7 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
                 <li key={h.id} className="w-64 shrink-0 snap-start lg:w-auto">
                   <Link href={`/c/${h.cafeSlug}`} className="flex h-full flex-col gap-1 rounded-3xl bg-leaf p-3.5">
                     <span className="text-sm font-bold text-forest">
-                      {HAPPENING_KIND_ICONS[h.kind]} {h.cafeName}
+                      <NamedIcon icon={h.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> {h.cafeName}
                     </span>
                     <span className="font-serif text-lg font-semibold leading-tight">{h.title}</span>
                     <span className={`mt-auto text-sm ${status.state === "now" ? "font-bold text-matcha" : "text-forest"}`}>

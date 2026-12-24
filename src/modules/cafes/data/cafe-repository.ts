@@ -31,6 +31,7 @@ export interface AttributeDefinition {
   group: string;
   type: "boolean" | "enum" | "number" | "text";
   options: string[] | null;
+  icon: string | null;
   isFilterable: boolean;
   sortOrder: number;
 }

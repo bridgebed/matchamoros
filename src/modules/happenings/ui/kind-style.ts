@@ -1,10 +1,9 @@
-import type { ComponentType } from "react";
-import { LeafIcon, MusicIcon, TagIcon } from "@/shared/ui/icons";
-import type { HappeningKind } from "../domain/schemas";
+import type { HappeningColor } from "../domain/schemas";
 
-/** Ícono y colores de cada tipo: los comparten el boleto y las tarjetas para elegir. */
-export const KIND_STYLE: Record<HappeningKind, { Icon: ComponentType<{ size?: number; className?: string }>; fill: string; ink: string; border: string }> = {
-  evento: { Icon: MusicIcon, fill: "bg-event", ink: "text-event-ink", border: "border-event-ink" },
-  promo: { Icon: TagIcon, fill: "bg-promo", ink: "text-clay-deep", border: "border-clay-deep" },
-  temporada: { Icon: LeafIcon, fill: "bg-season", ink: "text-season-ink", border: "border-season-ink" },
+/** Colores que puede llevar un tipo: los comparten el boleto, las tarjetas para elegir y Catálogos. */
+export const KIND_COLORS: Record<HappeningColor, { label: string; fill: string; ink: string; border: string }> = {
+  event: { label: "Azul", fill: "bg-event", ink: "text-event-ink", border: "border-event-ink" },
+  promo: { label: "Terracota", fill: "bg-promo", ink: "text-clay-deep", border: "border-clay-deep" },
+  season: { label: "Olivo", fill: "bg-season", ink: "text-season-ink", border: "border-season-ink" },
+  forest: { label: "Verde", fill: "bg-leaf", ink: "text-forest", border: "border-forest" },
 };

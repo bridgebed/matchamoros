@@ -34,11 +34,12 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
     return Promise.all([
       cafes.listForAdmin(),
       visits.listRatingDimensions(),
+      visits.listMoods(),
       cafeId ? menu.listByCafe(cafeId) : Promise.resolve([]),
     ]);
   });
   if (result.error !== null) return <LoadError message={result.error} />;
-  const [cafes, dimensions, menuItems] = result.data;
+  const [cafes, dimensions, moods, menuItems] = result.data;
 
   if (cafes.length === 0) {
     return (
@@ -59,6 +60,7 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
       <VisitForm
         cafes={cafes.filter((c) => c.status !== "closed" || c.id === cafeId).map((c) => ({ id: c.id, name: c.name }))}
         dimensions={dimensions}
+        moods={moods}
         newVisit={newVisit}
         initialMenu={menuItems.map((i) => ({ id: i.id, name: i.name }))}
       />

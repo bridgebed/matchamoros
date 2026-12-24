@@ -18,7 +18,7 @@ const cafe: PostCafe = {
 };
 const promo: PostHappening = {
   id: "p1",
-  kind: "promo",
+  kind: { key: "promo", label: "Promo", hint: null, icon: "tag", color: "promo", defaultWhen: "always", hook: "¡Sí hay!" },
   title: "Galleta New York",
   startsOn: "2026-12-21",
   endsOn: null,

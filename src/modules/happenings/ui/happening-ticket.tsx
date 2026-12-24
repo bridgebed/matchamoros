@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { formatMxn } from "@/shared/lib/money";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { describeRule, formatShortDate, happeningStatus, whenLabel } from "../domain/schedule";
-import { HAPPENING_KIND_LABELS, type Happening } from "../domain/schemas";
-import { KIND_STYLE } from "./kind-style";
+import type { Happening } from "../domain/schemas";
+import { KIND_COLORS } from "./kind-style";
 
 /** Que "6:00" y "p.m." no queden en renglones distintos. */
 const noWrapTime = (text: string) => text.replace(/ ([ap]\.m\.)/g, "\u00a0$1");
@@ -26,7 +27,7 @@ export function HappeningTicket({
   aside?: ReactNode;
   muted?: boolean;
 }) {
-  const { Icon, fill, ink } = KIND_STYLE[h.kind];
+  const { fill, ink } = KIND_COLORS[h.kind.color];
   const status = happeningStatus(h, now);
   const rule = status ? describeRule(h) : `Terminó${h.endsOn ? ` el ${formatShortDate(h.endsOn)}` : ""}`;
   const hasDetails = !onSelect && (h.description !== null || h.link !== null);
@@ -34,11 +35,11 @@ export function HappeningTicket({
   return (
     <article className="relative flex w-full overflow-hidden rounded-3xl bg-card shadow-soft">
       <span aria-hidden className={`flex w-14 shrink-0 items-center justify-center border-r-2 border-dashed border-paper ${fill} ${ink} ${muted ? "opacity-60" : ""}`}>
-        <Icon size={24} />
+        <NamedIcon icon={h.kind.icon} size={24} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3.5 py-3">
         <p className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
-          <span className={ink}>{HAPPENING_KIND_LABELS[h.kind]}</span>
+          <span className={ink}>{h.kind.label}</span>
           {status ? (
             <span className={`rounded-full px-2 py-0.5 text-ink ${status.state === "now" ? "bg-leaf" : "bg-cream"}`}>{whenLabel(status, now)}</span>
           ) : null}

@@ -113,6 +113,7 @@ export class SupabaseCafeRepository implements CafeRepository {
       group: d.attribute_group,
       type: d.type,
       options: Array.isArray(d.options) ? d.options.map(String) : null,
+      icon: d.icon,
       isFilterable: d.is_filterable,
       sortOrder: d.sort_order,
     }));

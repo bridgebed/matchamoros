@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { addDays, appliesOn, describeRule, describeWhen, happeningPhase, happeningStatus, scheduleHappenings, whenLabel } from "./schedule";
 import { happeningInputSchema, type Happening } from "./schemas";
+import { EVENTO, PROMO, TEMPORADA } from "./test-kinds";
 
 // Miércoles 16 dic 2026
 const at = (hhmm: string, date = "2026-12-16"): LocalMoment => {
@@ -11,7 +12,7 @@ const at = (hhmm: string, date = "2026-12-16"): LocalMoment => {
 
 const base: Happening = {
   id: "x",
-  kind: "evento",
+  kind: EVENTO,
   title: "Noche de jazz",
   description: null,
   startsOn: "2026-12-16",
@@ -45,13 +46,13 @@ describe("happeningStatus", () => {
   });
 
   it("promo de los martes: la próxima es el martes siguiente", () => {
-    const promo = { ...base, kind: "promo" as const, endsOn: null, weekdays: [2], startsAt: null, endsAt: null };
+    const promo = { ...base, kind: PROMO, endsOn: null, weekdays: [2], startsAt: null, endsAt: null };
     expect(happeningStatus(promo, at("10:00"))).toEqual({ state: "upcoming", date: "2026-12-22" });
     expect(happeningStatus(promo, at("10:00", "2026-12-22"))).toEqual({ state: "now", date: "2026-12-22" });
   });
 
   it("temporada vigente todo el día y ya vencida", () => {
-    const temporada = { ...base, kind: "temporada" as const, startsOn: "2026-11-01", endsOn: "2026-12-31", startsAt: null, endsAt: null };
+    const temporada = { ...base, kind: TEMPORADA, startsOn: "2026-11-01", endsOn: "2026-12-31", startsAt: null, endsAt: null };
     expect(happeningStatus(temporada, at("08:00"))?.state).toBe("now");
     expect(happeningStatus(temporada, at("08:00", "2027-01-01"))).toBeNull();
   });
@@ -62,7 +63,7 @@ describe("scheduleHappenings y describeWhen", () => {
     { ...base, id: "lejos", title: "Feria", startsOn: "2027-03-01", endsOn: "2027-03-01" },
     { ...base, id: "luego", title: "Cata", startsOn: "2026-12-20", endsOn: "2026-12-20", startsAt: "17:00", endsAt: null },
     { ...base, id: "hoy" },
-    { ...base, id: "ahora", kind: "temporada", title: "Ponche", startsOn: "2026-12-01", endsOn: "2026-12-31", startsAt: null, endsAt: null },
+    { ...base, id: "ahora", kind: TEMPORADA, title: "Ponche", startsOn: "2026-12-01", endsOn: "2026-12-31", startsAt: null, endsAt: null },
   ];
 
   it("ordena ahora, hoy, próximo y deja fuera lo lejano", () => {
