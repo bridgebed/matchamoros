@@ -77,6 +77,14 @@ export function CafeProfile({
             </span>
             {place.length > 0 ? <span>{place.join(" · ")}</span> : null}
           </p>
+          {cafe.rating ? (
+            <p className="flex items-center gap-1.5 text-sm">
+              <StarIcon size={18} fill="currentColor" className="text-forest" />
+              <span>
+                <strong className="font-extrabold">{cafe.rating.average.toFixed(1)}</strong> de 5 · {cafe.rating.people} personas la calificaron
+              </span>
+            </p>
+          ) : null}
           <DirectionsButton to={{ lat: cafe.lat, lng: cafe.lng }} />
         </header>
       </div>

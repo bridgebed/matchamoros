@@ -2,7 +2,7 @@
 
 # Matchamoros: guía para trabajar en el código
 
-PWA de cultura de café en Matamoros con dos partes: un **diario privado** (`/diario`: cada quien ve solo el suyo; solo el administrador edita cafeterías) y un **directorio público** de cafeterías. Lo que se captura en el diario alimenta el directorio. Se usa sobre todo en el celular y debe costar $0 (planes gratuitos).
+PWA de cultura de café en Matamoros con dos partes: un **diario privado** (`/diario`: cada quien ve solo el suyo; el administrador edita todas las cafeterías y cada encargado, solo la suya) y un **directorio público** de cafeterías. Lo que se captura en el diario alimenta el directorio. Se usa sobre todo en el celular y debe costar $0 (planes gratuitos).
 
 Lee esto antes de explorar; abre solo los archivos del módulo que vas a tocar. La puesta en marcha (Supabase, Vercel, correo) está en `README.md`.
 
@@ -32,7 +32,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Directorio: lista, mapa, filtros | `directorio/` | `directory` (`ui/directory.tsx`) |
 | Ficha pública | `c/[slug]/` | `directory` (`ui/cafe-profile.tsx`) |
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
-| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `cafe-style`, `menu`, `photos`, `happenings` y `journal` |
+| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `cafe-style`, `plans`, `menu`, `photos`, `happenings`, `journal` y `users`. La abren el administrador y los encargados; lo demás (`(catalogo)/`), solo el administrador |
 | Panel de administración y posts | `diario/admin/`, `diario/admin/pendientes/`, `diario/admin/posts/` | `admin`, `posts` |
 | Niveles de las cafeterías | `diario/admin/niveles/` | `plans` |
 | Catálogos | `diario/admin/catalogos/` | `catalogs` |
@@ -43,17 +43,17 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 Módulos en `src/modules/`:
 
 - `auth`: correo y contraseña, con código por correo como respaldo. Solicitar acceso crea la cuenta, que nace pendiente.
-- `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout.
+- `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout. También asigna encargados (`cafe_managers`): una cuenta aprobada que edita la ficha de su cafetería, sin publicarla ni ocultarla.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
 - `cafe-style`: logotipo, color, sello, frase y destacados de la ficha pública. Se guardan en `cafe_styles.style` (jsonb): una opción nueva va en `domain/style.ts` con su valor normal, sin migración. El color cambia `forest` y `leaf` dentro de `[data-cafe-color]` (`globals.css`).
 - `plans`: niveles de las cafeterías (Básico, Plus, Pro). El administrador los asigna en la ficha y decide qué incluye cada uno en `/diario/admin/niveles`; no hay cobro en línea. Lo que un nivel no incluye no se muestra (`limitToPlan`), pero se conserva. Algo nuevo que dependa del nivel es una clave en `PLAN_FEATURES`: se revisa con `includes(planOf(...))` y, en SQL, con `cafe_has_feature()`. Pro va primero en las promociones, siempre con la etiqueta "Destacado"; el nivel nunca cambia calificaciones ni el orden del directorio.
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
 - `happenings`: eventos, promos y temporada.
-- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
+- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`). Las visitas son privadas; lo único público es el promedio por cafetería (`cafe_ratings()`), a partir de 3 personas y sin decir quién.
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
 - `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo de las visitas): alta, orden y borrado.
-- `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista. Se dibujan en un canvas del celular; no guardan nada.
+- `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista, y el letrero con el QR de cada ficha (`shared/lib/qr.ts`). Se dibujan en un canvas del celular; no guardan nada.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
 Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
@@ -95,7 +95,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 - El esquema vive en `supabase/migrations/`. No edites una migración que ya está en `main`: crea otra `AAAAMMDDHHMMSS_nombre.sql`.
 - El dueño aplica las migraciones a mano en el SQL Editor de Supabase. Si un PR trae una, dilo al inicio de la descripción: sin ella la app muestra "la base de datos no está al día".
 - Cada tabla nueva lleva RLS, políticas y `grant` explícitos para `anon`/`authenticated`. Sin grants, Postgres responde 42501 antes de llegar a RLS.
-- La seguridad está en RLS, no en la interfaz: el público lee solo lo publicado, `is_admin()` escribe el catálogo y cada quien ve solo sus visitas y las fotos de sus visitas, si su cuenta está aprobada (`has_access()`). `authenticated` incluye cuentas sin aprobar: una política nueva no debe confiar solo en ese rol.
+- La seguridad está en RLS, no en la interfaz: el público lee solo lo publicado, `is_admin()` escribe el catálogo, `manages_cafe(id)` escribe lo de su cafetería (una tabla nueva ligada a una cafetería necesita también esa política) y cada quien ve solo sus visitas y las fotos de sus visitas, si su cuenta está aprobada (`has_access()`). `authenticated` incluye cuentas sin aprobar: una política nueva no debe confiar solo en ese rol.
 - Actualiza también `src/shared/lib/supabase/database.types.ts` (`npm run db:types`, requiere el proyecto enlazado).
 - Los datos de referencia van en la migración, de forma idempotente. Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna; se agrega en el panel, en Catálogos.
 - `cafes.lat` y `cafes.lng` son columnas generadas; se escribe `location`.
