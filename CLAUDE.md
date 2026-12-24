@@ -36,6 +36,8 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Panel de administración y posts | `diario/admin/`, `diario/admin/pendientes/`, `diario/admin/posts/` | `admin`, `posts` |
 | Niveles de las cafeterías | `diario/admin/niveles/` | `plans` |
 | Catálogos | `diario/admin/catalogos/` | `catalogs` |
+| Cliente frecuente: tarjetas y código del cliente | `tarjetas/` | `loyalty` |
+| Cliente frecuente: diseño, sellar y resumen | `diario/cafeterias/[id]/cliente-frecuente/` | `loyalty` |
 | Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
 | Fotos que comparten los usuarios | `diario/admin/fotos/` | `photos` |
 | Entrar, solicitar acceso y cuenta | `login/`, `login/solicitar/`, `auth/`, `diario/cuenta/` | `auth` |
@@ -54,6 +56,7 @@ Módulos en `src/modules/`:
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
 - `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo de las visitas): alta, orden y borrado.
 - `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista, y el letrero con el QR de cada ficha (`shared/lib/qr.ts`). Se dibujan en un canvas del celular; no guardan nada.
+- `loyalty`: tarjeta de cliente frecuente. La cafetería define diseño, visitas y premios; el cliente enseña un código de 5 minutos y el mostrador pone el sello.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
 Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, `MoveButton`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
@@ -85,6 +88,8 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 **Fechas y horarios:** todo se evalúa en `APP_TIME_ZONE` (`America/Matamoros`), con `toLocalMoment` y `src/shared/lib/datetime.ts`; no uses la zona del servidor. Días: 0 = domingo. Un turno con cierre menor o igual a la apertura termina al día siguiente. "Abierto ahora" y la vigencia de promos se calculan en cada visita, no en caché.
 
 **Sin señal:** `public/sw.js` está escrito a mano; sube `VERSION` cuando lo cambies. Las visitas se encolan en IndexedDB y `save_visit()` es idempotente por el id que genera el celular: conserva ese id al reintentar.
+
+**Cliente frecuente:** las tablas `loyalty_*` están cerradas; todo pasa por funciones de la base, que revisan quién atiende (`loyalty_is_staff`) y el nivel de la cafetería. El cliente tiene una sesión anónima o de Google **sin perfil**: `getAccess()` le da `null` y no entra al diario, así que tener sesión no significa tener acceso. Cambiar premios o visitas no afecta las tarjetas empezadas.
 
 **Posts de Instagram:** diseño "Día a día" (parecido al sitio) y "Ocasión especial" (rótulo completo), en `src/modules/posts/ui/draw/`. `theme.ts` repite los colores de `globals.css` porque el canvas no lee Tailwind: cámbialos en los dos lados. Las letras de `public/fonts/` solo se bajan al abrir esa pantalla.
 

@@ -35,6 +35,6 @@ describe("storedPageSchema", () => {
 
 describe("allBlocks", () => {
   it("pone los visibles primero y no pierde ninguno", () => {
-    expect(allBlocks(["menu", "story"])).toEqual(["menu", "story", "happenings", "about", "hours", "gallery", "link"]);
+    expect(allBlocks(["menu", "story"])).toEqual(["menu", "story", "loyalty", "happenings", "about", "hours", "gallery", "link"]);
   });
 });

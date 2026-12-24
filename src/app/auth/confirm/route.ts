@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/modules/auth/server";
+import { carryLoyaltyCards } from "@/modules/loyalty/server";
 import { createClient } from "@/shared/lib/supabase/server";
 
 /**
@@ -16,8 +17,12 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash) {
     const supabase = await createClient();
+    const bringCards = await carryLoyaltyCards(supabase);
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) {
+      await bringCards();
+      return NextResponse.redirect(`${origin}${next}`);
+    }
     console.error("verifyOtp token_hash", { code: error.code, status: error.status });
   }
   return NextResponse.redirect(`${origin}/login?error=link`);

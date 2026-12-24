@@ -19,6 +19,7 @@ export type PageBackground = (typeof PAGE_BACKGROUNDS)[number]["key"];
  * "Cómo llegar" y contacto siempre salen: eso no se puede quitar pagando.
  */
 export const PAGE_BLOCKS = [
+  { key: "loyalty", label: "Cliente frecuente" },
   { key: "happenings", label: "Eventos y promos" },
   { key: "about", label: "Cómo es" },
   { key: "hours", label: "Horario" },
@@ -65,7 +66,7 @@ export type CafePage = z.output<typeof cafePageSchema>;
 export const DEFAULT_PAGE: CafePage = {
   template: "clasica",
   background: "crema",
-  blocks: ["happenings", "about", "hours", "menu"],
+  blocks: ["loyalty", "happenings", "about", "hours", "menu"],
   storyTitle: "",
   storyText: "",
   linkLabel: "",

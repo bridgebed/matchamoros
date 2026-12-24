@@ -19,7 +19,7 @@ const SPECIAL_DAYS_HORIZON = 30;
 /** La primera va a lo ancho y las demás en pares: con 7 no queda ninguna sola. */
 const MAX_GALLERY = 7;
 
-/** Ficha pública de una cafetería. `notice` va arriba de todo y `journal` es la franja privada del diario. */
+/** Ficha pública de una cafetería. `notice` va arriba de todo, `loyalty` invita a su tarjeta de cliente frecuente y `journal` es la franja privada del diario. */
 export function CafeProfile({
   cafe,
   now,
@@ -27,6 +27,7 @@ export function CafeProfile({
   categories,
   back,
   notice,
+  loyalty,
   journal,
 }: {
   cafe: DirectoryCafe;
@@ -35,6 +36,7 @@ export function CafeProfile({
   categories: DirectoryCategory[];
   back: ReactNode;
   notice?: ReactNode;
+  loyalty?: ReactNode;
   journal?: ReactNode;
 }) {
   const state = openState(cafe, now);
@@ -61,6 +63,7 @@ export function CafeProfile({
 
   /** Cada bloque de la página; el que no tiene nada que mostrar queda en `null`. */
   const blocks: Record<PageBlock, ReactNode> = {
+    loyalty,
     happenings:
       happenings.length > 0 ? (
         <>
