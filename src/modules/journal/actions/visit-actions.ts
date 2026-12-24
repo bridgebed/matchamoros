@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getMenuRepository } from "@/modules/menu/server";
+import { getPhotoRepository } from "@/modules/photos/server";
 import { runAction, validationError } from "@/shared/lib/actions";
 import type { ActionResult } from "@/shared/lib/errors";
 import { getVisitRepository } from "../data";
@@ -30,6 +31,9 @@ export async function deleteVisit(visitId: string): Promise<ActionResult> {
   if (!parsedId.success) return { ok: false, error: "Visita inválida." };
 
   const result = await runAction(async () => {
+    // Primero las fotos: sin la visita ya nadie tendría permiso de borrarlas.
+    const photos = await getPhotoRepository();
+    for (const photo of await photos.listForOwner("visit", parsedId.data)) await photos.remove(photo);
     await (await getVisitRepository()).remove(parsedId.data);
     return { ok: true as const, data: undefined };
   });

@@ -2,7 +2,7 @@
 
 # Matchamoros: guía para trabajar en el código
 
-PWA de cultura de café en Matamoros con dos partes: un **diario privado** (`/diario`, solo el dueño) y un **directorio público** de cafeterías. Lo que se captura en el diario alimenta el directorio. Se usa sobre todo en el celular y debe costar $0 (planes gratuitos).
+PWA de cultura de café en Matamoros con dos partes: un **diario privado** (`/diario`: cada quien ve solo el suyo; solo el administrador edita cafeterías) y un **directorio público** de cafeterías. Lo que se captura en el diario alimenta el directorio. Se usa sobre todo en el celular y debe costar $0 (planes gratuitos).
 
 Lee esto antes de explorar; abre solo los archivos del módulo que vas a tocar. La puesta en marcha (Supabase, Vercel, correo) está en `README.md`.
 
@@ -34,11 +34,13 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
 | Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
 | Panel de administración y posts | `diario/admin/`, `diario/admin/posts/` | `admin`, `posts` |
-| Entrar y cuenta | `login/`, `auth/`, `diario/cuenta/` | `auth` |
+| Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
+| Entrar, solicitar acceso y cuenta | `login/`, `login/solicitar/`, `auth/`, `diario/cuenta/` | `auth` |
 
 Módulos en `src/modules/`:
 
-- `auth`: correo y contraseña, con código por correo como respaldo. No hay registro público.
+- `auth`: correo y contraseña, con código por correo como respaldo. Solicitar acceso crea la cuenta, que nace pendiente.
+- `users`: aprobar o quitar el acceso al diario. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage.
@@ -87,7 +89,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 - El esquema vive en `supabase/migrations/`. No edites una migración que ya está en `main`: crea otra `AAAAMMDDHHMMSS_nombre.sql`.
 - El dueño aplica las migraciones a mano en el SQL Editor de Supabase. Si un PR trae una, dilo al inicio de la descripción: sin ella la app muestra "la base de datos no está al día".
 - Cada tabla nueva lleva RLS, políticas y `grant` explícitos para `anon`/`authenticated`. Sin grants, Postgres responde 42501 antes de llegar a RLS.
-- La seguridad está en RLS, no en la interfaz: el público lee solo lo publicado, `is_admin()` escribe el catálogo y cada quien ve solo sus visitas.
+- La seguridad está en RLS, no en la interfaz: el público lee solo lo publicado, `is_admin()` escribe el catálogo y cada quien ve solo sus visitas y las fotos de sus visitas, si su cuenta está aprobada (`has_access()`). `authenticated` incluye cuentas sin aprobar: una política nueva no debe confiar solo en ese rol.
 - Actualiza también `src/shared/lib/supabase/database.types.ts` (`npm run db:types`, requiere el proyecto enlazado).
 - Los datos de referencia van en la migración, de forma idempotente. Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna.
 - `cafes.lat` y `cafes.lng` son columnas generadas; se escribe `location`.

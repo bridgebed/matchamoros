@@ -3,8 +3,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { JOURNAL_HOME } from "@/shared/lib/config";
 import { createClient } from "@/shared/lib/supabase/server";
-import { authErrorMessage } from "../domain/auth-errors";
+import { accessRequestSchema, type AccessRequestValues } from "../domain/access-request";
+import { authErrorMessage, requestErrorMessage } from "../domain/auth-errors";
+import { emailSchema, passwordSchema } from "../domain/credentials";
 import { safeNextPath } from "../domain/redirects";
 
 export interface FormState {
@@ -13,12 +16,6 @@ export interface FormState {
   /** Correo usado en el último envío, para no volver a escribirlo. */
   email?: string;
 }
-
-const emailSchema = z.email("Escribe un correo válido");
-const passwordSchema = z
-  .string()
-  .min(8, "La contraseña debe tener al menos 8 caracteres")
-  .max(72, "La contraseña es demasiado larga");
 
 function logAuthError(where: string, error: { code?: string; status?: number }) {
   console.error(where, { code: error.code, status: error.status });
@@ -45,6 +42,49 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
     return { status: "error", email: parsed.data.email, message: authErrorMessage(error.code, error.status) };
   }
   redirect(safeNextPath(parsed.data.next));
+}
+
+export interface RequestState {
+  status: "idle" | "sent" | "error";
+  message?: string;
+  fieldErrors?: Partial<Record<string, string[]>>;
+  /** Lo que ya escribió (menos la contraseña), para no perderlo si algo falla. */
+  values?: AccessRequestValues;
+}
+
+/**
+ * Solicita acceso al diario: crea la cuenta, que nace pendiente en la base de datos.
+ * Un administrador la aprueba en /diario/admin/usuarios.
+ */
+export async function requestAccess(_prev: RequestState, formData: FormData): Promise<RequestState> {
+  const text = (name: string) => String(formData.get(name) ?? "");
+  const values = { name: text("name"), email: text("email"), instagram: text("instagram"), note: text("note") };
+  // Campo invisible para personas: si trae algo, lo llenó un robot.
+  if (text("website")) return { status: "sent", message: "Listo, recibimos tu solicitud." };
+
+  const parsed = accessRequestSchema.safeParse({ ...values, password: text("password") });
+  if (!parsed.success) {
+    return { status: "error", message: "Revisa los campos marcados.", fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+
+  const { name, email, password, instagram, note } = parsed.data;
+  const origin = (await headers()).get("origin") ?? "";
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { display_name: name, instagram, request_note: note },
+      emailRedirectTo: `${origin}/auth/callback?next=${JOURNAL_HOME}`,
+    },
+  });
+  if (error) {
+    logAuthError("signUp", error);
+    return { status: "error", message: requestErrorMessage(error.code, error.status), values };
+  }
+  // Sin sesión: Supabase pide confirmar el correo antes de entrar.
+  if (!data.session) return { status: "sent", message: `Te mandamos un correo a ${email}. Abre su enlace para terminar tu solicitud.` };
+  redirect(JOURNAL_HOME);
 }
 
 /** Respaldo si olvidas la contraseña: envía un correo con enlace y código. No crea usuarios. */

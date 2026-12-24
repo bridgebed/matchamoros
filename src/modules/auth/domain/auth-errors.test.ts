@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authErrorMessage } from "./auth-errors";
+import { authErrorMessage, requestErrorMessage } from "./auth-errors";
 
 describe("authErrorMessage", () => {
   it("explica el límite de correos", () => {
@@ -17,5 +17,19 @@ describe("authErrorMessage", () => {
 
   it("muestra el código cuando no lo conoce", () => {
     expect(authErrorMessage("algo_nuevo")).toContain("algo_nuevo");
+  });
+});
+
+describe("requestErrorMessage", () => {
+  it("manda a Instagram si no se reciben solicitudes, en vez de decir que no hay cuenta", () => {
+    expect(requestErrorMessage("signup_disabled")).toContain("@matchamoros");
+  });
+
+  it("avisa si el correo ya tiene cuenta", () => {
+    expect(requestErrorMessage("user_already_exists")).toMatch(/ya tiene cuenta/);
+  });
+
+  it("usa los mensajes de siempre para lo demás", () => {
+    expect(requestErrorMessage("weak_password")).toBe(authErrorMessage("weak_password"));
   });
 });

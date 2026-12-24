@@ -43,9 +43,9 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
   if (cafes.length === 0) {
     return (
       <Card>
-        <p>Primero registra la cafetería que visitaste.</p>
-        <Link href="/diario/cafeterias/nueva" className="mt-2 inline-block font-semibold text-forest underline">
-          Registrar cafetería
+        <p>Todavía no hay cafeterías en el directorio.</p>
+        <Link href="/diario" className="mt-2 inline-block font-semibold text-forest underline">
+          Volver a mi diario
         </Link>
       </Card>
     );

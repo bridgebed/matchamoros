@@ -15,10 +15,13 @@ export function PhotoManager({
   ownerType,
   ownerId,
   photos,
+  max = Infinity,
 }: {
   ownerType: PhotoOwnerType;
   ownerId: string;
   photos: Photo[];
+  /** Cuántas fotos caben en total. */
+  max?: number;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -27,16 +30,22 @@ export function PhotoManager({
   const [confirming, setConfirming] = useState(false);
   const repo = () => new SupabasePhotoRepository(createClient());
 
+  /** Las fotos de una visita son privadas: no cambian el directorio. */
+  function notifyDirectory() {
+    if (ownerType !== "visit") void photosChanged().catch(() => undefined);
+  }
+
   async function onFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    const chosen = Array.from(event.target.files ?? []);
+    const files = chosen.slice(0, max - photos.length);
     event.target.value = "";
-    setError(null);
+    setError(files.length < chosen.length ? `Solo caben ${max} fotos: se suben las primeras ${files.length}.` : null);
     try {
       for (const [i, file] of files.entries()) {
         setBusy(`Subiendo ${i + 1} de ${files.length}...`);
         await repo().upload(ownerType, ownerId, await resizeImage(file));
       }
-      void photosChanged().catch(() => undefined);
+      notifyDirectory();
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo subir la foto");
@@ -50,7 +59,7 @@ export function PhotoManager({
     setError(null);
     try {
       await task();
-      void photosChanged().catch(() => undefined);
+      notifyDirectory();
       setSelectedId(null);
       setConfirming(false);
       router.refresh();
@@ -86,13 +95,15 @@ export function PhotoManager({
             ) : null}
           </li>
         ))}
-        <li>
-          <label className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-forest text-forest has-focus-visible:outline-2 has-focus-visible:outline-forest">
-            <PlusIcon size={26} />
-            <span className="sr-only">Agregar fotos</span>
-            <input type="file" accept="image/*" multiple className="sr-only" onChange={onFiles} disabled={busy !== null} />
-          </label>
-        </li>
+        {photos.length < max ? (
+          <li>
+            <label className="flex aspect-square w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-forest text-forest has-focus-visible:outline-2 has-focus-visible:outline-forest">
+              <PlusIcon size={26} />
+              <span className="sr-only">Agregar fotos</span>
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={onFiles} disabled={busy !== null} />
+            </label>
+          </li>
+        ) : null}
       </ul>
 
       {selected ? (

@@ -18,6 +18,17 @@ export async function isAdmin(): Promise<boolean> {
   return data === true;
 }
 
+/** Qué puede hacer quien tiene la sesión: solo "admin" y "member" usan el diario. */
+export type Access = "admin" | "member" | "pending" | "blocked";
+
+/** Acceso de la sesión actual; `null` si no hay sesión. */
+export async function getAccess(): Promise<Access | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_access");
+  if (error) throw toRepositoryError(error, "No se pudo revisar tu acceso");
+  return data as Access | null;
+}
+
 export function validationError(error: z.ZodError): ActionResult<never> {
   const fieldErrors: Record<string, string[]> = {};
   for (const issue of error.issues) {

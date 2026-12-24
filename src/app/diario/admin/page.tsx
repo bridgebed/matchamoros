@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AdminOverview } from "@/modules/admin";
 import { loadAdminCatalog } from "@/modules/admin/server";
 import { toLocalMoment } from "@/modules/cafes/domain";
+import { UsersLink } from "@/modules/users/server";
 import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
@@ -27,5 +28,10 @@ async function Panel() {
   if (error !== null) return <LoadError message={error} />;
   const [admin, cafes] = data;
   if (!admin) redirect("/diario");
-  return <AdminOverview cafes={cafes} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />;
+  return (
+    <>
+      <UsersLink />
+      <AdminOverview cafes={cafes} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />
+    </>
+  );
 }

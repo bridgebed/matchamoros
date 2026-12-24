@@ -433,20 +433,29 @@ export type Database = {
           created_at: string;
           display_name: string | null;
           id: string;
+          instagram: string | null;
           is_admin: boolean;
+          request_note: string | null;
+          status: Database["public"]["Enums"]["access_status"];
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           display_name?: string | null;
           id: string;
+          instagram?: string | null;
           is_admin?: boolean;
+          request_note?: string | null;
+          status?: Database["public"]["Enums"]["access_status"];
         };
         Update: {
           created_at?: string;
           display_name?: string | null;
           id?: string;
+          instagram?: string | null;
           is_admin?: boolean;
+          request_note?: string | null;
+          status?: Database["public"]["Enums"]["access_status"];
         };
         Relationships: [];
       };
@@ -639,8 +648,26 @@ export type Database = {
     };
     Functions: {
       cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
+      has_access: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      list_users: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          display_name: string | null;
+          email: string | null;
+          id: string;
+          instagram: string | null;
+          is_admin: boolean;
+          last_sign_in_at: string | null;
+          request_note: string | null;
+          status: Database["public"]["Enums"]["access_status"];
+          visit_count: number;
+        }[];
+      };
+      my_access: { Args: Record<PropertyKey, never>; Returns: string | null };
       owns_visit: { Args: { p_visit_id: string }; Returns: boolean };
+      owns_visit_file: { Args: { p_name: string }; Returns: boolean };
       ping: { Args: Record<PropertyKey, never>; Returns: string };
       replace_cafe_attributes: {
         Args: { p_attributes: Json; p_cafe_id: string };
@@ -658,8 +685,13 @@ export type Database = {
         Args: { p_ratings: Json; p_tastings: Json; p_visit: Json };
         Returns: string;
       };
+      set_user_access: {
+        Args: { p_status: Database["public"]["Enums"]["access_status"]; p_user_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
+      access_status: "pending" | "approved" | "blocked";
       attribute_type: "boolean" | "enum" | "number" | "text";
       cafe_status: "active" | "temporarily_closed" | "closed";
       happening_kind: "evento" | "promo" | "temporada";
@@ -794,6 +826,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      access_status: ["pending", "approved", "blocked"],
       attribute_type: ["boolean", "enum", "number", "text"],
       cafe_status: ["active", "temporarily_closed", "closed"],
       happening_kind: ["evento", "promo", "temporada"],

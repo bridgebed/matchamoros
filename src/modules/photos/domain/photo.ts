@@ -2,6 +2,9 @@ export const CAFE_PHOTOS_BUCKET = "cafe-photos";
 export const MAX_PHOTO_SIDE = 1600;
 export const MAX_PHOTO_BYTES = 1024 * 1024;
 
+/** Tope por visita para quien no es administrador; la base de datos aplica el mismo (limit_visit_photos). */
+export const MAX_VISIT_PHOTOS = 6;
+
 export type PhotoOwnerType = "cafe" | "menu_item" | "visit" | "happening";
 
 export interface Photo {

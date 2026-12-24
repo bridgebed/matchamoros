@@ -16,6 +16,7 @@ src/
     photos/            Fotos comprimidas en el celular y guardadas en Storage
     happenings/        Eventos, promos y bebidas de temporada
     journal/           Visitas, catas y cola sin señal del diario
+    users/             Solicitudes de acceso y quién puede usar el diario
     directory/         Directorio público: mapa, filtros, búsqueda y ficha
   shared/              Config, clientes de Supabase y UI común
   proxy.ts             Refresca la sesión y protege /diario
@@ -29,7 +30,7 @@ supabase/
 ### 1. Supabase
 
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
-2. En **Authentication > Users > Add user**, crea tu usuario con correo y contraseña (marca *Auto Confirm User*). La app no tiene registro público: solo entran los usuarios que crees aquí. Para ponerle contraseña a un usuario que ya existe, usa el SQL Editor:
+2. En **Authentication > Users > Add user**, crea tu usuario con correo y contraseña (marca *Auto Confirm User*). Las demás personas piden su cuenta en la app (ver el paso 7). Para ponerle contraseña a un usuario que ya existe, usa el SQL Editor:
    ```sql
    update auth.users
    set encrypted_password = extensions.crypt('TU_CONTRASEÑA', extensions.gen_salt('bf'))
@@ -57,6 +58,7 @@ supabase/
    update public.profiles set is_admin = true
    where id = (select id from auth.users where email = 'TU_CORREO');
    ```
+7. Para recibir solicitudes de acceso, en **Authentication > Sign In / Providers** activa *Allow new users to sign up* y, en **Email**, desactiva *Confirm email* (el correo incluido en Supabase solo llega a miembros de tu organización; si configuras un SMTP propio puedes dejarlo activo). Las cuentas nuevas no ven ni guardan nada hasta que las apruebas en **Administración > Usuarios**.
 
 ### 2. Local
 
