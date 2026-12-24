@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pendingWork, type AdminCafe } from "./catalog";
+import { filterPending, pendingCafes, type AdminCafe } from "./catalog";
 
 const complete: AdminCafe = {
   id: "1",
@@ -21,24 +21,35 @@ const complete: AdminCafe = {
   happenings: [],
 };
 
-describe("pendingWork", () => {
+describe("pendingCafes", () => {
   it("una ficha completa no tiene pendientes", () => {
-    expect(pendingWork([complete])).toEqual([]);
+    expect(pendingCafes([complete])).toEqual([]);
   });
 
-  it("junta por tipo, con lo urgente primero", () => {
-    const groups = pendingWork([
-      { ...complete, id: "2", photos: [], description: "4.7 en Maps (50 reseñas)" },
-      { ...complete, id: "3", photos: [], hasLocation: false },
+  it("primero las que tienen más por completar", () => {
+    const list = pendingCafes([
+      { ...complete, id: "2", photos: [] },
+      { ...complete, id: "3", photos: [], hasLocation: false, description: "4.7 en Maps (50 reseñas)" },
     ]);
-    expect(groups.map((g) => [g.key, g.cafes.map((c) => c.id)])).toEqual([
-      ["ubicacion", ["3"]],
-      ["notas", ["2"]],
-      ["foto", ["2", "3"]],
+    expect(list.map((c) => [c.id, c.missing])).toEqual([
+      ["3", ["ubicacion", "notas", "foto"]],
+      ["2", ["foto"]],
     ]);
   });
 
   it("no cuenta las ocultas ni las que ya cerraron", () => {
-    expect(pendingWork([{ ...complete, hours: [], isPublished: false }, { ...complete, hours: [], status: "closed" }])).toEqual([]);
+    expect(pendingCafes([{ ...complete, hours: [], isPublished: false }, { ...complete, hours: [], status: "closed" }])).toEqual([]);
+  });
+
+  it("filtra por pendiente y por nombre o colonia sin acentos", () => {
+    const list = pendingCafes([
+      { ...complete, id: "2", name: "Estación Nómada", photos: [] },
+      { ...complete, id: "3", name: "Bruma", hasMenu: false },
+    ]);
+    const ids = (key: "" | "foto", query: string) => filterPending(list, key, query).map((c) => c.id);
+    expect(ids("foto", "")).toEqual(["2"]);
+    expect(ids("", "estacion")).toEqual(["2"]);
+    expect(ids("", "centro")).toEqual(["3", "2"]);
+    expect(ids("foto", "bruma")).toEqual([]);
   });
 });

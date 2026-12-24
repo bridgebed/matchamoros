@@ -33,7 +33,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Ficha pública | `c/[slug]/` | `directory` (`ui/cafe-profile.tsx`) |
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
 | Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
-| Panel de administración y posts | `diario/admin/`, `diario/admin/posts/` | `admin`, `posts` |
+| Panel de administración y posts | `diario/admin/`, `diario/admin/pendientes/`, `diario/admin/posts/` | `admin`, `posts` |
 | Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
 | Fotos que comparten los usuarios | `diario/admin/fotos/` | `photos` |
 | Entrar, solicitar acceso y cuenta | `login/`, `login/solicitar/`, `auth/`, `diario/cuenta/` | `auth` |
