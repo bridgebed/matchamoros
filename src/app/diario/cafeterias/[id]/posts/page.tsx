@@ -63,6 +63,7 @@ async function Studio({ params }: Pick<PageProps<"/diario/cafeterias/[id]/posts"
   return (
     <PageShell title="Posts con tu marca" eyebrow={cafe.name} back={{ href: home, label: "Tu ficha" }}>
       <PostStudio
+        today={now.date}
         cafe={cafe}
         photos={cafe.photos}
         happenings={cafe.happenings.filter((h) => happeningStatus(h, now) !== null)}

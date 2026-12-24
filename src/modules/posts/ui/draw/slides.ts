@@ -1,6 +1,6 @@
 import { FORMAT_SIZE, type PostFormat, type Slide } from "../../domain/content";
-import { awning, circle, dashedLine, mug, panel, postmark, rays, stamp, tileStrip } from "./ornaments";
-import { drawStack, stackHeight, textBlock, type TextOptions } from "./text";
+import { awning, circle, coverPhoto, dashedLine, mug, panel, postmark, rays, stamp, tileStrip } from "./ornaments";
+import { drawStack, stackHeight, textBlock, type TextBlock, type TextOptions } from "./text";
 import { COLOR, HAND, NUNITO, type Extrude, type Lettering, type Theme } from "./theme";
 
 export interface PostAssets {
@@ -35,7 +35,7 @@ export function drawSlide(canvas: HTMLCanvasElement, slide: Slide, format: PostF
   else if (slide.kind === "facts") drawFacts(scene, slide);
   else if (slide.kind === "note") drawNote(scene, slide);
   else if (slide.kind === "closing") drawClosing(scene, slide);
-  else if (slide.kind === "happening") drawHappening(scene, slide);
+  else if (slide.kind === "announcement") drawAnnouncement(scene, slide);
   else if (slide.kind === "story") drawStory(scene, slide);
   else drawList(scene, slide);
 }
@@ -46,18 +46,18 @@ const text = ({ ctx }: Scene, value: string, lettering: Lettering, options: Part
   textBlock(ctx, value, lettering, { width: INNER, ...options });
 
 /** Título grande: sombra suave en el día a día, rótulo pintado en ocasiones especiales. */
-function title(scene: Scene, value: string, options: { size: number; specialSize: number; maxLines?: number; on?: string; color?: string; ink?: string; width?: number; align?: "center" }) {
+function title(scene: Scene, value: string, options: { size: number; specialSize: number; maxLines?: number; on?: string; color?: string; ink?: string; width?: number; align?: "center"; onPhoto?: boolean }) {
   const { theme } = scene;
-  const { size, specialSize, on = COLOR.paper, color, ink, ...box } = options;
+  const { size, specialSize, on = COLOR.paper, color, ink, onPhoto, ...box } = options;
   const extrude: Extrude[] = theme.special
     ? [{ color: on, from: 1, to: 5 }, { color: ink ?? theme.forest, from: 6, to: 14 }]
-    : [{ color: COLOR.peach, from: 1, to: 6 }];
+    : [{ color: onPhoto ? theme.forest : COLOR.peach, from: 1, to: 6 }];
   return text(scene, value, theme.display, {
     maxLines: 2,
     balance: true,
     ...box,
     size: theme.special ? specialSize : size,
-    color: theme.special ? (color ?? theme.clay) : theme.forest,
+    color: theme.special ? (color ?? theme.clay) : onPhoto ? COLOR.card : theme.forest,
     extrude,
   });
 }
@@ -95,11 +95,11 @@ function signature(scene: Scene, y: number, options: { side?: "left" | "right"; 
 }
 
 /** Invitación y un hueco libre para el sticker de enlace, que solo se puede poner desde Instagram. */
-function linkSpot(scene: Scene, y: number) {
-  const { ctx, theme, width } = scene;
-  const label = text(scene, "Mira los datos en vivo", NUNITO(800), { size: 40, color: theme.special ? COLOR.ink : theme.forest, align: "center" });
+function linkSpot(scene: Scene, y: number, color = scene.theme.special ? COLOR.ink : scene.theme.forest) {
+  const { ctx, width } = scene;
+  const label = text(scene, "Mira los datos en vivo", NUNITO(800), { size: 40, color, align: "center" });
   label.draw(MARGIN, y);
-  ctx.strokeStyle = theme.special ? COLOR.ink : theme.forest;
+  ctx.strokeStyle = color;
   ctx.lineWidth = 7;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -240,50 +240,81 @@ function drawClosing(scene: Scene, slide: SlideOf<"closing">) {
   signature(scene, bottom + 50, { color });
 }
 
-/** Tarjeta con lo que se anuncia. */
-function announcement(scene: Scene, slide: SlideOf<"happening">) {
+/** Tarjeta con lo que se anuncia. `scale` la encoge pareja cuando trae muchos renglones. */
+function announcementCard(scene: Scene, slide: SlideOf<"announcement">, scale: number) {
   const { ctx, theme } = scene;
   const w = 900;
   const inner = w - 100;
   const [main, detail] = theme.special ? [COLOR.card, COLOR.card] : [theme.clayText, COLOR.ink];
-  const line = (value: string) => text(scene, value, NUNITO(800), { size: 42, color: detail, width: inner, align: "center", maxLines: 2 });
-  const blocks = [
-    text(scene, slide.title, theme.accent, { size: 98, color: main, width: inner, align: "center", maxLines: 3, balance: true }),
-    26,
-    line(slide.where),
-    ...(slide.detail ? [8, line(slide.detail)] : []),
-  ];
-  const height = stackHeight(blocks) + 116;
+  const gap = 26 * scale;
+  const line = (value: string) => text(scene, value, NUNITO(800), { size: 42 * scale, color: detail, width: inner, align: "center", maxLines: 2 });
+  const groups: (TextBlock | number)[][] = [];
+  if (slide.title) {
+    // Con renglones, el título solo es el motivo: mandan los datos.
+    groups.push([text(scene, slide.title, theme.accent, { size: (slide.rows.length > 2 ? 60 : slide.rows.length ? 76 : 98) * scale, color: main, width: inner, align: "center", maxLines: 3, balance: true })]);
+  }
+  if (slide.rows.length === 1) {
+    const [row] = slide.rows;
+    const hours = text(scene, row.text, NUNITO(900), { size: 68 * scale, color: detail, width: inner, align: "center" });
+    groups.push([text(scene, row.label, NUNITO(800), { size: 50 * scale, color: detail, width: inner, align: "center" }), hours]);
+  } else if (slide.rows.length) {
+    groups.push(slide.rows.flatMap((row, i) => [...(i ? [14 * scale] : []), dataRow(scene, row, inner, 42 * scale, detail)]));
+  }
+  groups.push([line(slide.where), ...(slide.detail ? [8, line(slide.detail)] : [])]);
+  const blocks = groups.flatMap((group, i) => (i ? [gap, ...group] : group));
+  const height = stackHeight(blocks) + 116 * scale;
   return {
     height,
     draw(y: number) {
       panel(ctx, (scene.width - w) / 2, y, w, height, 48, theme.special ? theme.forest : COLOR.card);
-      drawStack(blocks, (scene.width - inner) / 2, y + 58);
+      drawStack(blocks, (scene.width - inner) / 2, y + 58 * scale);
     },
   };
 }
 
-function drawHappening(scene: Scene, slide: SlideOf<"happening">) {
-  const { ctx, theme, width, height } = scene;
+/** Día o producto a la izquierda; sus horas o su precio a la derecha. */
+function dataRow(scene: Scene, row: { label: string; text: string }, width: number, size: number, color: string): TextBlock {
+  const hours = text(scene, row.text, NUNITO(900), { size, color, width: width * 0.6 });
+  const label = text(scene, row.label, NUNITO(800), { size, color, width: width - hours.width - 30, maxLines: 2 });
+  return {
+    width,
+    height: Math.max(label.height, hours.height),
+    draw(x, y) {
+      label.draw(x, y);
+      hours.draw(x + width - hours.width, y);
+    },
+  };
+}
+
+function drawAnnouncement(scene: Scene, slide: SlideOf<"announcement">) {
+  const { ctx, theme, width, height, photo } = scene;
   const story = height > 1350;
-  const background = theme.special ? COLOR.mustard : COLOR.promo;
-  fill(scene, background);
-  if (theme.special) rays(ctx, width / 2, story ? 860 : 620, COLOR.mustardLight);
-  awning(ctx, width, story ? 210 : 140, theme.special ? 9 : 12, theme.forest);
+  fill(scene, theme.ground);
+  if (photo) {
+    coverPhoto(ctx, photo, 0, 0, width, height);
+    // Velo oscuro: la frase y la firma se leen sobre cualquier foto.
+    fill(scene, "rgb(25 35 28 / 0.5)");
+  } else if (theme.special) rays(ctx, width / 2, story ? 860 : 620, COLOR.mustardLight);
+  const canopy = story ? 210 : 140;
+  awning(ctx, width, canopy, theme.special ? 9 : 12, theme.forest);
   const ground = floor(scene, 2);
 
-  const hook = title(scene, slide.hook, {
-    size: story ? 210 : 180,
-    specialSize: story ? 290 : 230,
-    maxLines: 1,
-    align: "center",
-    on: COLOR.card,
-  });
-  const card = announcement(scene, slide);
-  const gap = theme.special ? 70 : 50;
-  const total = hook.height + gap + card.height + 44 + 88;
-  // En la historia manda la zona que Instagram no tapa; en el post, el centro entre el toldo y los azulejos.
-  const top = story ? 390 : 140 + (ground - 140 - total) / 2;
+  // Una frase larga va en dos renglones más chicos; con muchos datos cede el espacio y va en uno.
+  const crowded = slide.rows.length > 2;
+  const long = !crowded && slide.hook.length > 12;
+  const [size, specialSize] = long ? (story ? [150, 200] : [132, 172]) : story ? [210, 290] : [180, 230];
+  const tones = photo ? { on: theme.forest, color: COLOR.card, ink: theme.clay, onPhoto: true } : { on: COLOR.card };
+  const hook = title(scene, slide.hook, { size, specialSize, maxLines: long ? 2 : 1, align: "center", ...tones });
+  const gap = theme.special && !crowded ? 70 : 50;
+  // En la historia manda la zona que Instagram no tapa; en el post, el espacio entre el toldo y los azulejos.
+  const after = story ? 368 : 132;
+  const room = (story ? 1700 - 300 : ground - canopy - 60) - hook.height - gap - after;
+  let scale = 1;
+  let card = announcementCard(scene, slide, scale);
+  while (card.height > room && scale > 0.5) card = announcementCard(scene, slide, (scale -= 0.05));
+
+  const total = hook.height + gap + card.height + after;
+  const top = story ? Math.max(300, Math.min(390, 1700 - total)) : canopy + (ground - canopy - total) / 2;
   ctx.save();
   if (theme.special) {
     ctx.translate(width / 2, top + hook.height / 2);
@@ -296,9 +327,10 @@ function drawHappening(scene: Scene, slide: SlideOf<"happening">) {
   const cardTop = top + hook.height + gap;
   card.draw(cardTop);
   const end = cardTop + card.height;
-  if (!story) return void signature(scene, end + 44);
-  linkSpot(scene, end + 50);
-  signature(scene, end + 280);
+  const color = photo ? COLOR.card : undefined;
+  if (!story) return void signature(scene, end + 44, { color });
+  linkSpot(scene, end + 50, color);
+  signature(scene, end + 280, { color });
 }
 
 function drawStory(scene: Scene, slide: SlideOf<"story">) {
@@ -342,7 +374,7 @@ function drawList(scene: Scene, slide: SlideOf<"list">) {
   if (!special) panel(ctx, MARGIN, start, INNER, rowHeight * count + 24, 44, COLOR.card);
   slide.rows.forEach((row, i) => {
     const y = start + (special ? 0 : 12) + rowHeight * i;
-    const value = text(scene, row.value, special ? theme.display : NUNITO(900), { size: 48 * scale, color: theme.clayText, width: 260, maxLines: 1 });
+    const value = text(scene, row.value, special ? theme.display : NUNITO(900), { size: 48 * scale, color: theme.clayText, width: 370, maxLines: 1 });
     const right = MARGIN + INNER - pad;
     const nameWidth = INNER - pad * 2 - (row.value ? value.width + 30 : 0);
     const lines = [

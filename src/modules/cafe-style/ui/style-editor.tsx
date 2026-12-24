@@ -5,14 +5,14 @@ import { includes, PLAN_FEATURES, type Plan, type PlanFeature } from "@/modules/
 import { createClient } from "@/shared/lib/supabase/client";
 import type { ActionResult } from "@/shared/lib/errors";
 import { Button, StatusMessage, TextInput } from "@/shared/ui/form";
-import { CheckIcon } from "@/shared/ui/icons";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveCafeStyle } from "../actions/style-actions";
 import { LogoStorage, type SavedStyle } from "../data/style-repository";
-import { CAFE_COLORS, CAFE_SEALS, MAX_HIGHLIGHTS, MAX_TAGLINE, limitToPlan, toggleHighlight, type CafeStyle } from "../domain/style";
+import { CAFE_SEALS, MAX_HIGHLIGHTS, MAX_TAGLINE, limitToPlan, toggleHighlight, type CafeStyle } from "../domain/style";
 import { CafeBadge, SealIcon } from "./cafe-badge";
+import { ColorPicker } from "./color-picker";
 import { LogoPicker, type LogoChange } from "./logo-picker";
 
 /** Lo que se puede destacar: características que la cafetería ya tiene marcadas. */
@@ -102,29 +102,7 @@ export function StyleEditor({
       {has("color") ? (
         <fieldset>
           <Legend>Color</Legend>
-          <div className="grid grid-cols-4 gap-y-3">
-            {CAFE_COLORS.map(({ key, label }) => {
-              const checked = style.color === key;
-              return (
-                <label
-                  key={key}
-                  data-cafe-color={key}
-                  className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl py-1 text-sm font-bold has-focus-visible:outline-2 has-focus-visible:outline-forest"
-                >
-                  <input type="radio" name="cafe-color" className="sr-only" checked={checked} onChange={() => change({ color: key })} />
-                  <span
-                    aria-hidden
-                    className={`flex size-12 items-center justify-center rounded-full bg-forest text-paper ring-offset-paper ${
-                      checked ? "ring-2 ring-forest ring-offset-3" : "ring-4 ring-inset ring-leaf"
-                    }`}
-                  >
-                    {checked ? <CheckIcon size={20} /> : null}
-                  </span>
-                  {label}
-                </label>
-              );
-            })}
-          </div>
+          <ColorPicker value={style.color} onChange={(color) => change({ color })} />
         </fieldset>
       ) : null}
 

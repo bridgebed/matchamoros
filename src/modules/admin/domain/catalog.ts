@@ -1,4 +1,4 @@
-import type { OpeningShift } from "@/modules/cafes/domain";
+import type { OpeningShift, SpecialDay } from "@/modules/cafes/domain";
 import type { Happening } from "@/modules/happenings/domain";
 import { normalizeText } from "@/shared/lib/text";
 
@@ -16,8 +16,12 @@ export interface AdminCafe {
   status: "active" | "temporarily_closed" | "closed";
   isPublished: boolean;
   hours: OpeningShift[];
+  /** De hoy en adelante, en orden. */
+  specialDays: SpecialDay[];
   /** Características marcadas, p. ej. "Wifi". */
   highlights: string[];
+  /** Lo que hoy se puede pedir, con su precio más bajo. */
+  menu: { id: string; name: string; priceMxn: number | null; seasonal: boolean }[];
   hasMenu: boolean;
   hasLocation: boolean;
   photos: { id: string; url: string }[];

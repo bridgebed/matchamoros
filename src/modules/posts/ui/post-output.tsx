@@ -1,12 +1,15 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- vistas previas locales (blob:), next/image no aplica */
-import { useSyncExternalStore } from "react";
-import { Button, StatusMessage } from "@/shared/ui/form";
+import { useState, useSyncExternalStore } from "react";
+import { ColorPicker } from "@/modules/cafe-style";
+import type { CafeColor } from "@/modules/cafe-style/domain";
+import { Button, StatusMessage, TextArea } from "@/shared/ui/form";
 import { DownloadIcon, ShareIcon } from "@/shared/ui/icons";
 import { Segmented } from "@/shared/ui/segmented";
 import { useNotify } from "@/shared/ui/toast";
-import { FORMAT_SIZE, type PostBrand, type PostFormat, type PostStyle, type Slide } from "../domain/content";
+import { FORMAT_SIZE, type PostFormat, type PostStyle } from "../domain/content";
+import type { PostDesign } from "./draw/render";
 import { usePostImages } from "./use-post-images";
 
 const noSubscription = () => () => undefined;
@@ -30,6 +33,42 @@ export function StylePicker({ value, onChange }: { value: PostStyle; onChange: (
         { value: "especial", label: "Ocasión especial" },
       ]}
     />
+  );
+}
+
+/** Cerrado de entrada: el color normal le va bien a casi todo y la vista previa queda más cerca. */
+export function PostColorPicker({ value, onChange }: { value: CafeColor; onChange: (color: CafeColor) => void }) {
+  return (
+    <details className="rounded-3xl bg-card px-4 shadow-soft">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-3 font-semibold">
+        <span className="flex-1">Color</span>
+        <span aria-hidden data-cafe-color={value} className="size-7 rounded-full bg-forest" />
+      </summary>
+      <fieldset className="pb-4">
+        <legend className="sr-only">Color</legend>
+        <ColorPicker value={value} onChange={onChange} />
+      </fieldset>
+    </details>
+  );
+}
+
+/** Casillas en fila para prender y apagar partes del post. */
+export function ShowToggles({ label, options, onToggle }: { label: string; options: { key: string; label: string; on: boolean }[]; onToggle: (key: string) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 font-semibold text-ink">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label
+            key={o.key}
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold has-focus-visible:outline-2 has-focus-visible:outline-forest ${o.on ? "bg-leaf text-ink" : "bg-card text-forest"}`}
+          >
+            <input type="checkbox" checked={o.on} onChange={() => onToggle(o.key)} className="size-5 accent-forest" />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -77,7 +116,7 @@ export function ImageActions({ images, disabled }: { images: { url: string; file
 }
 
 /** Las imágenes terminadas, con sus botones de compartir y descargar. */
-export function PostPreview(props: { slides: Slide[]; format: PostFormat; style: PostStyle; photoUrl: string | null; slug: string; brand?: PostBrand }) {
+export function PostPreview(props: PostDesign) {
   const { images, error, pending } = usePostImages(props);
   const { width, height } = FORMAT_SIZE[props.format];
 
@@ -111,10 +150,12 @@ export function PostPreview(props: { slides: Slide[]; format: PostFormat; style:
 export function PostCopy({ format, caption, link }: { format: PostFormat; caption: string; link: string }) {
   const notify = useNotify();
   const story = format === "historia";
+  /** null = el que se arma solo, que sigue cambiando con los datos. */
+  const [draft, setDraft] = useState<string | null>(null);
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(story ? link : caption);
+      await navigator.clipboard.writeText(story ? link : (draft ?? caption));
       notify(story ? "Enlace copiado" : "Texto copiado");
     } catch {
       notify("No se pudo copiar");
@@ -124,7 +165,16 @@ export function PostCopy({ format, caption, link }: { format: PostFormat; captio
   return (
     <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
       <h3 className="font-extrabold">{story ? "Enlace para el sticker" : "Texto del post"}</h3>
-      <p className="whitespace-pre-line break-words text-sm">{story ? link : caption}</p>
+      {story ? (
+        <p className="break-words text-sm">{link}</p>
+      ) : (
+        <TextArea aria-label="Texto del post" rows={9} value={draft ?? caption} onChange={(e) => setDraft(e.target.value)} />
+      )}
+      {!story && draft !== null ? (
+        <Button variant="ghost" className="self-start px-0" onClick={() => setDraft(null)}>
+          Volver al texto sugerido
+        </Button>
+      ) : null}
       {story ? <p className="text-sm text-forest">En Instagram agrega el sticker de enlace y ponlo en el espacio debajo de la flecha.</p> : null}
       <Button variant="secondary" onClick={copy}>
         {story ? "Copiar enlace" : "Copiar texto"}

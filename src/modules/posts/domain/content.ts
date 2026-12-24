@@ -1,6 +1,7 @@
 import type { CafeColor } from "@/modules/cafe-style/domain";
-import { scheduleRows, type OpeningShift } from "@/modules/cafes/domain";
+import { DAY_NAME, describeRange, scheduleRows, type OpeningShift, type SpecialDay, type Weekday } from "@/modules/cafes/domain";
 import { describeRule, formatShortDate, type Happening } from "@/modules/happenings/domain";
+import { weekdayOf } from "@/shared/lib/datetime";
 import { formatMxn } from "@/shared/lib/money";
 
 /** "diario": parecido al sitio, para el día a día. "especial": rótulo completo, para promos y fechas. */
@@ -13,8 +14,17 @@ export const FORMAT_SIZE: Record<PostFormat, { width: number; height: number }> 
   historia: { width: 1080, height: 1920 },
 };
 
+export interface PostMenuItem {
+  id: string;
+  name: string;
+  /** Precio más bajo; null si no se ha capturado. */
+  priceMxn: number | null;
+  seasonal: boolean;
+}
+
 /** Lo que un post necesita saber de la cafetería. */
 export interface PostCafe {
+  id: string;
   name: string;
   slug: string;
   neighborhood: string | null;
@@ -23,8 +33,12 @@ export interface PostCafe {
   instagram: string | null;
   priceLevel: number | null;
   hours: OpeningShift[];
+  /** Fechas con horario distinto, de hoy en adelante y en orden. */
+  specialDays: SpecialDay[];
   /** Características marcadas, p. ej. "Wifi". */
   highlights: string[];
+  /** Lo que hoy se puede pedir. */
+  menu: PostMenuItem[];
   hasMenu: boolean;
   hasLocation: boolean;
   isPublished: boolean;
@@ -43,7 +57,15 @@ export type PostHappening = Pick<
   "id" | "kind" | "title" | "startsOn" | "endsOn" | "weekdays" | "startsAt" | "endsAt" | "priceMxn"
 >;
 
-/** Lo que se escribe a mano en cada post. Vacío = no sale. */
+/** De qué trata el post. */
+export type PostSubject =
+  | { kind: "cafe" }
+  | { kind: "horario"; days: SpecialDay[] }
+  | { kind: "menu"; items: PostMenuItem[] }
+  | { kind: "aviso" }
+  | { kind: "promo"; happening: PostHappening };
+
+/** Lo que se escribe a mano en cada post. Vacío = no sale, o sale lo que dicen los datos. */
 export interface PostTexts {
   tagline: string;
   cardNumber: string;
@@ -51,16 +73,28 @@ export interface PostTexts {
   noteTitle: string;
   note: string;
   hook: string;
+  /** Título de la tarjeta de un anuncio. */
+  headline: string;
+  /** Renglón al pie de la tarjeta de un anuncio. */
+  detail: string;
+  /** Productos escritos a mano, uno por renglón: "Ponche $45". */
+  products: string;
 }
 
-export const EMPTY_TEXTS: PostTexts = { tagline: "", cardNumber: "", idealFor: "", noteTitle: "", note: "", hook: "" };
+export const EMPTY_TEXTS: PostTexts = { tagline: "", cardNumber: "", idealFor: "", noteTitle: "", note: "", hook: "", headline: "", detail: "", products: "" };
+
+/** Un día y sus horas, o un producto y su precio. */
+export interface AnnouncementRow {
+  label: string;
+  text: string;
+}
 
 export type Slide =
   | { kind: "cover"; eyebrow: string; title: string; tagline: string; place: string }
   | { kind: "facts"; rows: { label: string; text: string }[]; stub: string; detail: string }
   | { kind: "note"; title: string; body: string }
   | { kind: "closing"; sign: string; title: string; body: string }
-  | { kind: "happening"; hook: string; title: string; detail: string; where: string }
+  | { kind: "announcement"; hook: string; title: string; rows: AnnouncementRow[]; detail: string; where: string }
   | { kind: "story"; title: string; subtitle: string }
   | { kind: "list"; title: string; rows: { name: string; place: string; value: string }[] };
 
@@ -69,7 +103,7 @@ export const SLIDE_LABEL: Record<Slide["kind"], string> = {
   facts: "Lo esencial",
   note: "Nota del diario",
   closing: "Ver en vivo",
-  happening: "Promo",
+  announcement: "Anuncio",
   story: "Historia",
   list: "Lista",
 };
@@ -91,23 +125,69 @@ export function happeningWhen(h: PostHappening): string {
   return h.startsAt ? `${formatShortDate(h.startsOn)} · ${rule}` : formatShortDate(h.startsOn);
 }
 
-/** Las imágenes que salen para lo elegido, en orden. */
-export function buildSlides(cafe: PostCafe, happening: PostHappening | null, format: PostFormat, texts: PostTexts): Slide[] {
-  const t = Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, v.trim()])) as unknown as PostTexts;
+/** Más fechas ya no se leen en una imagen. */
+export const MAX_SPECIAL_DAYS = 5;
 
-  if (happening) {
-    const price = happening.priceMxn === null ? null : formatMxn(happening.priceMxn);
+/** "Jueves 24 dic", sin "hoy" ni "mañana": la imagen se sigue viendo otros días. */
+const dayRows = (days: SpecialDay[]): AnnouncementRow[] =>
+  days.slice(0, MAX_SPECIAL_DAYS).map((d) => ({
+    label: `${DAY_NAME[weekdayOf(d.date) as Weekday]} ${formatShortDate(d.date)}`,
+    text: d.ranges.map(describeRange).join("\n") || "Cerrado",
+  }));
+
+export const MAX_PRODUCTS = 6;
+
+/** "Ponche navideño $45" → producto y precio. El precio es opcional. */
+export function parseProducts(text: string): AnnouncementRow[] {
+  return text.split("\n").flatMap((line) => {
+    const [, name, price] = /^(.*?)(?:[\s\-–:]*\$\s*(\d+(?:\.\d{1,2})?))?\s*$/.exec(line.trim()) ?? [];
+    return name ? [{ label: name, text: price ? `$${price}` : "" }] : [];
+  });
+}
+
+function announcementRows(subject: PostSubject, texts: PostTexts): AnnouncementRow[] {
+  if (subject.kind === "horario") return dayRows(subject.days);
+  if (subject.kind !== "menu") return [];
+  const items = subject.items.map((i) => ({ label: i.name, text: i.priceMxn === null ? "" : formatMxn(i.priceMxn) }));
+  return [...items, ...parseProducts(texts.products)].slice(0, MAX_PRODUCTS);
+}
+
+/** Lo que dice un anuncio si no se escribe otra cosa. */
+export function announcementDefaults(subject: Exclude<PostSubject, { kind: "cafe" }>): Pick<PostTexts, "hook" | "headline" | "detail"> {
+  if (subject.kind === "menu") return { hook: "¡Se antoja!", headline: "Menú especial", detail: "" };
+  if (subject.kind === "aviso") return { hook: "¡Aviso!", headline: "", detail: "" };
+  if (subject.kind === "horario") {
+    const closed = subject.days.length > 0 && subject.days.every((d) => d.ranges.length === 0);
+    const notes = [...new Set(subject.days.flatMap((d) => (d.note ? [d.note] : [])))];
+    return { hook: closed ? "Cerramos" : "Horario especial", headline: joinList(notes), detail: "" };
+  }
+  const { happening } = subject;
+  const price = happening.priceMxn === null ? null : formatMxn(happening.priceMxn);
+  return { hook: happening.kind.hook, headline: happening.title, detail: [happeningWhen(happening), price].filter(Boolean).join(" · ") };
+}
+
+const trimmed = (texts: PostTexts) => Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, v.trim()])) as unknown as PostTexts;
+
+/** Lo escrito a mano y, donde no hay nada, lo que dicen los datos. */
+function announcementTexts(subject: Exclude<PostSubject, { kind: "cafe" }>, texts: PostTexts) {
+  const [t, defaults] = [trimmed(texts), announcementDefaults(subject)];
+  return { hook: t.hook || defaults.hook, title: t.headline || defaults.headline, detail: t.detail || defaults.detail };
+}
+
+/** Las imágenes que salen para lo elegido, en orden. */
+export function buildSlides(cafe: PostCafe, subject: PostSubject, format: PostFormat, texts: PostTexts): Slide[] {
+  if (subject.kind !== "cafe") {
     return [
       {
-        kind: "happening",
-        hook: t.hook || happening.kind.hook,
-        title: happening.title,
-        detail: [happeningWhen(happening), price].filter(Boolean).join(" · "),
+        kind: "announcement",
+        ...announcementTexts(subject, texts),
+        rows: announcementRows(subject, texts),
         where: `${cafe.name}, ${place(cafe)}`,
       },
     ];
   }
 
+  const t = trimmed(texts);
   if (format === "historia") {
     return [{ kind: "story", title: cafe.name, subtitle: [t.tagline, place(cafe)].filter(Boolean).join(", ") }];
   }
@@ -139,11 +219,18 @@ export function buildSlides(cafe: PostCafe, happening: PostHappening | null, for
 }
 
 /** Texto para pegar en Instagram. `url` es la ficha en línea. */
-export function buildCaption(cafe: PostCafe, happening: PostHappening | null, texts: PostTexts, url: string): string {
+export function buildCaption(cafe: PostCafe, subject: PostSubject, texts: PostTexts, url: string): string {
   const name = cafe.instagram ? `${cafe.name} (@${cafe.instagram})` : cafe.name;
-  const intro = happening
-    ? [`${texts.hook.trim() || happening.kind.hook} ${happening.title}`, happeningWhen(happening)]
-    : [texts.tagline.trim(), texts.note.trim()];
+  const intro = [];
+  if (subject.kind === "cafe") intro.push(texts.tagline.trim(), texts.note.trim());
+  else {
+    const { hook, title, detail } = announcementTexts(subject, texts);
+    // "Horario especial: Navidad" pero "¡Sí hay! Galleta New York".
+    intro.push([hook, title].filter(Boolean).join(/[!?.:]$/.test(hook) ? " " : ": "));
+    if (subject.kind === "horario") intro.push(...dayRows(subject.days).map((r) => `🕒 ${r.label}: ${r.text.replaceAll("\n", " y ")}`));
+    if (subject.kind === "menu") intro.push(...announcementRows(subject, texts).map((r) => ["☕", r.label, r.text].filter(Boolean).join(" ")));
+    intro.push(detail);
+  }
   return [
     [name, ...intro].filter(Boolean).join("\n"),
     `📍 ${[cafe.address, place(cafe)].filter(Boolean).join(", ")}`,

@@ -26,7 +26,7 @@ export default function PostsPage({ searchParams }: PageProps<"/diario/admin/pos
   );
 }
 
-/** `?cafe=<id>&promo=<id>` abre la pantalla con eso ya elegido. */
+/** `?cafe=<id>&promo=<id>` (o `promo=horario`, `menu` o `aviso`) abre la pantalla con eso ya elegido. */
 async function Desk({ searchParams }: Pick<PageProps<"/diario/admin/posts">, "searchParams">) {
   const { cafe, promo } = await searchParams;
   const { data, error } = await loadOrError(() => Promise.all([isAdmin(), loadAdminCatalog()]));
@@ -39,5 +39,5 @@ async function Desk({ searchParams }: Pick<PageProps<"/diario/admin/posts">, "se
     .filter((c) => c.status !== "closed")
     .map((c) => ({ ...c, happenings: c.happenings.filter((h) => happeningStatus(h, now) !== null) }));
   const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
-  return <PostDesk cafes={cafes} initialCafeId={one(cafe)} initialHappeningId={one(promo)} />;
+  return <PostDesk today={now.date} cafes={cafes} initialCafeId={one(cafe)} initialTopic={one(promo)} />;
 }
