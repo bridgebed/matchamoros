@@ -4,7 +4,8 @@ import type { LocalMoment } from "@/modules/cafes/domain";
 import { describeWhen, HAPPENING_KIND_ICONS, scheduleHappenings } from "@/modules/happenings/domain";
 import { ChevronIcon, DownloadIcon, InstagramIcon, ListIcon, PlusIcon } from "@/shared/ui/icons";
 import { Card } from "@/shared/ui/page-shell";
-import { pendingWork, type AdminCafe } from "../domain/catalog";
+import { ShowMoreList } from "@/shared/ui/show-more-list";
+import { PENDING_CHECKS, pendingCafes, type AdminCafe } from "../domain/catalog";
 
 const Shortcut = ({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) => (
   <Link href={href} className="flex min-h-24 flex-col justify-between gap-2 rounded-3xl bg-card p-4 font-extrabold text-ink shadow-soft">
@@ -23,7 +24,7 @@ const Stat = ({ value, label }: { value: number; label: string }) => (
 /** Inicio del panel: atajos, qué hay publicado, qué falta y qué se puede anunciar. */
 export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMoment }) {
   const published = cafes.filter((c) => c.isPublished);
-  const pending = pendingWork(cafes);
+  const pending = pendingCafes(cafes);
   const current = scheduleHappenings(
     published.flatMap((cafe) => cafe.happenings.map((h) => ({ ...h, cafe }))),
     now,
@@ -64,27 +65,27 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
         {pending.length === 0 ? (
           <Card>Todas tus cafeterías públicas están completas.</Card>
         ) : (
-          pending.map((group) => (
-            <details key={group.key} className="group rounded-3xl bg-card shadow-soft">
-              <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-                <span className="flex-1">
-                  <span className="block font-extrabold">{group.title}</span>
-                  <span className="text-sm text-forest">{group.hint}</span>
-                </span>
-                <span className="rounded-full bg-clay/25 px-3 py-1 font-extrabold text-clay-ink">{group.cafes.length}</span>
-                <ChevronIcon size={18} className="shrink-0 text-forest transition-transform group-open:rotate-90" />
-              </summary>
-              <ul className="border-t border-cream px-4 pb-2">
-                {group.cafes.map((cafe) => (
-                  <li key={cafe.id}>
-                    <Link href={`/diario/cafeterias/${cafe.id}`} className="flex min-h-11 items-center font-bold text-forest underline">
-                      {cafe.name}
+          <>
+            <ul className="divide-y divide-cream rounded-3xl bg-card px-4 shadow-soft">
+              {PENDING_CHECKS.map((check) => ({ ...check, count: pending.filter((c) => c.missing.includes(check.key)).length }))
+                .filter((check) => check.count > 0)
+                .map((check) => (
+                  <li key={check.key}>
+                    <Link href={`/diario/admin/pendientes?falta=${check.key}`} className="flex min-h-16 items-center gap-3 py-3">
+                      <span className="flex-1">
+                        <span className="block font-extrabold">{check.title}</span>
+                        <span className="text-sm text-forest">{check.hint}</span>
+                      </span>
+                      <span className="rounded-full bg-clay/25 px-3 py-1 font-extrabold text-clay-ink">{check.count}</span>
+                      <ChevronIcon size={18} className="shrink-0 text-forest" />
                     </Link>
                   </li>
                 ))}
-              </ul>
-            </details>
-          ))
+            </ul>
+            <Link href="/diario/admin/pendientes" className="flex min-h-11 items-center self-start font-bold text-forest underline">
+              Ver las {pending.length} con algo pendiente
+            </Link>
+          </>
         )}
       </section>
 
@@ -95,24 +96,30 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
         {current.length === 0 ? (
           <Card>No hay promos ni eventos vigentes. Se agregan en la ficha de cada cafetería.</Card>
         ) : (
-          current.map(({ happening: h, status }) => (
-            <div key={h.id} className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-forest">
-                  {HAPPENING_KIND_ICONS[h.kind]} {h.cafe.name}
-                </span>
-                <span className="block font-extrabold">{h.title}</span>
-                <span className="text-sm text-forest">{describeWhen(h, status, now)}</span>
-              </span>
-              <Link
-                href={`/diario/admin/posts?cafe=${h.cafe.id}&promo=${h.id}`}
-                aria-label={`Crear post de ${h.title}`}
-                className="flex min-h-11 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-extrabold text-paper"
-              >
-                Crear post
-              </Link>
-            </div>
-          ))
+          <ShowMoreList
+            step={5}
+            items={current.map(({ happening: h, status }) => ({
+              key: h.id,
+              node: (
+                <div className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-forest">
+                      {HAPPENING_KIND_ICONS[h.kind]} {h.cafe.name}
+                    </span>
+                    <span className="block font-extrabold">{h.title}</span>
+                    <span className="text-sm text-forest">{describeWhen(h, status, now)}</span>
+                  </span>
+                  <Link
+                    href={`/diario/admin/posts?cafe=${h.cafe.id}&promo=${h.id}`}
+                    aria-label={`Crear post de ${h.title}`}
+                    className="flex min-h-11 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-extrabold text-paper"
+                  >
+                    Crear post
+                  </Link>
+                </div>
+              ),
+            }))}
+          />
         )}
       </section>
     </>
