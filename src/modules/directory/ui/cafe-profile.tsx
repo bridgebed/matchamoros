@@ -40,8 +40,8 @@ export function CafeProfile({
   const upcoming = happenings.filter((h) => h.status.state === "upcoming");
   const chips = attributes.flatMap((a) => {
     const value = cafe.attributes[a.key];
-    if (a.type === "boolean") return value === true ? [{ key: a.key, text: a.label }] : [];
-    return value === undefined || value === null || value === "" ? [] : [{ key: a.key, text: `${a.label}: ${String(value)}` }];
+    if (a.type === "boolean") return value === true ? [{ key: a.key, icon: a.icon, text: a.label }] : [];
+    return value === undefined || value === null || value === "" ? [] : [{ key: a.key, icon: a.icon, text: `${a.label}: ${String(value)}` }];
   });
   const schedule = scheduleRows(cafe.hours);
   const specialDays = upcomingSpecialDays(cafe.specialDays, now.date, SPECIAL_DAYS_HORIZON);
@@ -85,7 +85,7 @@ export function CafeProfile({
             <ul className={`flex flex-wrap gap-2 ${cafe.description ? "mt-3" : ""}`}>
               {chips.map((c) => (
                 <li key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-leaf px-3 py-1.5 text-sm font-bold">
-                  <AttributeIcon attributeKey={c.key} size={16} />
+                  <AttributeIcon icon={c.icon} size={16} />
                   {c.text}
                 </li>
               ))}

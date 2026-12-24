@@ -190,7 +190,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
               <span className="mt-1 flex flex-wrap gap-1.5">
                 {markedAttributes.slice(0, 4).map((d) => (
                   <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">
-                    <AttributeIcon attributeKey={d.key} size={14} />
+                    <AttributeIcon icon={d.icon} size={14} />
                     {d.type === "boolean" ? d.label : String(cafe.attributes[d.key])}
                   </span>
                 ))}

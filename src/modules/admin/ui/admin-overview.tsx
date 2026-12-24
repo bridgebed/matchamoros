@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { describeWhen, HAPPENING_KIND_ICONS, scheduleHappenings } from "@/modules/happenings/domain";
-import { ChevronIcon, DownloadIcon, InstagramIcon, ListIcon, PlusIcon } from "@/shared/ui/icons";
+import { ChevronIcon, DownloadIcon, InstagramIcon, ListIcon, PlusIcon, SlidersIcon } from "@/shared/ui/icons";
 import { Card } from "@/shared/ui/page-shell";
 import { pendingWork, type AdminCafe } from "../domain/catalog";
 
@@ -39,7 +39,7 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
         </span>
         <ChevronIcon size={20} />
       </Link>
-      <nav aria-label="Catálogo" className="grid grid-cols-3 gap-2">
+      <nav aria-label="Catálogo" className="grid grid-cols-2 gap-2">
         <Shortcut href="/diario/cafeterias" icon={<ListIcon />}>
           Cafeterías
         </Shortcut>
@@ -48,6 +48,9 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
         </Shortcut>
         <Shortcut href="/diario/cafeterias/importar" icon={<DownloadIcon />}>
           Importar
+        </Shortcut>
+        <Shortcut href="/diario/admin/catalogos" icon={<SlidersIcon />}>
+          Catálogos
         </Shortcut>
       </nav>
 

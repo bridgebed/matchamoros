@@ -34,6 +34,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
 | Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
 | Panel de administración y posts | `diario/admin/`, `diario/admin/posts/` | `admin`, `posts` |
+| Catálogos | `diario/admin/catalogos/` | `catalogs` |
 | Entrar y cuenta | `login/`, `auth/`, `diario/cuenta/` | `auth` |
 
 Módulos en `src/modules/`:
@@ -45,6 +46,7 @@ Módulos en `src/modules/`:
 - `happenings`: eventos, promos y temporada.
 - `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
 - `admin`: lee el catálogo completo (con lo oculto) para el panel: pendientes y qué anunciar. Sus páginas revisan `isAdmin()`.
+- `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú y aspectos de las visitas): alta, orden y borrado.
 - `posts`: imágenes y texto para Instagram de una cafetería, una promo o una lista. Se dibujan en un canvas del celular; no guardan nada.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
@@ -89,7 +91,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 - Cada tabla nueva lleva RLS, políticas y `grant` explícitos para `anon`/`authenticated`. Sin grants, Postgres responde 42501 antes de llegar a RLS.
 - La seguridad está en RLS, no en la interfaz: el público lee solo lo publicado, `is_admin()` escribe el catálogo y cada quien ve solo sus visitas.
 - Actualiza también `src/shared/lib/supabase/database.types.ts` (`npm run db:types`, requiere el proyecto enlazado).
-- Los datos de referencia van en la migración, de forma idempotente. Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna.
+- Los datos de referencia van en la migración, de forma idempotente. Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna; se agrega en el panel, en Catálogos.
 - `cafes.lat` y `cafes.lng` son columnas generadas; se escribe `location`.
 
 ## Diseño "Sobremesa"

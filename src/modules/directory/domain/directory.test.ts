@@ -68,9 +68,9 @@ const filters = buildFilters(
     { key: "te_matcha", label: "Té y matcha", parentKey: "bebidas" },
   ],
   [
-    { key: "wifi", label: "Wifi", group: "amenidades", type: "boolean" },
-    { key: "board_games", label: "Juegos de mesa", group: "amenidades", type: "boolean" },
-    { key: "noise_level", label: "Ruido", group: "ambiente", type: "enum" },
+    { key: "wifi", label: "Wifi", group: "amenidades", type: "boolean", icon: null },
+    { key: "board_games", label: "Juegos de mesa", group: "amenidades", type: "boolean", icon: null },
+    { key: "noise_level", label: "Ruido", group: "ambiente", type: "enum", icon: null },
   ],
 );
 const f = (id: string) => filters.find((x) => x.id === id)!;
