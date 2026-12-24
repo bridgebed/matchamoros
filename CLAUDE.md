@@ -94,7 +94,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 
 **Posts de Instagram:** diseño "Día a día" (parecido al sitio) y "Ocasión especial" (rótulo completo), en `src/modules/posts/ui/draw/`. `theme.ts` repite los colores de `globals.css` porque el canvas no lee Tailwind: cámbialos en los dos lados. Las letras de `public/fonts/` solo se bajan al abrir esa pantalla.
 
-**Mapa:** carga MapLibre siempre con `loadMapLibre()` (`src/shared/lib/map-client.ts`); sin su worker el mapa no aparece. Nominatim admite máximo una consulta por segundo.
+**Mapa:** carga MapLibre siempre con `loadMapLibre()` (`src/shared/lib/map-client.ts`); sin su worker el mapa no aparece. Su contenedor se mide con `h-full w-full`: con `absolute inset-0` queda de alto 0, porque el CSS de MapLibre le gana a Tailwind. La ubicación del celular se pide siempre con `getMyLocation()` (`shared/lib/my-location.ts`). Nominatim admite máximo una consulta por segundo.
 
 ## Base de datos
 

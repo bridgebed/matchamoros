@@ -46,7 +46,8 @@ export function CafeForm({ cafe }: { cafe: CafeDetail }) {
   const [movingPin, setMovingPin] = useState(false);
   const [movedTo, setMovedTo] = useState<LatLng | null>(null);
   const { suggestion } = useAddressSuggestion(movedTo);
-  const coords = cafe.lat != null && cafe.lng != null ? { lat: cafe.lat, lng: cafe.lng } : null;
+  // (0, 0) es una cafetería que se guardó sin pin: el mapa abre en Matamoros, no en el mar.
+  const coords = cafe.lat != null && cafe.lng != null && (cafe.lat !== 0 || cafe.lng !== 0) ? { lat: cafe.lat, lng: cafe.lng } : null;
 
   // Si moviste el pin, ofrece la dirección del nuevo punto (sin pisar lo que escribiste).
   const offer =
@@ -69,15 +70,15 @@ export function CafeForm({ cafe }: { cafe: CafeDetail }) {
         <TextInput id="name" name="name" required defaultValue={cafe.name} />
       </Field>
 
-      <Field label="Ubicación" errors={[...(errors.lat ?? []), ...(errors.lng ?? [])]}>
+      <Field label="Ubicación" errors={errors.lat ?? errors.lng}>
         {movingPin ? (
           <LocationPicker initial={coords} onChange={setMovedTo} className="h-64" />
         ) : (
           <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
             <PinIcon size={20} className="shrink-0 text-forest" />
-            <span className="flex-1 text-sm">{coords ? "Pin puesto en el mapa" : "Sin pin"}</span>
+            <span className="flex-1 text-sm">{coords ? "Pin puesto en el mapa" : "Falta el pin"}</span>
             <Button variant="ghost" className="min-h-10 px-0" onClick={() => setMovingPin(true)}>
-              Mover el pin
+              {coords ? "Mover el pin" : "Poner el pin"}
             </Button>
             <input type="hidden" name="lat" value={coords?.lat ?? ""} />
             <input type="hidden" name="lng" value={coords?.lng ?? ""} />

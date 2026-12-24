@@ -32,6 +32,13 @@ describe("cafeInputSchema", () => {
     expect(cafeInputSchema.safeParse({ ...base, lat: "120" }).success).toBe(false);
     expect(cafeInputSchema.safeParse({ ...base, name: " " }).success).toBe(false);
   });
+
+  it("sin pin no se guarda en (0, 0)", () => {
+    for (const lat of ["", null, undefined]) {
+      const parsed = cafeInputSchema.safeParse({ ...base, lat });
+      expect(parsed.error?.issues[0]).toMatchObject({ path: ["lat"], message: "Pon el pin en el mapa" });
+    }
+  });
 });
 
 describe("hoursInputSchema", () => {

@@ -14,7 +14,7 @@ import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery, type DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, PRICE_LEVEL_LABELS, openState } from "../domain/status";
-import type { DirectoryData } from "../domain/types";
+import type { DirectoryData, LatLng } from "../domain/types";
 import { DISTANCE_OPTIONS_KM, parseDirectoryParams, serializeDirectoryParams, type DirectoryView } from "../domain/url-state";
 import { DirectoryMap } from "./directory-map";
 import { MapPreviewCard } from "./map-preview-card";
@@ -132,6 +132,12 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
     [pick],
   );
 
+  // Quita la cafetería elegida para que el mapa se quede donde estás.
+  function goToMe() {
+    setSelectedId(null);
+    locate();
+  }
+
   function switchView(next: DirectoryView) {
     setView(next);
     setPicking(false);
@@ -203,7 +209,7 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
           label={ORIGIN_LABELS[source]}
           showLocate={source !== "gps"}
           locating={locating}
-          onLocate={locate}
+          onLocate={goToMe}
           onPick={() => {
             setPicking(true);
             setView("mapa");
@@ -235,6 +241,7 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
         <DirectoryMap
           results={results}
           origin={origin}
+          originKnown={source !== "default"}
           selectedId={selected?.cafe.id ?? null}
           picking={picking}
           onSelect={select}
@@ -265,6 +272,11 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
         {onMap ? (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
             <div className="pointer-events-auto">{controls}</div>
+            {geoMessage ? (
+              <p role="status" className="pointer-events-auto rounded-2xl bg-ink p-3 text-sm font-semibold text-paper">
+                {geoMessage}
+              </p>
+            ) : null}
             {panel ? <div className="pointer-events-auto max-h-[55dvh] overflow-y-auto rounded-3xl">{panel}</div> : null}
             <div className="pointer-events-auto flex justify-end">
               <button
@@ -279,7 +291,7 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
         ) : null}
 
         {onMap && !picking && !showFilters ? (
-          <MapCarousel results={results} now={now} selectedId={selected?.cafe.id ?? null} onSelect={select} />
+          <MapCarousel results={results} origin={origin} now={now} selectedId={selected?.cafe.id ?? null} onSelect={select} />
         ) : null}
       </div>
 
@@ -296,7 +308,7 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
             type="button"
             aria-label="Usar mi ubicación"
             disabled={locating}
-            onClick={locate}
+            onClick={goToMe}
             className="pointer-events-auto absolute left-5 flex size-12 items-center justify-center rounded-full bg-card text-forest shadow-[0_6px_16px_rgb(47_69_53/0.25)] disabled:opacity-60"
           >
             <CrosshairIcon size={22} />
@@ -555,22 +567,38 @@ function ResultCard({
  */
 function MapCarousel({
   results,
+  origin,
   now,
   selectedId,
   onSelect,
 }: {
   results: DirectoryResult[];
+  origin: LatLng;
   now: LocalMoment;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
   const scrollerRef = useRef<HTMLUListElement>(null);
   const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Solo elige lo que deslizas tú: al reordenarse las tarjetas el navegador también desliza la lista,
+  // y eso se llevaba el mapa lejos de tu ubicación.
+  const swipedRef = useRef(false);
+  const markSwipe = () => {
+    swipedRef.current = true;
+  };
+
+  // Al cambiar tu ubicación las tarjetas se reordenan: vuelve a la más cercana. Va antes del efecto que
+  // lleva a la elegida, para no ganarle al abrir el mapa desde una tarjeta de la lista.
+  useEffect(() => {
+    swipedRef.current = false;
+    scrollerRef.current?.scrollTo({ left: 0 });
+  }, [origin]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
     const card = selectedId ? scroller?.querySelector<HTMLElement>(`[data-id="${selectedId}"]`) : null;
     if (!scroller || !card) return;
+    swipedRef.current = false;
     const left = card.offsetLeft - (scroller.clientWidth - card.clientWidth) / 2;
     if (Math.abs(scroller.scrollLeft - left) > 4) scroller.scrollTo({ left, behavior: "smooth" });
   }, [selectedId]);
@@ -580,6 +608,7 @@ function MapCarousel({
   }, []);
 
   function onScroll() {
+    if (!swipedRef.current) return;
     if (settleRef.current) clearTimeout(settleRef.current);
     settleRef.current = setTimeout(() => {
       const scroller = scrollerRef.current;
@@ -606,6 +635,9 @@ function MapCarousel({
     <ul
       ref={scrollerRef}
       onScroll={onScroll}
+      onPointerDown={markSwipe}
+      onWheel={markSwipe}
+      onKeyDown={markSwipe}
       aria-label="Cafeterías en el mapa"
       className="absolute inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] flex snap-x snap-mandatory gap-3 overflow-x-auto px-[10%] pb-3 pt-2 [scrollbar-width:none]"
     >

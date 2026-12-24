@@ -42,13 +42,14 @@ function originElement() {
 }
 
 /**
- * Mapa del directorio: un pin por resultado y un punto azul en tu ubicación.
+ * Mapa del directorio: un pin por resultado y un punto en tu ubicación, si se conoce.
  * Tocar un pin lo selecciona; tocar el mapa quita la selección, y en modo "elegir"
  * fija tu ubicación. `children` se dibuja encima del mapa (la tarjeta de la selección).
  */
 export function DirectoryMap({
   results,
   origin,
+  originKnown,
   selectedId,
   picking,
   onSelect,
@@ -60,6 +61,8 @@ export function DirectoryMap({
 }: {
   results: DirectoryResult[];
   origin: LatLng;
+  /** `false` mientras `origin` es solo el centro de la ciudad: ahí no se dibuja tu punto. */
+  originKnown: boolean;
   selectedId: string | null;
   picking: boolean;
   onSelect: (id: string) => void;
@@ -155,13 +158,14 @@ export function DirectoryMap({
         frame = requestAnimationFrame(draw);
         return;
       }
+      if (!originKnown) return;
       originRef.current ??= new lib.Marker({ element: originElement() }).setLngLat([origin.lng, origin.lat]).addTo(map);
       originRef.current.setLngLat([origin.lng, origin.lat]);
-      map.easeTo({ center: [origin.lng, origin.lat], duration: 600 });
+      map.easeTo({ center: [origin.lng, origin.lat], zoom: Math.max(map.getZoom(), 14), duration: 600 });
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [origin]);
+  }, [origin, originKnown]);
 
   // Centrar la cafetería elegida, un poco arriba del centro para que la tarjeta no la tape.
   const selected = results.find((r) => r.cafe.id === selectedId)?.cafe;

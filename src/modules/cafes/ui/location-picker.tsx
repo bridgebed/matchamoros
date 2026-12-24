@@ -7,7 +7,11 @@ import type { LatLng } from "@/shared/lib/geo";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
 import { applyCozyMapTheme } from "@/shared/lib/map-theme";
+import { getMyLocation, LOCATION_ERRORS } from "@/shared/lib/my-location";
 import { CrosshairIcon } from "@/shared/ui/icons";
+
+/** Con más error que esto, el pin puede caer en otra cuadra. */
+const ROUGH_ACCURACY_M = 60;
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
@@ -30,7 +34,7 @@ export function LocationPicker({
   const onChangeRef = useRef(onChange);
   const [point, setPoint] = useState<LatLng | null>(initial);
   const [locating, setLocating] = useState(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -71,31 +75,25 @@ export function LocationPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function useMyLocation() {
-    if (!navigator.geolocation) {
-      setGeoError("Este navegador no comparte ubicación.");
+  async function goToMyLocation() {
+    setLocating(true);
+    setNotice(null);
+    const result = await getMyLocation();
+    setLocating(false);
+    if (!result.ok) {
+      setNotice(`${LOCATION_ERRORS[result.reason]} También puedes mover el mapa hasta la cafetería.`);
       return;
     }
-    setLocating(true);
-    setGeoError(null);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        // `byUser` marca el movimiento como elegido por la persona.
-        mapRef.current?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 17 }, { byUser: true });
-      },
-      () => {
-        setLocating(false);
-        setGeoError("No se pudo obtener tu ubicación. Mueve el mapa hasta la cafetería.");
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
+    if (result.accuracyM > ROUGH_ACCURACY_M) setNotice("Tu ubicación es aproximada: mueve el mapa para afinar el pin.");
+    // `byUser` marca el movimiento como elegido por la persona.
+    mapRef.current?.flyTo({ center: [result.point.lng, result.point.lat], zoom: 17 }, { byUser: true });
   }
 
   return (
     <div className="flex flex-col gap-2">
       <div className={`relative w-full overflow-hidden rounded-[1.75rem] bg-leaf shadow-soft ${className}`}>
-        <div ref={containerRef} className="absolute inset-0" aria-label="Mapa: muévelo para poner el pin en la cafetería" />
+        {/* Con `absolute inset-0` el mapa queda de alto 0: el CSS de MapLibre le pone position: relative. */}
+        <div ref={containerRef} className="h-full w-full" aria-label="Mapa: muévelo para poner el pin en la cafetería" />
         {/* El pin vive encima del mapa, con la punta justo en el centro. */}
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
           <div className="flex size-11 -rotate-45 items-center justify-center rounded-[50%_50%_50%_0] bg-forest shadow-[0_4px_10px_rgb(47_69_53/0.35)]">
@@ -110,7 +108,7 @@ export function LocationPicker({
         )}
         <button
           type="button"
-          onClick={useMyLocation}
+          onClick={goToMyLocation}
           disabled={locating}
           className="absolute bottom-3 right-3 flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-extrabold text-paper shadow-soft disabled:opacity-70"
         >
@@ -120,7 +118,11 @@ export function LocationPicker({
       </div>
       <input type="hidden" name="lat" value={point?.lat ?? ""} />
       <input type="hidden" name="lng" value={point?.lng ?? ""} />
-      {geoError ? <p className="text-sm text-red-700">{geoError}</p> : null}
+      {notice ? (
+        <p role="status" className="text-sm font-bold text-clay-ink">
+          {notice}
+        </p>
+      ) : null}
     </div>
   );
 }
