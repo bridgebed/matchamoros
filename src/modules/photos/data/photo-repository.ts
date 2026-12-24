@@ -1,6 +1,6 @@
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
-import { buildPhotoPath, CAFE_PHOTOS_BUCKET, type Photo, type PhotoOwnerType } from "../domain/photo";
+import { buildPhotoPath, CAFE_PHOTOS_BUCKET, type Photo, type PhotoOwnerType, type PhotoShare, type SharedPhoto } from "../domain/photo";
 
 export interface PhotoRepository {
   listForOwner(ownerType: PhotoOwnerType, ownerId: string): Promise<Photo[]>;
@@ -8,6 +8,11 @@ export interface PhotoRepository {
   remove(photo: Pick<Photo, "id" | "storagePath">): Promise<void>;
   /** Pone la foto primero (la portada) sin cambiar el orden de las demás. */
   makeCover(photo: Pick<Photo, "id" | "ownerType" | "ownerId">): Promise<void>;
+  /** Comparte la foto de una visita o la vuelve privada. Solo un administrador puede publicarla. */
+  setShare(photoId: string, share: Exclude<PhotoShare, "declined">): Promise<void>;
+  /** Lo compartido por todos, primero lo que falta revisar. Solo responde a administradores. */
+  listShared(): Promise<SharedPhoto[]>;
+  review(photoId: string, publish: boolean): Promise<void>;
 }
 
 /** Funciona igual con el cliente del navegador o del servidor (Liskov). */
@@ -35,6 +40,7 @@ export class SupabasePhotoRepository implements PhotoRepository {
       url: this.publicUrl(p.storage_path),
       caption: p.caption,
       isPublic: p.is_public,
+      share: p.share_status,
     }));
   }
 
@@ -63,6 +69,7 @@ export class SupabasePhotoRepository implements PhotoRepository {
       url: this.publicUrl(data.storage_path),
       caption: data.caption,
       isPublic: data.is_public,
+      share: data.share_status,
     };
   }
 
@@ -82,5 +89,28 @@ export class SupabasePhotoRepository implements PhotoRepository {
     if (shiftError) throw toRepositoryError(shiftError, "No se pudo cambiar la portada");
     const { error } = await this.db.from("photos").update({ sort_order: 0 }).eq("id", photo.id);
     if (error) throw toRepositoryError(error, "No se pudo cambiar la portada");
+  }
+
+  async setShare(photoId: string, share: Exclude<PhotoShare, "declined">): Promise<void> {
+    const { error } = await this.db.from("photos").update({ share_status: share }).eq("id", photoId).eq("owner_type", "visit");
+    if (error) throw toRepositoryError(error, "No se pudo cambiar quién ve la foto");
+  }
+
+  async listShared(): Promise<SharedPhoto[]> {
+    const { data, error } = await this.db.rpc("list_shared_photos");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar las fotos compartidas");
+    return data.map((p) => ({
+      id: p.id,
+      url: this.publicUrl(p.storage_path),
+      published: p.share_status === "published",
+      cafeName: p.cafe_name,
+      authorName: p.author_name,
+      createdAt: p.created_at,
+    }));
+  }
+
+  async review(photoId: string, publish: boolean): Promise<void> {
+    const { error } = await this.db.rpc("review_photo", { p_photo_id: photoId, p_publish: publish });
+    if (error) throw toRepositoryError(error, "No se pudo revisar la foto");
   }
 }

@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatMonthKey, Passport, passportStamps, PendingVisits, VisitCard } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
-import { isAdmin } from "@/shared/lib/actions";
+import { AccessPending } from "@/modules/users";
+import { getUserRepository } from "@/modules/users/server";
+import { getAccess } from "@/shared/lib/actions";
 import { groupBy } from "@/shared/lib/collections";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { localMonthKey } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
-import { createClient } from "@/shared/lib/supabase/server";
 import { PlusIcon, SlidersIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
@@ -19,23 +20,53 @@ export const metadata: Metadata = { title: "Mi diario" };
 export default function JournalPage() {
   return (
     <PageShell title="Mi diario de café" eyebrow="Solo para ti">
-      <div className="grid grid-cols-2 gap-2">
-        <Link
-          href="/diario/cafeterias"
-          className="flex min-h-12 items-center justify-center rounded-2xl bg-card font-bold text-forest shadow-soft"
-        >
-          Mis cafeterías
+      <PendingVisits />
+      <Suspense fallback={<p className="text-forest">Abriendo tu diario...</p>}>
+        <JournalHome />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+const shortcutClass = "flex min-h-12 items-center justify-center rounded-2xl bg-card font-bold text-forest shadow-soft";
+
+/** Lo que se ve depende de la cuenta: administrador, usuario con acceso o solicitud en revisión. */
+async function JournalHome() {
+  const { data: access, error } = await loadOrError(getAccess);
+  if (error !== null) return <LoadError message={error} />;
+  if (!access) redirect("/login?next=/diario");
+  if (access === "pending" || access === "blocked") {
+    return (
+      <>
+        <AccessPending blocked={access === "blocked"} />
+        <Link href="/diario/cuenta" className={shortcutClass}>
+          Mi cuenta
         </Link>
-        <Link
-          href="/diario/cuenta"
-          className="flex min-h-12 items-center justify-center rounded-2xl bg-card font-bold text-forest shadow-soft"
-        >
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="grid auto-cols-fr grid-flow-col gap-2">
+        {access === "admin" ? (
+          <Link href="/diario/cafeterias" className={shortcutClass}>
+            Mis cafeterías
+          </Link>
+        ) : null}
+        <Link href="/diario/cuenta" className={shortcutClass}>
           Mi cuenta
         </Link>
       </div>
-      <Suspense fallback={null}>
-        <AdminLink />
-      </Suspense>
+      {access === "admin" ? (
+        <Link href="/diario/admin" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest font-bold text-paper shadow-soft">
+          <SlidersIcon size={20} />
+          Administración
+          <Suspense fallback={null}>
+            <RequestsBadge />
+          </Suspense>
+        </Link>
+      ) : null}
       <Link
         href="/diario/visitas/nueva"
         className="fixed bottom-[max(6.5rem,calc(env(safe-area-inset-bottom)+5.5rem))] right-[max(1.25rem,calc(50vw-14rem+1.25rem))] z-20 flex h-14 items-center gap-2 rounded-full bg-clay px-5 font-extrabold text-clay-ink shadow-[0_8px_20px_rgb(127_62_44/0.3)]"
@@ -43,31 +74,25 @@ export default function JournalPage() {
         <PlusIcon size={20} />
         Nueva visita
       </Link>
-      <PendingVisits />
-      <Suspense fallback={<p className="text-forest">Abriendo tu diario...</p>}>
+      <Suspense fallback={<p className="text-forest">Cargando tus visitas...</p>}>
         <Logbook />
       </Suspense>
-    </PageShell>
+    </>
   );
 }
 
-/** Entrada al panel; quien no es administrador no la ve. Si falla la revisión, el diario sigue abriendo. */
-async function AdminLink() {
-  const { data: admin } = await loadOrError(isAdmin);
-  if (!admin) return null;
+/** Solicitudes de acceso sin revisar. Si falla el conteo, el diario sigue abriendo. */
+async function RequestsBadge() {
+  const { data: requests } = await loadOrError(async () => (await getUserRepository()).countRequests());
+  if (!requests) return null;
   return (
-    <Link href="/diario/admin" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest font-bold text-paper shadow-soft">
-      <SlidersIcon size={20} />
-      Administración
-    </Link>
+    <span className="rounded-full bg-clay px-2.5 py-0.5 text-sm font-extrabold text-clay-ink">
+      {requests === 1 ? "1 solicitud" : `${requests} solicitudes`}
+    </span>
   );
 }
 
 async function Logbook() {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) redirect("/login?next=/diario");
-
   const { data: visits, error } = await loadOrError(async () => (await getVisitRepository()).listRecent(200));
   if (error !== null) return <LoadError message={error} />;
 

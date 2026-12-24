@@ -6,6 +6,7 @@ import { Discover } from "@/modules/directory";
 import { loadDirectory } from "@/modules/directory/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
+import { ContactCard } from "@/shared/ui/contact-card";
 import { Greeting } from "@/shared/ui/greeting";
 import { PageShell } from "@/shared/ui/page-shell";
 
@@ -20,6 +21,9 @@ export default function DiscoverPage() {
       <Suspense fallback={<p className="text-forest">Preparando el café...</p>}>
         <DiscoverLoader />
       </Suspense>
+      <div className="mt-3">
+        <ContactCard />
+      </div>
     </PageShell>
   );
 }
