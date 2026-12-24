@@ -732,9 +732,13 @@ export type Database = {
     };
     Functions: {
       cafe_is_visible: { Args: { p_cafe_id: string }; Returns: boolean };
+      claim_loyalty_transfer: { Args: { p_token: string }; Returns: undefined };
       delete_requests: { Args: { p_user_ids: string[] }; Returns: number };
+      give_loyalty_stamp: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
       has_access: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      join_loyalty: { Args: { p_cafe_id: string; p_name: string }; Returns: undefined };
+      list_loyalty_programs: { Args: Record<PropertyKey, never>; Returns: Json };
       list_shared_photos: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -762,7 +766,11 @@ export type Database = {
           visit_count: number;
         }[];
       };
+      loyalty_customer: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
+      loyalty_desk: { Args: { p_cafe_id: string }; Returns: Json };
       my_access: { Args: Record<PropertyKey, never>; Returns: string | null };
+      my_loyalty: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_loyalty_code: { Args: Record<PropertyKey, never>; Returns: Json };
       owns_visit: { Args: { p_visit_id: string }; Returns: boolean };
       owns_visit_file: { Args: { p_name: string }; Returns: boolean };
       ping: { Args: Record<PropertyKey, never>; Returns: string };
@@ -780,6 +788,8 @@ export type Database = {
       };
       requests_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       review_photo: { Args: { p_photo_id: string; p_publish: boolean }; Returns: undefined };
+      redeem_loyalty_reward: { Args: { p_cafe_id: string; p_code: string; p_reward_id: string }; Returns: undefined };
+      save_loyalty_program: { Args: { p_cafe_id: string; p_program: Json }; Returns: undefined };
       save_visit: {
         Args: { p_ratings: Json; p_tastings: Json; p_visit: Json };
         Returns: string;
@@ -788,6 +798,8 @@ export type Database = {
         Args: { p_status: Database["public"]["Enums"]["access_status"]; p_user_id: string };
         Returns: undefined;
       };
+      start_loyalty_transfer: { Args: Record<PropertyKey, never>; Returns: string | null };
+      undo_loyalty_stamp: { Args: { p_visit_id: string }; Returns: undefined };
     };
     Enums: {
       access_status: "pending" | "approved" | "blocked";

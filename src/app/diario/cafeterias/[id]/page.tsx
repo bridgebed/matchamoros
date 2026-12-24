@@ -31,6 +31,7 @@ import { BackLink } from "@/shared/ui/back-link";
 import { LoadError } from "@/shared/ui/load-error";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { PageShell } from "@/shared/ui/page-shell";
+import { PanelLink } from "@/shared/ui/panel-link";
 import { SheetRow } from "@/shared/ui/sheet-row";
 import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
 
@@ -233,6 +234,12 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         >
           <HappeningEditor cafeId={cafe.id} items={cafeHappenings} kinds={happeningKinds} now={now} />
         </SheetRow>
+
+        <PanelLink
+          href={`/diario/cafeterias/${cafe.id}/cliente-frecuente`}
+          title="Cliente frecuente"
+          summary="Su tarjeta, los sellos y los premios"
+        />
 
         <section className="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-soft">
           <h3 className="text-base font-extrabold">Fotos</h3>

@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_NAME } from "@/shared/lib/config";
-import { BookIcon, CompassIcon, PinIcon } from "./icons";
+import { BookIcon, CompassIcon, PinIcon, TicketIcon } from "./icons";
 
 const NAV_ITEMS = [
   { href: "/", label: "Descubrir", Icon: CompassIcon },
   { href: "/directorio", label: "Directorio", Icon: PinIcon },
+  { href: "/tarjetas", label: "Tarjetas", Icon: TicketIcon },
   { href: "/diario", label: "Diario", Icon: BookIcon },
 ] as const;
 
@@ -40,8 +41,8 @@ export function NavBar({ pathname }: { pathname: string | null }) {
                 aria-current={active ? "page" : undefined}
                 className={
                   active
-                    ? "flex min-h-11 items-center gap-1.5 rounded-full bg-paper px-4 text-sm font-extrabold text-ink"
-                    : "flex min-h-11 min-w-16 flex-col items-center justify-center text-xs font-bold text-leaf"
+                    ? "flex min-h-11 items-center gap-1.5 rounded-full bg-paper px-3.5 text-sm font-extrabold text-ink"
+                    : "flex min-h-11 min-w-14 flex-col items-center justify-center text-xs font-bold text-leaf"
                 }
               >
                 <Icon size={active ? 20 : 22} />

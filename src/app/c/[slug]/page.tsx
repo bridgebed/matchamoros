@@ -5,11 +5,13 @@ import { Suspense } from "react";
 import { toLocalMoment } from "@/modules/cafes/domain";
 import { BackToDirectory, CafeProfile, ProfileCover } from "@/modules/directory";
 import { loadDirectory } from "@/modules/directory/server";
+import { LoyaltyStrip } from "@/modules/loyalty";
+import { loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { CafeJournalStrip } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
+import { getAccess } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
-import { createClient } from "@/shared/lib/supabase/server";
 import { DiceIcon } from "@/shared/ui/icons";
 import { PageFrame } from "@/shared/ui/page-shell";
 import { ToastProvider } from "@/shared/ui/toast";
@@ -65,6 +67,7 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
   await connection();
   const { data, cafe } = await findCafe(slug);
   if (!cafe) notFound();
+  const loyalty = (await loadLoyaltyPrograms()).find((p) => p.cafeId === cafe.id);
   return (
     <CafeProfile
       cafe={cafe}
@@ -80,6 +83,7 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
           </p>
         ) : null
       }
+      loyalty={loyalty ? <LoyaltyStrip program={loyalty} /> : null}
       journal={
         <Suspense fallback={null}>
           <OwnJournal cafeId={cafe.id} />
@@ -89,11 +93,10 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
   );
 }
 
-/** Solo con sesión iniciada; si el diario no carga, la ficha pública sigue igual. */
+/** Solo para quien usa el diario; si el diario no carga, la ficha pública sigue igual. */
 async function OwnJournal({ cafeId }: { cafeId: string }) {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) return null;
+  const { data: access } = await loadOrError(getAccess);
+  if (access !== "admin" && access !== "member") return null;
   const { data: visits, error } = await loadOrError(async () => (await getVisitRepository()).listByCafe(cafeId));
   return error === null ? <CafeJournalStrip cafeId={cafeId} visits={visits} /> : null;
 }

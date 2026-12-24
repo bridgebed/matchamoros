@@ -301,3 +301,30 @@ export const VolumeIcon = (p: IconProps) => (
     <path d="M16.5 9a4 4 0 0 1 0 6" />
   </Stroke>
 );
+
+/* Íconos de la tarjeta de cliente frecuente. */
+
+export const GiftIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M4 11h16v9H4ZM3 7h18v4H3ZM12 7v13M12 7C10 3 6 3 6 5.5 6 7 9 7 12 7ZM12 7c2-4 6-4 6-1.5C18 7 15 7 12 7Z" />
+  </Stroke>
+);
+
+export const TicketIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="3" />
+    <path d="M3 10h18M7 15h4" />
+  </Stroke>
+);
+
+export const QrIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2M20 14v6h-6" />
+  </Stroke>
+);
+
+export const AlertIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="M12 4 2.5 20h19ZM12 10v4M12 17h.01" />
+  </Stroke>
+);

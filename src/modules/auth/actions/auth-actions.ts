@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { carryLoyaltyCards } from "@/modules/loyalty/server";
 import { JOURNAL_HOME } from "@/shared/lib/config";
 import { createClient } from "@/shared/lib/supabase/server";
 import { accessRequestSchema, type AccessRequestValues } from "../domain/access-request";
@@ -33,6 +34,7 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
 
   const supabase = await createClient();
+  const bringCards = await carryLoyaltyCards(supabase);
   const { error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -41,6 +43,7 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
     logAuthError("signInWithPassword", error);
     return { status: "error", email: parsed.data.email, message: authErrorMessage(error.code, error.status) };
   }
+  await bringCards();
   redirect(safeNextPath(parsed.data.next));
 }
 
@@ -74,6 +77,7 @@ export async function requestAccess(_prev: RequestState, formData: FormData): Pr
   const { data: open } = await supabase.rpc("requests_open");
   if (open === false) return { status: "error", message: REQUESTS_FULL, values };
 
+  const bringCards = await carryLoyaltyCards(supabase);
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -88,6 +92,7 @@ export async function requestAccess(_prev: RequestState, formData: FormData): Pr
   }
   // Sin sesión: Supabase pide confirmar el correo antes de entrar.
   if (!data.session) return { status: "sent", message: `Te mandamos un correo a ${email}. Abre su enlace para terminar tu solicitud.` };
+  await bringCards();
   redirect(JOURNAL_HOME);
 }
 
@@ -135,6 +140,7 @@ export async function verifyOtpCode(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
 
   const supabase = await createClient();
+  const bringCards = await carryLoyaltyCards(supabase);
   const { error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: "email" });
   if (error) {
     logAuthError("verifyOtp", error);
@@ -143,6 +149,7 @@ export async function verifyOtpCode(_prev: FormState, formData: FormData): Promi
       message: error.code === "otp_expired" ? "El código expiró o ya se usó. Pide otro." : authErrorMessage(error.code, error.status),
     };
   }
+  await bringCards();
   // Si entró con código porque olvidó la contraseña, lo llevamos a cambiarla.
   redirect(parsed.data.next ? safeNextPath(parsed.data.next) : "/diario/cuenta");
 }

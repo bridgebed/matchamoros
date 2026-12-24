@@ -8,7 +8,8 @@ import { loadOrError } from "@/shared/lib/errors";
  * dentro de su propio <Suspense>, para no frenar la pantalla. Los datos los cuida RLS.
  */
 export async function AccessGuard({ allow }: { allow: Access[] }) {
-  const { data: access } = await loadOrError(getAccess);
-  if (access && !allow.includes(access)) redirect(JOURNAL_HOME);
+  const { data: access, error } = await loadOrError(getAccess);
+  // Sin acceso (`null`) también regresa: un cliente con tarjeta tiene sesión, pero no diario.
+  if (error === null && (!access || !allow.includes(access))) redirect(JOURNAL_HOME);
   return null;
 }

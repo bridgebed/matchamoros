@@ -16,7 +16,7 @@ import { QuickActions } from "./quick-actions";
 /** Con cuántos días de anticipación se anuncian los horarios especiales. */
 const SPECIAL_DAYS_HORIZON = 30;
 
-/** Ficha pública de una cafetería. `notice` va arriba de todo y `journal` es la franja privada del diario. */
+/** Ficha pública de una cafetería. `notice` va arriba de todo, `loyalty` invita a su tarjeta de cliente frecuente y `journal` es la franja privada del diario. */
 export function CafeProfile({
   cafe,
   now,
@@ -24,6 +24,7 @@ export function CafeProfile({
   categories,
   back,
   notice,
+  loyalty,
   journal,
 }: {
   cafe: DirectoryCafe;
@@ -32,6 +33,7 @@ export function CafeProfile({
   categories: DirectoryCategory[];
   back: ReactNode;
   notice?: ReactNode;
+  loyalty?: ReactNode;
   journal?: ReactNode;
 }) {
   const state = openState(cafe, now);
@@ -73,6 +75,8 @@ export function CafeProfile({
       </div>
 
       <QuickActions cafe={cafe} />
+
+      {loyalty}
 
       <TicketRow title={`Hoy en ${cafe.name}`} items={today} now={now} />
       <TicketRow title="Próximamente" items={upcoming} now={now} />
