@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { CafeBadge, SealIcon } from "@/modules/cafe-style";
+import { splitHighlights, type CafeSeal } from "@/modules/cafe-style/domain";
 import { DAY_NAME, describeSpecialDay, scheduleRows, specialDayLabel, upcomingSpecialDays, type LocalMoment } from "@/modules/cafes/domain";
 import { HappeningTicket } from "@/modules/happenings";
 import { scheduleHappenings, type ScheduledHappening } from "@/modules/happenings/domain";
 import { groupBy } from "@/shared/lib/collections";
-import { BeanIcon, HeartIcon } from "@/shared/ui/icons";
+import { BeanIcon, StarIcon } from "@/shared/ui/icons";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { Card } from "@/shared/ui/page-shell";
 import { describeOpenState, openState, PRICE_LEVEL_LABELS } from "../domain/status";
@@ -43,6 +45,7 @@ export function CafeProfile({
     if (a.type === "boolean") return value === true ? [{ key: a.key, icon: a.icon, text: a.label }] : [];
     return value === undefined || value === null || value === "" ? [] : [{ key: a.key, icon: a.icon, text: `${a.label}: ${String(value)}` }];
   });
+  const { best, rest } = splitHighlights(chips, cafe.branding.highlights);
   const schedule = scheduleRows(cafe.hours);
   const specialDays = upcomingSpecialDays(cafe.specialDays, now.date, SPECIAL_DAYS_HORIZON);
   const todayIsSpecial = specialDays[0]?.date === now.date;
@@ -54,14 +57,20 @@ export function CafeProfile({
   const address = [cafe.address, cafe.neighborhood, cafe.city].filter(Boolean).join(", ");
 
   return (
-    <article className="flex flex-col gap-5">
+    <article data-cafe-color={cafe.branding.color} className="flex flex-col gap-5">
       <div>
         <ProfileCover back={back}>
-          {cafe.photos.length > 0 ? <PhotoCover photos={cafe.photos} name={cafe.name} /> : <EmptyCover />}
+          {cafe.photos.length > 0 ? <PhotoCover photos={cafe.photos} name={cafe.name} /> : <EmptyCover seal={cafe.branding.seal} />}
         </ProfileCover>
         <header className="relative mx-0 -mt-10 flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft lg:mx-6">
           {notice}
-          <h1 className="font-serif text-3xl font-semibold leading-tight">{cafe.name}</h1>
+          <div className="flex items-center gap-4">
+            <CafeBadge logoUrl={cafe.branding.logoUrl} seal={cafe.branding.seal} name={cafe.name} />
+            <div className="min-w-0">
+              <h1 className="font-serif text-3xl font-semibold leading-tight wrap-anywhere">{cafe.name}</h1>
+              {cafe.branding.tagline ? <p className="mt-1 font-serif italic leading-snug text-forest">{cafe.branding.tagline}</p> : null}
+            </div>
+          </div>
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
             <span className={`rounded-full px-2.5 py-1 font-extrabold text-ink ${state === "open" ? "bg-leaf" : "bg-cream"}`}>
               {describeOpenState(cafe, now)}
@@ -79,18 +88,30 @@ export function CafeProfile({
 
       {cafe.description || chips.length > 0 ? (
         <Card>
-          <SectionTitle>Cómo es</SectionTitle>
-          {cafe.description ? <p className="whitespace-pre-line">{cafe.description}</p> : null}
-          {chips.length > 0 ? (
-            <ul className={`flex flex-wrap gap-2 ${cafe.description ? "mt-3" : ""}`}>
-              {chips.map((c) => (
-                <li key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-leaf px-3 py-1.5 text-sm font-bold">
-                  <NamedIcon icon={c.icon} size={16} />
-                  {c.text}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <SectionTitle>{best.length > 0 ? "Lo mejor de aquí" : "Cómo es"}</SectionTitle>
+          <div className="flex flex-col gap-3">
+            {best.length > 0 ? (
+              <ul className="grid auto-cols-fr grid-flow-col gap-2">
+                {best.map((c) => (
+                  <li key={c.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-leaf p-3 text-sm font-extrabold leading-tight wrap-anywhere">
+                    <span className="text-forest">{c.icon ? <NamedIcon icon={c.icon} size={26} /> : <StarIcon size={26} />}</span>
+                    {c.text}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {cafe.description ? <p className="whitespace-pre-line">{cafe.description}</p> : null}
+            {rest.length > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {rest.map((c) => (
+                  <li key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-leaf px-3 py-1.5 text-sm font-bold">
+                    <NamedIcon icon={c.icon} size={16} />
+                    {c.text}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </Card>
       ) : null}
 
@@ -154,25 +175,25 @@ export function ProfileCover({ back, children }: { back: ReactNode; children?: R
   );
 }
 
-const MOTIF: readonly { left: string; top: string; rotate: number; heart?: boolean }[] = [
+const MOTIF: readonly { left: string; top: string; rotate: number; seal?: boolean }[] = [
   { left: "26%", top: "12%", rotate: -20 },
-  { left: "58%", top: "8%", rotate: 25, heart: true },
+  { left: "58%", top: "8%", rotate: 25, seal: true },
   { left: "86%", top: "20%", rotate: -10 },
-  { left: "8%", top: "48%", rotate: 30, heart: true },
+  { left: "8%", top: "48%", rotate: 30, seal: true },
   { left: "42%", top: "40%", rotate: -35 },
   { left: "72%", top: "48%", rotate: 15 },
   { left: "22%", top: "70%", rotate: 10 },
-  { left: "56%", top: "72%", rotate: -15, heart: true },
+  { left: "56%", top: "72%", rotate: -15, seal: true },
   { left: "90%", top: "68%", rotate: 35 },
 ];
 
-/** Sin fotos: granos y corazones del logo sobre verde. */
-function EmptyCover() {
+/** Sin fotos: granos y el sello de la cafetería sobre su color. */
+function EmptyCover({ seal }: { seal: CafeSeal }) {
   return (
     <div aria-hidden className="size-full text-paper">
-      {MOTIF.map(({ left, top, rotate, heart }) => (
+      {MOTIF.map(({ left, top, rotate, seal: isSeal }) => (
         <span key={`${left}${top}`} className="absolute opacity-25" style={{ left, top, transform: `rotate(${rotate}deg)` }}>
-          {heart ? <HeartIcon size={26} /> : <BeanIcon size={24} filled={false} />}
+          {isSeal ? <SealIcon seal={seal} size={26} /> : <BeanIcon size={24} filled={false} />}
         </span>
       ))}
     </div>

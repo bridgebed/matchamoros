@@ -13,6 +13,7 @@ import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
+import { NoPhoto } from "./no-photo";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
 const TILE_TINTS = ["bg-leaf", "bg-sky/60", "bg-[#f2d3c4]", "bg-cream"];
@@ -184,9 +185,7 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={photo.url} alt="" loading="lazy" className="h-28 w-full rounded-2xl object-cover lg:h-32" />
                     ) : (
-                      <span aria-hidden className="flex h-28 w-full items-center justify-center rounded-2xl bg-leaf lg:h-32">
-                        <BeanIcon size={22} />
-                      </span>
+                      <NoPhoto cafe={cafe} className="h-28 w-full lg:h-32" />
                     )}
                     <span className="font-serif font-semibold leading-tight">{cafe.name}</span>
                     <span className="text-sm text-forest">

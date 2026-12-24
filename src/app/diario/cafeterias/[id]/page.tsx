@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { StyleEditor } from "@/modules/cafe-style";
+import { CAFE_COLORS } from "@/modules/cafe-style/domain";
+import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
   CafeForm,
@@ -67,6 +70,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     const photos = await getPhotoRepository();
     const visits = await getVisitRepository();
     const happenings = await getHappeningRepository();
+    const styles = await getStyleRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -78,6 +82,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       happenings.listByCafe(id),
       happenings.listKinds(),
       isAdmin(),
+      styles.getByCafe(id),
     ]);
   });
   const back = { href: "/diario/cafeterias", label: "Mis cafeterías" };
@@ -88,7 +93,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, admin] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, admin, savedStyle] = result.data;
   if (!cafe) notFound();
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
@@ -109,6 +114,15 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const dataSummary = [cafe.address, cafe.neighborhood, cafe.priceLevel ? PRICE[cafe.priceLevel] : null, ...contact].filter(Boolean).join(" · ");
   const seasonal = items.filter((i) => i.availableFrom || i.availableUntil).length;
   const currentHappenings = cafeHappenings.filter((h) => happeningStatus(h, now) !== null);
+  // Se pueden destacar las mismas que la ficha pública muestra.
+  const highlightOptions = markedAttributes
+    .filter((d) => d.isFilterable)
+    .map((d) => ({ key: d.key, icon: d.icon, label: d.type === "boolean" ? d.label : `${d.label}: ${String(cafe.attributes[d.key])}` }));
+  const styleSummary = [
+    savedStyle.logoUrl ? "Con logotipo" : "Sin logotipo",
+    CAFE_COLORS.find((c) => c.key === savedStyle.style.color)?.label,
+    savedStyle.style.tagline ? `«${savedStyle.style.tagline}»` : null,
+  ].filter(Boolean).join(" · ");
   const lastVisit = cafeVisits.map((v) => v.visitedAt).sort().at(-1);
 
   return (
@@ -238,6 +252,10 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
           <h3 className="text-base font-extrabold">Fotos</h3>
           <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} />
         </section>
+
+        <SheetRow title="Estilo de la ficha" summary={styleSummary}>
+          <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} />
+        </SheetRow>
 
         <SheetRow
           title="Mis visitas"

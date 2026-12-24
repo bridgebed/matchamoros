@@ -32,7 +32,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Directorio: lista, mapa, filtros | `directorio/` | `directory` (`ui/directory.tsx`) |
 | Ficha pública | `c/[slug]/` | `directory` (`ui/cafe-profile.tsx`) |
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
-| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
+| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `cafe-style`, `menu`, `photos`, `happenings` y `journal` |
 | Panel de administración y posts | `diario/admin/`, `diario/admin/pendientes/`, `diario/admin/posts/` | `admin`, `posts` |
 | Catálogos | `diario/admin/catalogos/` | `catalogs` |
 | Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
@@ -44,6 +44,7 @@ Módulos en `src/modules/`:
 - `auth`: correo y contraseña, con código por correo como respaldo. Solicitar acceso crea la cuenta, que nace pendiente.
 - `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
+- `cafe-style`: logotipo, color, sello, frase y destacados de la ficha pública. Se guardan en `cafe_styles.style` (jsonb): una opción nueva va en `domain/style.ts` con su valor normal, sin migración. El color cambia `forest` y `leaf` dentro de `[data-cafe-color]` (`globals.css`).
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
 - `happenings`: eventos, promos y temporada.

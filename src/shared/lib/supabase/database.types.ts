@@ -140,6 +140,36 @@ export type Database = {
           },
         ];
       };
+      cafe_styles: {
+        Row: {
+          cafe_id: string;
+          logo_path: string | null;
+          style: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          logo_path?: string | null;
+          style?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          cafe_id?: string;
+          logo_path?: string | null;
+          style?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_styles_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: true;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cafes: {
         Row: {
           address: string | null;
