@@ -25,7 +25,7 @@ export function AccessRequestForm() {
       <Field label="Tu Instagram" htmlFor="instagram" hint="Opcional, para avisarte cuando tengas acceso" errors={errors.instagram}>
         <TextInput id="instagram" name="instagram" autoCapitalize="none" placeholder="@tu_usuario" defaultValue={values?.instagram} />
       </Field>
-      <Field label="Cuéntame de ti" htmlFor="note" hint="Opcional" errors={errors.note}>
+      <Field label="Cuéntame de ti" htmlFor="note" hint="Opcional. Si tienes una cafetería, dime cuál" errors={errors.note}>
         <TextArea id="note" name="note" maxLength={500} placeholder="¿Cuál es tu café favorito?" defaultValue={values?.note} />
       </Field>
       <div aria-hidden className="hidden">

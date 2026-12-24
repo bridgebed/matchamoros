@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { formatMonthKey, Passport, passportStamps, PendingVisits, VisitCard } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { AccessPending } from "@/modules/users";
-import { getUserRepository } from "@/modules/users/server";
+import { getUserRepository, ManagedCafeLinks } from "@/modules/users/server";
 import { getAccess } from "@/shared/lib/actions";
 import { groupBy } from "@/shared/lib/collections";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -48,6 +48,11 @@ async function JournalHome() {
 
   return (
     <>
+      {access === "member" ? (
+        <Suspense fallback={null}>
+          <ManagedCafeLinks />
+        </Suspense>
+      ) : null}
       <div className="grid auto-cols-fr grid-flow-col gap-2">
         {access === "admin" ? (
           <Link href="/diario/cafeterias" className={shortcutClass}>

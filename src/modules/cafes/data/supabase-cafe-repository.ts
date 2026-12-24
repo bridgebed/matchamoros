@@ -151,9 +151,11 @@ export class SupabaseCafeRepository implements CafeRepository {
     // Publicar es una acción aparte, desde el interruptor de la ficha.
     const row = toRow(input);
     delete row.is_published;
-    const { error } = await this.db.from("cafes").update(row).eq("id", id);
+    const { data, error } = await this.db.from("cafes").update(row).eq("id", id).select("id");
     if (error?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, error.code);
     if (error) throw toRepositoryError(error, "No se pudo guardar la cafetería");
+    // Sin permiso, RLS no da error: simplemente no cambia ninguna fila.
+    if (data.length === 0) throw new RepositoryError("Ya no tienes permiso para editar esta cafetería.");
   }
 
   async setPublished(id: string, isPublished: boolean): Promise<void> {

@@ -29,3 +29,16 @@ export async function deleteRequests(userIds: string[]): Promise<ActionResult<{ 
     return { ok: true as const, data: { deleted } };
   });
 }
+
+const managerSchema = z.object({ cafeId: z.uuid("Elige una cafetería"), userId: z.uuid(), manages: z.boolean() });
+
+/** Pone o quita a una persona como encargada de una cafetería. */
+export async function setCafeManager(cafeId: string, userId: string, manages: boolean): Promise<ActionResult> {
+  const parsed = managerSchema.safeParse({ cafeId, userId, manages });
+  if (!parsed.success) return validationError(parsed.error);
+  return runAction(async () => {
+    await (await getUserRepository()).setManager(parsed.data.cafeId, parsed.data.userId, parsed.data.manages);
+    refresh();
+    return { ok: true as const, data: undefined };
+  });
+}
