@@ -1,4 +1,5 @@
 // Dominio puro del estilo de las fichas (sin UI ni servidor).
+export { PAGE_TEMPLATES, type CafePage, type PageBlock } from "./page";
 export {
   CAFE_COLORS,
   CAFE_SEALS,

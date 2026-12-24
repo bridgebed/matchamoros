@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
-import { StyleEditor } from "@/modules/cafe-style";
-import { CAFE_COLORS, limitToPlan } from "@/modules/cafe-style/domain";
+import { PageEditor, StyleEditor } from "@/modules/cafe-style";
+import { CAFE_COLORS, limitToPlan, PAGE_TEMPLATES } from "@/modules/cafe-style/domain";
 import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
@@ -311,6 +311,15 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         {team.length > 0 ? (
           <SheetRow title="Equipo" summary={team.length === 1 ? "Agrega a quien te ayude con la ficha" : `${team.length} personas editan esta ficha`}>
             <CafeTeamEditor cafeId={cafe.id} team={team} />
+          </SheetRow>
+        ) : null}
+
+        {includes(plan, "custom_page") ? (
+          <SheetRow
+            title="Página personalizada"
+            summary={`Plantilla ${PAGE_TEMPLATES.find((t) => t.key === savedStyle.style.page.template)?.label} · ${plural(savedStyle.style.page.blocks.length, "bloque", "bloques")}`}
+          >
+            <PageEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} saved={savedStyle} />
           </SheetRow>
         ) : null}
 

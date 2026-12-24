@@ -47,7 +47,7 @@ Módulos en `src/modules/`:
 - `auth`: correo y contraseña, con código por correo como respaldo. Solicitar acceso crea la cuenta, que nace pendiente.
 - `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout. También asigna encargados (`cafe_managers`): una cuenta aprobada que edita la ficha de su cafetería, sin publicarla ni ocultarla. Con el nivel que incluye equipo, el titular (`added_by` nulo) agrega a otras personas por correo. `getCafeRole()` dice con qué permiso se abre una ficha.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
-- `cafe-style`: logotipo, color, sello, frase y destacados de la ficha pública. Se guardan en `cafe_styles.style` (jsonb): una opción nueva va en `domain/style.ts` con su valor normal, sin migración. El color cambia `forest` y `leaf` dentro de `[data-cafe-color]` (`globals.css`).
+- `cafe-style`: logotipo, color, sello, frase y destacados de la ficha pública. Se guardan en `cafe_styles.style` (jsonb): una opción nueva va en `domain/style.ts` con su valor normal, sin migración. La página Pro (`style.page`, `domain/page.ts`) es una plantilla (`directory/ui/profile-hero.tsx`) y bloques en orden: uno nuevo se agrega en `PAGE_BLOCKS` y se dibuja en `cafe-profile.tsx`; calificación, estado y cómo llegar no se pueden ocultar. El color cambia `forest` y `leaf` dentro de `[data-cafe-color]` (`globals.css`).
 - `plans`: niveles de las cafeterías (Básico, Plus, Pro). El administrador los asigna en la ficha y decide qué incluye cada uno en `/diario/admin/niveles`; no hay cobro en línea. Lo que un nivel no incluye no se muestra (`limitToPlan`), pero se conserva. Algo nuevo que dependa del nivel es una clave en `PLAN_FEATURES`: se revisa con `includes(planOf(...))` y, en SQL, con `cafe_has_feature()`. Pro va primero en las promociones, siempre con la etiqueta "Destacado"; el nivel nunca cambia calificaciones ni el orden del directorio.
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
@@ -60,7 +60,7 @@ Módulos en `src/modules/`:
 - `stats`: visitas a la ficha y toques en "Cómo llegar" y contacto, en totales por día y sin datos de quien visita. `trackCafe()` avisa a `/api/estadisticas`; se cuenta para todas las cafeterías, pero cada una lo ve solo si su nivel lo incluye.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
-Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
+Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, `MoveButton`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
 
 ## Anatomía de un módulo
 

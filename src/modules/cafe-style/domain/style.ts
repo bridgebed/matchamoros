@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { includes, type Plan } from "@/modules/plans/domain";
+import { cafePageSchema, DEFAULT_PAGE, storedPageSchema } from "./page";
 
 /** Colores de la ficha. Sus tonos están en `globals.css` (`[data-cafe-color]`), elegidos para que el texto se lea bien. */
 export const CAFE_COLORS = [
@@ -38,13 +39,15 @@ const fields = {
   tagline: z.string().trim().max(MAX_TAGLINE, `Máximo ${MAX_TAGLINE} letras`),
   /** Claves de características, en el orden en que se muestran. */
   highlights: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/)).max(MAX_HIGHLIGHTS, `Máximo ${MAX_HIGHLIGHTS}`),
+  /** Plantilla y bloques de su página (Pro). */
+  page: cafePageSchema,
 };
 
 /** Para guardar: todo debe ser válido. */
 export const cafeStyleSchema = z.object(fields);
 export type CafeStyle = z.output<typeof cafeStyleSchema>;
 
-export const DEFAULT_STYLE: CafeStyle = { color: "bosque", seal: "bean", tagline: "", highlights: [] };
+export const DEFAULT_STYLE: CafeStyle = { color: "bosque", seal: "bean", tagline: "", highlights: [], page: DEFAULT_PAGE };
 
 /**
  * Para leer: lo que falte o no se reconozca toma su valor normal, campo por campo.
@@ -55,6 +58,7 @@ const storedStyleSchema = z.object({
   seal: fields.seal.catch(DEFAULT_STYLE.seal),
   tagline: fields.tagline.catch(DEFAULT_STYLE.tagline),
   highlights: fields.highlights.catch(() => []),
+  page: storedPageSchema,
 });
 
 export function parseStyle(stored: unknown): CafeStyle {
@@ -77,6 +81,7 @@ export function limitToPlan(branding: CafeBranding, plan: Pick<Plan, "features">
     seal: includes(plan, "seal") ? branding.seal : DEFAULT_BRANDING.seal,
     tagline: includes(plan, "tagline") ? branding.tagline : DEFAULT_BRANDING.tagline,
     highlights: includes(plan, "highlights") ? branding.highlights : DEFAULT_BRANDING.highlights,
+    page: includes(plan, "custom_page") ? branding.page : DEFAULT_BRANDING.page,
   };
 }
 
