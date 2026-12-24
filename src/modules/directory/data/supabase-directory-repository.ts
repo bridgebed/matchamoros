@@ -33,9 +33,9 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
       this.db.from("menu_item_current_prices").select("menu_item_id, size_label, price_mxn"),
       this.db
         .from("photos")
-        .select("owner_id, storage_path, caption, sort_order")
-        .eq("owner_type", "cafe")
-        .eq("is_public", true)
+        .select("owner_type, owner_id, cafe_id, storage_path, caption, sort_order")
+        // Las del catálogo y las de visitas que un administrador publicó en la ficha.
+        .or("and(owner_type.eq.cafe,is_public.eq.true),and(owner_type.eq.visit,share_status.eq.published)")
         .order("sort_order")
         .order("created_at"),
       this.db.from("attribute_definitions").select("key, label, attribute_group, type, is_filterable").order("sort_order"),
@@ -92,7 +92,9 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
                 .sort((a, b) => a.priceMxn - b.priceMxn),
             })),
           photos: (photos.data ?? [])
-            .filter((p) => p.owner_id === c.id)
+            .filter((p) => (p.owner_type === "cafe" ? p.owner_id : p.cafe_id) === c.id)
+            // Primero las del catálogo, para que la portada siga siendo la que eligió el administrador.
+            .sort((a, b) => Number(a.owner_type === "visit") - Number(b.owner_type === "visit"))
             .map((p) => ({ url: publicUrl(p.storage_path), caption: p.caption })),
           happenings: (happenings.data ?? []).filter((h) => h.cafe_id === c.id).map(toHappening),
         })),

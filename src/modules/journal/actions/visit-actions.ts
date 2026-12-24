@@ -4,7 +4,9 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getMenuRepository } from "@/modules/menu/server";
+import { getPhotoRepository } from "@/modules/photos/server";
 import { runAction, validationError } from "@/shared/lib/actions";
+import { invalidateDirectory } from "@/shared/lib/cache-tags";
 import type { ActionResult } from "@/shared/lib/errors";
 import { getVisitRepository } from "../data";
 import { visitInputSchema } from "../domain/schemas";
@@ -30,7 +32,12 @@ export async function deleteVisit(visitId: string): Promise<ActionResult> {
   if (!parsedId.success) return { ok: false, error: "Visita inválida." };
 
   const result = await runAction(async () => {
+    // Primero las fotos: sin la visita ya nadie tendría permiso de borrarlas.
+    const photos = await getPhotoRepository();
+    const visitPhotos = await photos.listForOwner("visit", parsedId.data);
+    for (const photo of visitPhotos) await photos.remove(photo);
     await (await getVisitRepository()).remove(parsedId.data);
+    if (visitPhotos.some((p) => p.share === "published")) invalidateDirectory();
     return { ok: true as const, data: undefined };
   });
   if (result.ok) redirect("/diario");

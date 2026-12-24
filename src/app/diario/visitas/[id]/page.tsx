@@ -8,7 +8,9 @@ import { DeleteVisitButton, VisitDetail, VisitForm } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
+import { MAX_VISIT_PHOTOS } from "@/modules/photos/domain";
 import { getPhotoRepository } from "@/modules/photos/server";
+import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { toLocalInputValue } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
@@ -36,29 +38,35 @@ async function VisitView({ params }: Pick<PageProps<"/diario/visitas/[id]">, "pa
     const visit = await visits.getById(id);
     if (!visit) return null;
     const [cafes, menu, photos] = await Promise.all([getCafeRepository(), getMenuRepository(), getPhotoRepository()]);
-    const [dimensions, cafeList, menuItems, visitPhotos] = await Promise.all([
+    const [dimensions, cafeList, menuItems, visitPhotos, admin] = await Promise.all([
       visits.listRatingDimensions(),
       cafes.listForAdmin(),
       menu.listByCafe(visit.cafeId),
       photos.listForOwner("visit", visit.id),
+      isAdmin(),
     ]);
-    return { visit, dimensions, cafeList, menuItems, visitPhotos };
+    return { visit, dimensions, cafeList, menuItems, visitPhotos, admin };
   });
   if (result.error !== null) return <LoadError message={result.error} />;
   if (!result.data) notFound();
-  const { visit, dimensions, cafeList, menuItems, visitPhotos } = result.data;
+  const { visit, dimensions, cafeList, menuItems, visitPhotos, admin } = result.data;
+  // Quien no administra solo recibe las cafeterías publicadas: su ficha es la pública.
+  const cafeSlug = cafeList.find((c) => c.id === visit.cafeId)?.slug;
+  const cafeHref = admin ? `/diario/cafeterias/${visit.cafeId}` : cafeSlug ? `/c/${cafeSlug}` : null;
 
   return (
     <div className="flex flex-col gap-3">
       <VisitDetail visit={visit} dimensions={dimensions} />
-      <Link href={`/diario/cafeterias/${visit.cafeId}`} className="text-forest underline">
-        Ver {visit.cafeName}
-      </Link>
+      {cafeHref ? (
+        <Link href={cafeHref} className="text-forest underline">
+          Ver {visit.cafeName}
+        </Link>
+      ) : null}
 
       <details className="rounded-3xl bg-card shadow-soft p-4">
         <summary className="flex min-h-10 cursor-pointer items-center font-serif text-xl">Fotos ({visitPhotos.length})</summary>
         <div className="mt-3">
-          <PhotoManager ownerType="visit" ownerId={visit.id} photos={visitPhotos} />
+          <PhotoManager ownerType="visit" ownerId={visit.id} photos={visitPhotos} max={admin ? undefined : MAX_VISIT_PHOTOS} share={{ cafeName: visit.cafeName, canPublish: admin }} />
         </div>
       </details>
 
