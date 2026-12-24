@@ -1,3 +1,4 @@
+import { HAPPENING_KIND_COLUMNS, toHappeningKind } from "@/modules/happenings/server";
 import { RepositoryError, toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import {
@@ -14,10 +15,20 @@ import {
   type CategoryInput,
   type DimensionEntry,
   type DimensionInput,
+  type HappeningKindEntry,
+  type HappeningKindInput,
+  type MoodEntry,
+  type MoodInput,
 } from "../domain/catalogs";
 import type { CatalogRepository } from "./catalog-repository";
 
-const TABLES = { attributes: "attribute_definitions", categories: "menu_categories", dimensions: "rating_dimensions" } as const;
+const TABLES = {
+  attributes: "attribute_definitions",
+  categories: "menu_categories",
+  happeningKinds: "happening_kinds",
+  dimensions: "rating_dimensions",
+  moods: "moods",
+} as const;
 const SORT_STEP = 10;
 
 const keysOf = (items: readonly { key: string }[]) => items.map((i) => i.key);
@@ -36,8 +47,14 @@ export class SupabaseCatalogRepository implements CatalogRepository {
   constructor(private readonly db: AppSupabaseClient) {}
 
   async load(): Promise<Catalogs> {
-    const [attributes, categories, dimensions] = await Promise.all([this.attributes(), this.categories(), this.dimensions()]);
-    return { attributes, categories, dimensions };
+    const [attributes, categories, happeningKinds, dimensions, moods] = await Promise.all([
+      this.attributes(),
+      this.categories(),
+      this.happeningKinds(),
+      this.dimensions(),
+      this.moods(),
+    ]);
+    return { attributes, categories, happeningKinds, dimensions, moods };
   }
 
   private async attributes(): Promise<AttributeEntry[]> {
@@ -63,6 +80,23 @@ export class SupabaseCatalogRepository implements CatalogRepository {
     return orderedCategories(
       data.map((c) => ({ key: c.key, label: c.label, uses: c.menu_items[0]?.count ?? 0, parentKey: c.parent_key })),
     );
+  }
+
+  private async happeningKinds(): Promise<HappeningKindEntry[]> {
+    const { data, error } = await this.db
+      .from("happening_kinds")
+      .select(`${HAPPENING_KIND_COLUMNS}, happenings(count)`)
+      .order("sort_order")
+      .order("key");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar los tipos de evento");
+    return data.map((k) => ({ ...toHappeningKind(k), uses: k.happenings[0]?.count ?? 0 }));
+  }
+
+  /** Igual que en los aspectos, `uses` cuenta solo tus visitas. */
+  private async moods(): Promise<MoodEntry[]> {
+    const { data, error } = await this.db.from("moods").select("key, label, emoji, visits(count)").order("sort_order").order("key");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar los estados de ánimo");
+    return data.map((m) => ({ key: m.key, label: m.label, emoji: m.emoji, uses: m.visits[0]?.count ?? 0 }));
   }
 
   /** `uses` cuenta solo las visitas de quien pregunta: las de los demás son privadas. */
@@ -154,6 +188,29 @@ export class SupabaseCatalogRepository implements CatalogRepository {
     await this.reorder("dimensions", keysOf(await this.dimensions()));
   }
 
+  async saveHappeningKind({ key, label, hint, icon, color, defaultWhen, hook }: HappeningKindInput): Promise<void> {
+    const context = "No se pudo guardar el tipo";
+    const all = await this.happeningKinds();
+    checkLabel(all, label, key, context);
+    const row = { label, hint, icon, color, default_when: defaultWhen, hook };
+    const { error } = key
+      ? await this.db.from("happening_kinds").update(row).eq("key", key)
+      : await this.db.from("happening_kinds").insert({ ...row, key: newKey(label, keysOf(all)), sort_order: (all.length + 1) * SORT_STEP });
+    check(error, context);
+    if (!key) await this.reorder("happeningKinds", keysOf(await this.happeningKinds()));
+  }
+
+  async saveMood({ key, label, emoji }: MoodInput): Promise<void> {
+    const context = "No se pudo guardar el estado de ánimo";
+    const all = await this.moods();
+    checkLabel(all, label, key, context);
+    const { error } = key
+      ? await this.db.from("moods").update({ label, emoji }).eq("key", key)
+      : await this.db.from("moods").insert({ key: newKey(label, keysOf(all)), label, emoji, sort_order: (all.length + 1) * SORT_STEP });
+    check(error, context);
+    if (!key) await this.reorder("moods", keysOf(await this.moods()));
+  }
+
   async reorder(kind: CatalogKind, keys: string[]): Promise<void> {
     const context = "No se pudo guardar el orden";
     const table = TABLES[kind];
@@ -186,6 +243,24 @@ export class SupabaseCatalogRepository implements CatalogRepository {
     }
     const { error } = await this.db.from("menu_categories").delete().eq("key", key);
     check(error, context);
+  }
+
+  async removeHappeningKind(key: string, moveTo: string | null): Promise<void> {
+    const context = "No se pudo borrar el tipo";
+    const others = (await this.happeningKinds()).filter((k) => k.key !== key);
+    if (others.length === 0) throw new RepositoryError(`${context}: debe quedar al menos uno.`);
+    if (moveTo !== null) {
+      if (!others.some((k) => k.key === moveTo)) throw new RepositoryError(`${context}: elige otro tipo para sus eventos.`);
+      const moved = await this.db.from("happenings").update({ kind: moveTo }).eq("kind", key);
+      check(moved.error, context);
+    }
+    const { error } = await this.db.from("happening_kinds").delete().eq("key", key);
+    check(error, context);
+  }
+
+  async removeMood(key: string): Promise<void> {
+    const { error } = await this.db.from("moods").delete().eq("key", key);
+    check(error, "No se pudo borrar el estado de ánimo");
   }
 
   async removeDimension(key: string): Promise<void> {

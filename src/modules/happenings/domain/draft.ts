@@ -1,12 +1,10 @@
 import { addDays, weekdayOf } from "./schedule";
-import type { Happening, HappeningKind } from "./schemas";
+import type { Happening, HappeningKind, WhenMode } from "./schemas";
 
 /**
  * Lo que se captura en la hoja de promos. Se guarda distinto a como se pregunta:
  * "¿Cuándo?" (un día, varios, siempre) se traduce aquí a fechas, y "Todo el día" a horas vacías.
  */
-export type WhenMode = "day" | "range" | "always";
-
 export interface HappeningDraft {
   id?: string;
   kind: HappeningKind;
@@ -24,26 +22,27 @@ export interface HappeningDraft {
   isPublished: boolean;
 }
 
-const TYPICAL_HOURS: Record<HappeningKind, { startsAt: string; endsAt: string }> = {
-  evento: { startsAt: "19:00", endsAt: "21:00" },
-  promo: { startsAt: "16:00", endsAt: "18:00" },
-  temporada: { startsAt: "09:00", endsAt: "20:00" },
+/** Horario típico según el "¿Cuándo?" con que empieza el tipo. */
+const TYPICAL_HOURS: Record<WhenMode, { startsAt: string; endsAt: string }> = {
+  day: { startsAt: "19:00", endsAt: "21:00" },
+  always: { startsAt: "16:00", endsAt: "18:00" },
+  range: { startsAt: "09:00", endsAt: "20:00" },
 };
 
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
-/** Punto de partida según el tipo: un evento es de un día y con hora; lo demás no caduca solo. */
+/** Punto de partida según el tipo: lo de un solo día empieza con hora; lo demás, todo el día. */
 export function emptyDraft(kind: HappeningKind, today: string): HappeningDraft {
   return {
     kind,
     title: "",
     description: "",
-    mode: kind === "evento" ? "day" : kind === "temporada" ? "range" : "always",
+    mode: kind.defaultWhen,
     startsOn: today,
-    endsOn: kind === "temporada" ? addDays(today, 30) : "",
+    endsOn: kind.defaultWhen === "range" ? addDays(today, 30) : "",
     weekdays: [],
-    allDay: kind !== "evento",
-    ...TYPICAL_HOURS[kind],
+    allDay: kind.defaultWhen !== "day",
+    ...TYPICAL_HOURS[kind.defaultWhen],
     priceMxn: "",
     link: "",
     isPublished: true,
@@ -61,8 +60,8 @@ export function toDraft(h: Happening & { isPublished: boolean }): HappeningDraft
     endsOn: h.endsOn ?? "",
     weekdays: h.weekdays,
     allDay: h.startsAt === null,
-    startsAt: h.startsAt ?? TYPICAL_HOURS[h.kind].startsAt,
-    endsAt: h.startsAt === null ? TYPICAL_HOURS[h.kind].endsAt : (h.endsAt ?? ""),
+    startsAt: h.startsAt ?? TYPICAL_HOURS[h.kind.defaultWhen].startsAt,
+    endsAt: h.startsAt === null ? TYPICAL_HOURS[h.kind.defaultWhen].endsAt : (h.endsAt ?? ""),
     priceMxn: h.priceMxn === null ? "" : String(h.priceMxn),
     link: h.link ?? "",
     isPublished: h.isPublished,
@@ -93,7 +92,7 @@ export function draftErrors(d: HappeningDraft): Record<string, string[]> {
 /** Entrada para `saveHappening` (que valida todo con el esquema). */
 export function draftToInput(d: HappeningDraft) {
   const { id, kind, title, description, priceMxn, isPublished } = d;
-  return { id, kind, title, description, priceMxn, isPublished, link: withProtocol(d.link), ...resolveWhen(d) };
+  return { id, kind: kind.key, title, description, priceMxn, isPublished, link: withProtocol(d.link), ...resolveWhen(d) };
 }
 
 /** "instagram.com/p/…" pegado sin https también vale. */
@@ -147,18 +146,19 @@ export function quickRanges(today: string): QuickRange[] {
 
 export interface HappeningIdea {
   label: string;
-  kind: HappeningKind;
+  /** Clave del tipo; si ese tipo se borró, la idea no se ofrece. */
+  kindKey: string;
   /** El borrador que deja listo; solo falta ajustar. */
-  fill: (today: string) => HappeningDraft;
+  fill: (kind: HappeningKind, today: string) => HappeningDraft;
 }
 
 /** El próximo día de la semana dado (hoy cuenta). */
 const upcomingWeekday = (today: string, weekday: number) => addDays(today, (weekday - weekdayOf(today) + 7) % 7);
 
-const idea = (label: string, kind: HappeningKind, changes: (today: string) => Partial<HappeningDraft>): HappeningIdea => ({
+const idea = (label: string, kindKey: string, changes: (today: string) => Partial<HappeningDraft>): HappeningIdea => ({
   label,
-  kind,
-  fill: (today) => ({ ...emptyDraft(kind, today), ...changes(today) }),
+  kindKey,
+  fill: (kind, today) => ({ ...emptyDraft(kind, today), ...changes(today) }),
 });
 
 export const HAPPENING_IDEAS: readonly HappeningIdea[] = [

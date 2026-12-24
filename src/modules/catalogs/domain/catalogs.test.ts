@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attributeInputSchema, findSameLabel, moveKey, newKey, orderedAttributes, orderedCategories, sortByKeys } from "./catalogs";
+import { attributeInputSchema, findSameLabel, moodInputSchema, moveKey, newKey, orderedAttributes, orderedCategories, sortByKeys } from "./catalogs";
 
 describe("newKey", () => {
   it("sale del nombre y evita las que ya existen", () => {
@@ -39,6 +39,14 @@ describe("orden", () => {
     ];
     expect(orderedCategories(categories).map((c) => c.key)).toEqual(["bebidas", "te", "comida", "pan"]);
     expect(sortByKeys([{ key: "nuevo" }, { key: "b" }, { key: "a" }], ["a", "b"]).map((x) => x.key)).toEqual(["a", "b", "nuevo"]);
+  });
+});
+
+describe("moodInputSchema", () => {
+  it("pide un emoji de verdad", () => {
+    const ok = (emoji: string) => moodInputSchema.safeParse({ label: "Feliz", emoji }).success;
+    expect(["😊", "🗣️", "👩‍💻"].map(ok)).toEqual([true, true, true]);
+    expect(["", ":)", "feliz"].map(ok)).toEqual([false, false, false]);
   });
 });
 

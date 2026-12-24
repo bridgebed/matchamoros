@@ -1,30 +1,45 @@
 "use client";
 
 import { useState } from "react";
-import { AttributeIcon } from "@/modules/cafes";
+import { KIND_COLORS } from "@/modules/happenings";
 import { attributeGroupLabel } from "@/modules/cafes/domain";
 import { groupBy } from "@/shared/lib/collections";
-import { Segmented } from "@/shared/ui/segmented";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import type { CatalogKind, Catalogs } from "../domain/catalogs";
-import { AttributeForm, CategoryForm, DimensionForm } from "./catalog-forms";
+import { AttributeForm, CategoryForm, DimensionForm, HappeningKindForm, MoodForm } from "./catalog-forms";
 import { CatalogList } from "./catalog-list";
 
 const TABS: { value: CatalogKind; label: string }[] = [
   { value: "attributes", label: "Características" },
-  { value: "categories", label: "Menú" },
-  { value: "dimensions", label: "Visitas" },
+  { value: "categories", label: "Categorías del menú" },
+  { value: "happeningKinds", label: "Tipos de evento" },
+  { value: "dimensions", label: "Calificaciones" },
+  { value: "moods", label: "Estados de ánimo" },
 ];
 
 const count = (n: number, one: string, many: string) => (n === 0 ? "Sin usar" : `${n} ${n === 1 ? one : many}`);
+const ownVisits = (n: number) => (n === 0 ? "Sin usar en tus visitas" : `En ${count(n, "visita tuya", "visitas tuyas")}`);
 
 /** Los catálogos que antes solo se cambiaban con SQL, uno por pestaña. */
-export function CatalogDesk({ attributes, categories, dimensions }: Catalogs) {
+export function CatalogDesk({ attributes, categories, happeningKinds, dimensions, moods }: Catalogs) {
   const [tab, setTab] = useState<CatalogKind>("attributes");
   const roots = categories.filter((c) => c.parentKey === null);
 
   return (
     <>
-      <Segmented label="Qué quieres cambiar" options={TABS} value={tab} onChange={(v) => v && setTab(v)} size="sm" />
+      <div role="group" aria-label="Qué quieres cambiar" className="flex flex-wrap gap-2">
+        {TABS.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className={`min-h-11 rounded-full px-4 text-sm font-extrabold ${tab === value ? "bg-forest text-paper" : "bg-cream text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {tab === "attributes" ? (
         <CatalogList
           key={tab}
@@ -38,7 +53,7 @@ export function CatalogDesk({ attributes, categories, dimensions }: Catalogs) {
             items: items.map((a) => ({
               key: a.key,
               label: a.label,
-              icon: <AttributeIcon icon={a.icon} />,
+              icon: <NamedIcon icon={a.icon} />,
               summary: [count(a.uses, "cafetería", "cafeterías"), a.options.join(", "), a.isVisible ? "" : "Oculta en el directorio"]
                 .filter(Boolean)
                 .join(" · "),
@@ -69,6 +84,51 @@ export function CatalogDesk({ attributes, categories, dimensions }: Catalogs) {
           }))}
         />
       ) : null}
+      {tab === "happeningKinds" ? (
+        <CatalogList
+          key={tab}
+          kind={tab}
+          intro="Lo que eliges en «¿Qué es?» al registrar un evento o una promo. Su nombre, ícono y color salen en el directorio."
+          addLabel="Agregar tipo"
+          addForm={<HappeningKindForm all={happeningKinds} />}
+          groups={[
+            {
+              key: "todos",
+              items: happeningKinds.map((k) => ({
+                key: k.key,
+                label: k.label,
+                icon: (
+                  <span className={`flex size-7 items-center justify-center rounded-full ${KIND_COLORS[k.color].fill} ${KIND_COLORS[k.color].ink}`}>
+                    <NamedIcon icon={k.icon} size={16} />
+                  </span>
+                ),
+                summary: [count(k.uses, "registrado", "registrados"), k.hint].filter(Boolean).join(" · "),
+                form: <HappeningKindForm entry={k} all={happeningKinds} />,
+              })),
+            },
+          ]}
+        />
+      ) : null}
+      {tab === "moods" ? (
+        <CatalogList
+          key={tab}
+          kind={tab}
+          intro="Lo que eliges en «¿Cómo te sentías?» al registrar una visita."
+          addLabel="Agregar estado"
+          addForm={<MoodForm />}
+          groups={[
+            {
+              key: "todos",
+              items: moods.map((m) => ({
+                key: m.key,
+                label: `${m.emoji} ${m.label}`,
+                summary: ownVisits(m.uses),
+                form: <MoodForm entry={m} />,
+              })),
+            },
+          ]}
+        />
+      ) : null}
       {tab === "dimensions" ? (
         <CatalogList
           key={tab}
@@ -82,7 +142,7 @@ export function CatalogDesk({ attributes, categories, dimensions }: Catalogs) {
               items: dimensions.map((d) => ({
                 key: d.key,
                 label: d.label,
-                summary: d.uses === 0 ? "Sin usar en tus visitas" : `En ${count(d.uses, "visita tuya", "visitas tuyas")}`,
+                summary: ownVisits(d.uses),
                 form: <DimensionForm entry={d} />,
               })),
             },

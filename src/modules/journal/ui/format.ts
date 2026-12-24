@@ -1,5 +1,6 @@
 import { APP_TIME_ZONE } from "@/shared/lib/config";
-import { MOODS, WEATHERS } from "../domain/schemas";
+import type { Mood } from "../data/visit-repository";
+import { WEATHERS } from "../domain/schemas";
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {
   timeZone: APP_TIME_ZONE,
@@ -29,10 +30,7 @@ export const formatMonthKey = (key: string) => monthFormat.format(new Date(`${ke
 export const formatMxn = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 2 }).format(n);
 
-export const moodLabel = (key: string | null) => {
-  const m = MOODS.find((x) => x.key === key);
-  return m ? `${m.emoji} ${m.label}` : key;
-};
+export const moodLabel = (mood: Mood) => `${mood.emoji} ${mood.label}`;
 
 export const weatherLabel = (key: string | null) => {
   const w = WEATHERS.find((x) => x.key === key);

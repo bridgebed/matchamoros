@@ -1,16 +1,17 @@
 /** Reglas de los catálogos que se administran desde el panel. Dominio puro. */
 import { z } from "zod";
 import { slugify } from "@/modules/cafes/domain";
+import { HAPPENING_COLORS, WHEN_MODES, type HappeningKind } from "@/modules/happenings/domain";
 import { groupBy } from "@/shared/lib/collections";
 import { normalizeText } from "@/shared/lib/text";
 
-export const CATALOG_KINDS = ["attributes", "categories", "dimensions"] as const;
+export const CATALOG_KINDS = ["attributes", "categories", "happeningKinds", "dimensions", "moods"] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 interface CatalogEntry {
   key: string;
   label: string;
-  /** Cuántos registros lo usan (cafeterías, productos o calificaciones). */
+  /** Cuántos registros lo usan (cafeterías, productos, eventos o visitas). */
   uses: number;
 }
 
@@ -26,12 +27,20 @@ export interface CategoryEntry extends CatalogEntry {
   parentKey: string | null;
 }
 
+export type HappeningKindEntry = CatalogEntry & HappeningKind;
+
 export type DimensionEntry = CatalogEntry;
+
+export interface MoodEntry extends CatalogEntry {
+  emoji: string;
+}
 
 export interface Catalogs {
   attributes: AttributeEntry[];
   categories: CategoryEntry[];
+  happeningKinds: HappeningKindEntry[];
   dimensions: DimensionEntry[];
+  moods: MoodEntry[];
 }
 
 export const keySchema = z.string().regex(/^[a-z][a-z0-9_]*$/, "Identificador inválido");
@@ -54,10 +63,24 @@ export const attributeInputSchema = z
   });
 
 export const categoryInputSchema = z.object({ ...base, parentKey: keySchema.nullable() });
+export const happeningKindInputSchema = z.object({
+  ...base,
+  hint: z.string().trim().max(40, "Máximo 40 letras").nullable().default(null).transform((v) => v || null),
+  icon: z.string().max(30).nullable().default(null),
+  color: z.enum(HAPPENING_COLORS),
+  defaultWhen: z.enum(WHEN_MODES),
+  hook: z.string().trim().min(1, "Pon la frase").max(24, "Máximo 24 letras"),
+});
 export const dimensionInputSchema = z.object(base);
+export const moodInputSchema = z.object({
+  ...base,
+  emoji: z.string().trim().max(16, "Pon solo un emoji").regex(/\p{Extended_Pictographic}/u, "Pon un emoji"),
+});
 
 export type AttributeInput = z.output<typeof attributeInputSchema>;
 export type CategoryInput = z.output<typeof categoryInputSchema>;
+export type HappeningKindInput = z.output<typeof happeningKindInputSchema>;
+export type MoodInput = z.output<typeof moodInputSchema>;
 export type DimensionInput = z.output<typeof dimensionInputSchema>;
 
 /** Otro registro con el mismo nombre, sin fijarse en acentos ni mayúsculas. */

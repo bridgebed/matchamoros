@@ -7,7 +7,15 @@ import { isAdmin, runAction, validationError } from "@/shared/lib/actions";
 import { RepositoryError, type ActionResult } from "@/shared/lib/errors";
 import { getCatalogRepository } from "../data";
 import type { CatalogRepository } from "../data/catalog-repository";
-import { attributeInputSchema, CATALOG_KINDS, categoryInputSchema, dimensionInputSchema, keySchema } from "../domain/catalogs";
+import {
+  attributeInputSchema,
+  CATALOG_KINDS,
+  categoryInputSchema,
+  dimensionInputSchema,
+  happeningKindInputSchema,
+  keySchema,
+  moodInputSchema,
+} from "../domain/catalogs";
 
 /**
  * Valida, revisa que sea administrador y actualiza las pantallas.
@@ -35,6 +43,8 @@ async function change<S extends z.ZodType>(
 
 export const saveAttribute = async (input: unknown) => change(attributeInputSchema, input, (r, data) => r.saveAttribute(data));
 export const saveCategory = async (input: unknown) => change(categoryInputSchema, input, (r, data) => r.saveCategory(data));
+export const saveHappeningKind = async (input: unknown) => change(happeningKindInputSchema, input, (r, data) => r.saveHappeningKind(data));
+export const saveMood = async (input: unknown) => change(moodInputSchema, input, (r, data) => r.saveMood(data));
 export const saveDimension = async (input: unknown) => change(dimensionInputSchema, input, (r, data) => r.saveDimension(data));
 
 export const reorderCatalog = async (input: unknown) =>
@@ -42,5 +52,10 @@ export const reorderCatalog = async (input: unknown) =>
 
 export const deleteAttribute = async (key: unknown) => change(keySchema, key, (r, k) => r.removeAttribute(k));
 export const deleteDimension = async (key: unknown) => change(keySchema, key, (r, k) => r.removeDimension(k));
+export const deleteMood = async (key: unknown) => change(keySchema, key, (r, k) => r.removeMood(k));
+
+const moveAndDeleteSchema = z.object({ key: keySchema, moveTo: keySchema.nullable() });
+export const deleteHappeningKind = async (input: unknown) =>
+  change(moveAndDeleteSchema, input, (r, { key, moveTo }) => r.removeHappeningKind(key, moveTo));
 export const deleteCategory = async (input: unknown) =>
-  change(z.object({ key: keySchema, moveTo: keySchema.nullable() }), input, (r, { key, moveTo }) => r.removeCategory(key, moveTo));
+  change(moveAndDeleteSchema, input, (r, { key, moveTo }) => r.removeCategory(key, moveTo));

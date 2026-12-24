@@ -1,19 +1,25 @@
 import { z } from "zod";
 
-export const HAPPENING_KINDS = ["evento", "promo", "temporada"] as const;
-export type HappeningKind = (typeof HAPPENING_KINDS)[number];
+export const HAPPENING_COLORS = ["event", "promo", "season", "forest"] as const;
+export type HappeningColor = (typeof HAPPENING_COLORS)[number];
 
-export const HAPPENING_KIND_LABELS: Record<HappeningKind, string> = {
-  evento: "Evento",
-  promo: "Promo",
-  temporada: "De temporada",
-};
+/** Cómo se pregunta "¿Cuándo?": un día, varios días o sin fecha final. */
+export const WHEN_MODES = ["day", "range", "always"] as const;
+export type WhenMode = (typeof WHEN_MODES)[number];
 
-export const HAPPENING_KIND_ICONS: Record<HappeningKind, string> = {
-  evento: "🎶",
-  promo: "🏷️",
-  temporada: "🍂",
-};
+/** Tipo de evento o promo. Viene de `happening_kinds` y se edita en Catálogos. */
+export interface HappeningKind {
+  key: string;
+  label: string;
+  /** Ejemplos que salen al elegirlo. */
+  hint: string | null;
+  icon: string | null;
+  color: HappeningColor;
+  /** Con qué "¿Cuándo?" empieza uno nuevo. */
+  defaultWhen: WhenMode;
+  /** Frase grande de sus posts. */
+  hook: string;
+}
 
 /** Lo que se muestra al público y lo que usa la lógica de fechas. */
 export interface Happening {
@@ -40,7 +46,7 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora inválida");
 export const happeningInputSchema = z
   .object({
     id: z.uuid().optional(),
-    kind: z.enum(HAPPENING_KINDS, "Elige el tipo"),
+    kind: z.string().regex(/^[a-z][a-z0-9_]*$/, "Elige el tipo"),
     title: z.string().trim().min(1, "Ponle título").max(120),
     description: z.string().trim().max(1000).nullish().transform(emptyToNull),
     startsOn: date,

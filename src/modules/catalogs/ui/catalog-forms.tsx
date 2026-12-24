@@ -1,16 +1,29 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ATTRIBUTE_ICON_OPTIONS, AttributeIcon } from "@/modules/cafes";
 import { ATTRIBUTE_GROUP_LABELS, attributeGroupLabel } from "@/modules/cafes/domain";
+import { KIND_COLORS } from "@/modules/happenings";
+import { HAPPENING_COLORS, type HappeningColor, type WhenMode } from "@/modules/happenings/domain";
 import type { ActionResult } from "@/shared/lib/errors";
 import { Button, Field, Select, StatusMessage, TextInput } from "@/shared/ui/form";
+import { ICON_OPTIONS, NamedIcon } from "@/shared/ui/named-icon";
 import { Segmented } from "@/shared/ui/segmented";
 import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { Switch } from "@/shared/ui/switch";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
-import { deleteAttribute, deleteCategory, deleteDimension, saveAttribute, saveCategory, saveDimension } from "../actions/catalog-actions";
-import type { AttributeEntry, CategoryEntry, DimensionEntry } from "../domain/catalogs";
+import {
+  deleteAttribute,
+  deleteCategory,
+  deleteDimension,
+  deleteHappeningKind,
+  deleteMood,
+  saveAttribute,
+  saveCategory,
+  saveDimension,
+  saveHappeningKind,
+  saveMood,
+} from "../actions/catalog-actions";
+import type { AttributeEntry, CategoryEntry, DimensionEntry, HappeningKindEntry, MoodEntry } from "../domain/catalogs";
 
 type Errors = Record<string, string[]>;
 
@@ -161,7 +174,7 @@ export function AttributeForm({ entry, all }: { entry?: AttributeEntry; all: Att
 const optionErrors = (errors: Errors) => [...new Set(Object.entries(errors).flatMap(([field, list]) => (field.startsWith("options") ? list : [])))];
 
 function IconPicker({ value, onChange }: { value: string | null; onChange: (icon: string | null) => void }) {
-  const choices: { value: string | null; label: string }[] = [{ value: null, label: "Sin ícono" }, ...ATTRIBUTE_ICON_OPTIONS];
+  const choices: { value: string | null; label: string }[] = [{ value: null, label: "Sin ícono" }, ...ICON_OPTIONS];
   return (
     <fieldset>
       <legend className="mb-1.5 font-semibold">Ícono</legend>
@@ -177,11 +190,57 @@ function IconPicker({ value, onChange }: { value: string | null; onChange: (icon
               value === c.value ? "border-forest bg-forest text-paper" : "border-latte bg-card text-ink"
             }`}
           >
-            {c.value ? <AttributeIcon icon={c.value} /> : <span className="px-3 text-sm font-bold">Ninguno</span>}
+            {c.value ? <NamedIcon icon={c.value} /> : <span className="px-3 text-sm font-bold">Ninguno</span>}
           </button>
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** Borrar algo que tiene contenido: primero se elige a dónde pasa. */
+function MoveAndDelete({
+  entry,
+  destinations,
+  moveLabel,
+  contents: [one, many],
+  deleteLabel,
+  pending,
+  onDelete,
+}: {
+  entry: { label: string; uses: number };
+  destinations: { key: string; label: string }[];
+  moveLabel: string;
+  contents: [one: string, many: string];
+  deleteLabel: string;
+  pending: boolean;
+  onDelete: (moveTo: string | null) => void;
+}) {
+  const [moveTo, setMoveTo] = useState("");
+  return (
+    <div className="flex flex-col gap-2">
+      {entry.uses > 0 ? (
+        <Field label={moveLabel} htmlFor="catalog-move" hint={`Tiene ${entry.uses} ${entry.uses === 1 ? one : many}; no se pierden.`}>
+          <Select id="catalog-move" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+            <option value="">Elige uno</option>
+            {destinations.map((d) => (
+              <option key={d.key} value={d.key}>
+                {d.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      <Button
+        variant="danger"
+        disabled={pending || (entry.uses > 0 && !moveTo)}
+        onClick={() => {
+          if (window.confirm(`¿Borrar «${entry.label}»?`)) onDelete(moveTo || null);
+        }}
+      >
+        {deleteLabel}
+      </Button>
+    </div>
   );
 }
 
@@ -191,9 +250,7 @@ export function CategoryForm({ entry, all }: { entry?: CategoryEntry; all: Categ
   const roots = all.filter((c) => c.parentKey === null);
   const isRoot = entry?.parentKey === null;
   const [parent, setParent] = useState(entry ? (entry.parentKey ?? IS_GROUP) : (roots[0]?.key ?? IS_GROUP));
-  const [moveTo, setMoveTo] = useState("");
   const hasChildren = entry ? all.some((c) => c.parentKey === entry.key) : false;
-  const destinations = all.filter((c) => c.parentKey !== null && c.key !== entry?.key);
 
   return (
     <EntryForm
@@ -206,33 +263,15 @@ export function CategoryForm({ entry, all }: { entry?: CategoryEntry; all: Categ
               hasChildren ? (
                 <p className="text-sm text-forest">Para borrar este grupo, primero pasa sus categorías a otro o bórralas.</p>
               ) : (
-                <div className="flex flex-col gap-2">
-                  {entry.uses > 0 ? (
-                    <Field
-                      label="Para borrarla, pasa sus productos a"
-                      htmlFor="catalog-move"
-                      hint={`Tiene ${entry.uses} ${entry.uses === 1 ? "producto" : "productos"}; no se pierden.`}
-                    >
-                      <Select id="catalog-move" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
-                        <option value="">Elige una categoría</option>
-                        {destinations.map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  ) : null}
-                  <Button
-                    variant="danger"
-                    disabled={pending || (entry.uses > 0 && !moveTo)}
-                    onClick={() => {
-                      if (window.confirm(`¿Borrar «${entry.label}»?`)) run(() => deleteCategory({ key: entry.key, moveTo: moveTo || null }));
-                    }}
-                  >
-                    {isRoot ? "Borrar grupo" : "Borrar categoría"}
-                  </Button>
-                </div>
+                <MoveAndDelete
+                  entry={entry}
+                  destinations={all.filter((c) => c.parentKey !== null && c.key !== entry.key)}
+                  moveLabel="Para borrarla, pasa sus productos a"
+                  contents={["producto", "productos"]}
+                  deleteLabel={isRoot ? "Borrar grupo" : "Borrar categoría"}
+                  pending={pending}
+                  onDelete={(moveTo) => run(() => deleteCategory({ key: entry.key, moveTo }))}
+                />
               )
           : undefined
       }
@@ -255,6 +294,91 @@ export function CategoryForm({ entry, all }: { entry?: CategoryEntry; all: Categ
   );
 }
 
+const WHEN_OPTIONS: readonly { value: WhenMode; label: string }[] = [
+  { value: "day", label: "Un día" },
+  { value: "range", label: "Varios días" },
+  { value: "always", label: "Siempre" },
+];
+
+export function HappeningKindForm({ entry, all }: { entry?: HappeningKindEntry; all: HappeningKindEntry[] }) {
+  const [hint, setHint] = useState(entry?.hint ?? "");
+  const [icon, setIcon] = useState(entry ? entry.icon : "star");
+  const [color, setColor] = useState<HappeningColor>(entry?.color ?? "forest");
+  const [defaultWhen, setWhen] = useState<WhenMode>(entry?.defaultWhen ?? "day");
+  const [hook, setHook] = useState(entry?.hook ?? "¡Lánzate!");
+
+  return (
+    <EntryForm
+      initialLabel={entry?.label}
+      placeholder="Taller"
+      save={(label) => saveHappeningKind({ key: entry?.key, label, hint, icon, color, defaultWhen, hook })}
+      remove={
+        entry && all.length > 1
+          ? (run, pending) => (
+              <MoveAndDelete
+                entry={entry}
+                destinations={all.filter((k) => k.key !== entry.key)}
+                moveLabel="Para borrarlo, pasa lo registrado a"
+                contents={["registrado", "registrados"]}
+                deleteLabel="Borrar tipo"
+                pending={pending}
+                onDelete={(moveTo) => run(() => deleteHappeningKind({ key: entry.key, moveTo }))}
+              />
+            )
+          : undefined
+      }
+    >
+      {(errors) => (
+        <>
+          <Field label="Ejemplos" htmlFor="catalog-hint" hint="Opcional. Sale debajo del nombre al elegirlo." errors={errors.hint}>
+            <TextInput id="catalog-hint" value={hint} maxLength={40} placeholder="Latte art, barismo" onChange={(e) => setHint(e.target.value)} />
+          </Field>
+          <IconPicker value={icon} onChange={setIcon} />
+          <fieldset>
+            <legend className="mb-1.5 font-semibold">Color</legend>
+            <div className="flex flex-wrap gap-2">
+              {HAPPENING_COLORS.map((c) => {
+                const style = KIND_COLORS[c];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={color === c}
+                    onClick={() => setColor(c)}
+                    className={`min-h-11 rounded-2xl border-2 px-3.5 text-sm font-extrabold ${style.fill} ${style.ink} ${color === c ? style.border : "border-transparent"}`}
+                  >
+                    {style.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <Segmented label="Lo normal es que dure" size="sm" options={WHEN_OPTIONS} value={defaultWhen} onChange={(v) => v && setWhen(v)} />
+          <Field label="Frase para los posts" htmlFor="catalog-hook" errors={errors.hook}>
+            <TextInput id="catalog-hook" value={hook} maxLength={24} placeholder="¡Lánzate!" onChange={(e) => setHook(e.target.value)} />
+          </Field>
+        </>
+      )}
+    </EntryForm>
+  );
+}
+
+/** Lo que ya está en tus visitas no se borra: perderías ese dato. */
+function DeleteUnused({ entry, deleteLabel, pending, onDelete }: { entry: DimensionEntry; deleteLabel: string; pending: boolean; onDelete: () => void }) {
+  if (entry.uses > 0) return <p className="text-sm text-forest">Ya lo usaste en tus visitas, así que no se puede borrar. Sí puedes cambiarle el nombre.</p>;
+  return (
+    <Button
+      variant="danger"
+      disabled={pending}
+      onClick={() => {
+        if (window.confirm(`¿Borrar «${entry.label}»?`)) onDelete();
+      }}
+    >
+      {deleteLabel}
+    </Button>
+  );
+}
+
 export function DimensionForm({ entry }: { entry?: DimensionEntry }) {
   return (
     <EntryForm
@@ -263,22 +387,35 @@ export function DimensionForm({ entry }: { entry?: DimensionEntry }) {
       save={(label) => saveDimension({ key: entry?.key, label })}
       remove={
         entry
-          ? (run, pending) =>
-              entry.uses > 0 ? (
-                <p className="text-sm text-forest">Ya lo calificaste en tus visitas, así que no se puede borrar. Sí puedes cambiarle el nombre.</p>
-              ) : (
-                <Button
-                  variant="danger"
-                  disabled={pending}
-                  onClick={() => {
-                    if (window.confirm(`¿Borrar «${entry.label}»?`)) run(() => deleteDimension(entry.key));
-                  }}
-                >
-                  Borrar aspecto
-                </Button>
-              )
+          ? (run, pending) => (
+              <DeleteUnused entry={entry} deleteLabel="Borrar aspecto" pending={pending} onDelete={() => run(() => deleteDimension(entry.key))} />
+            )
           : undefined
       }
     />
+  );
+}
+
+export function MoodForm({ entry }: { entry?: MoodEntry }) {
+  const [emoji, setEmoji] = useState(entry?.emoji ?? "");
+  return (
+    <EntryForm
+      initialLabel={entry?.label}
+      placeholder="Enamorado"
+      save={(label) => saveMood({ key: entry?.key, label, emoji })}
+      remove={
+        entry
+          ? (run, pending) => (
+              <DeleteUnused entry={entry} deleteLabel="Borrar estado" pending={pending} onDelete={() => run(() => deleteMood(entry.key))} />
+            )
+          : undefined
+      }
+    >
+      {(errors) => (
+        <Field label="Emoji" htmlFor="catalog-emoji" errors={errors.emoji}>
+          <TextInput id="catalog-emoji" value={emoji} maxLength={16} placeholder="🥰" onChange={(e) => setEmoji(e.target.value)} />
+        </Field>
+      )}
+    </EntryForm>
   );
 }

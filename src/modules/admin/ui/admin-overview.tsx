@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
-import { describeWhen, HAPPENING_KIND_ICONS, scheduleHappenings } from "@/modules/happenings/domain";
+import { describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { ChevronIcon, DownloadIcon, InstagramIcon, ListIcon, PlusIcon, SlidersIcon } from "@/shared/ui/icons";
 import { Card } from "@/shared/ui/page-shell";
 import { pendingWork, type AdminCafe } from "../domain/catalog";
@@ -102,7 +103,7 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
             <div key={h.id} className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-forest">
-                  {HAPPENING_KIND_ICONS[h.kind]} {h.cafe.name}
+                  <NamedIcon icon={h.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> {h.cafe.name}
                 </span>
                 <span className="block font-extrabold">{h.title}</span>
                 <span className="text-sm text-forest">{describeWhen(h, status, now)}</span>

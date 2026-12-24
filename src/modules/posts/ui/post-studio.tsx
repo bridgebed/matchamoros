@@ -8,7 +8,6 @@ import { Segmented } from "@/shared/ui/segmented";
 import {
   buildCaption,
   buildSlides,
-  DEFAULT_HOOK,
   EMPTY_TEXTS,
   type PostCafe,
   type PostFormat,
@@ -118,7 +117,7 @@ export function PostStudio({
       ) : null}
 
       {happening ? (
-        field("hook", "Frase grande", DEFAULT_HOOK[happening.kind], 24)
+        field("hook", "Frase grande", happening.kind.hook, 24)
       ) : (
         <>
           {field("tagline", "Qué es", "Café + ludoteca", 40)}

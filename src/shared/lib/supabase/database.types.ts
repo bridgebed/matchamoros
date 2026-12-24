@@ -204,6 +204,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      happening_kinds: {
+        Row: {
+          color: string;
+          default_when: string;
+          hint: string | null;
+          hook: string;
+          icon: string | null;
+          key: string;
+          label: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string;
+          default_when?: string;
+          hint?: string | null;
+          hook?: string;
+          icon?: string | null;
+          key: string;
+          label: string;
+          sort_order?: number;
+        };
+        Update: {
+          color?: string;
+          default_when?: string;
+          hint?: string | null;
+          hook?: string;
+          icon?: string | null;
+          key?: string;
+          label?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
       happenings: {
         Row: {
           cafe_id: string;
@@ -213,7 +247,7 @@ export type Database = {
           ends_on: string | null;
           id: string;
           is_published: boolean;
-          kind: Database["public"]["Enums"]["happening_kind"];
+          kind: string;
           link: string | null;
           price_mxn: number | null;
           starts_at: string | null;
@@ -231,7 +265,7 @@ export type Database = {
           ends_on?: string | null;
           id?: string;
           is_published?: boolean;
-          kind: Database["public"]["Enums"]["happening_kind"];
+          kind: string;
           link?: string | null;
           price_mxn?: number | null;
           starts_at?: string | null;
@@ -248,7 +282,7 @@ export type Database = {
           ends_on?: string | null;
           id?: string;
           is_published?: boolean;
-          kind?: Database["public"]["Enums"]["happening_kind"];
+          kind?: string;
           link?: string | null;
           price_mxn?: number | null;
           starts_at?: string | null;
@@ -264,6 +298,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "cafes";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "happenings_kind_fkey";
+            columns: ["kind"];
+            isOneToOne: false;
+            referencedRelation: "happening_kinds";
+            referencedColumns: ["key"];
           },
         ];
       };
@@ -393,6 +434,28 @@ export type Database = {
             referencedColumns: ["key"];
           },
         ];
+      };
+      moods: {
+        Row: {
+          emoji: string;
+          key: string;
+          label: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          emoji: string;
+          key: string;
+          label: string;
+          sort_order?: number;
+        };
+        Update: {
+          emoji?: string;
+          key?: string;
+          label?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
       };
       photos: {
         Row: {
@@ -613,6 +676,13 @@ export type Database = {
             referencedRelation: "cafes";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "visits_mood_fkey";
+            columns: ["mood"];
+            isOneToOne: false;
+            referencedRelation: "moods";
+            referencedColumns: ["key"];
+          },
         ];
       };
     };
@@ -662,7 +732,6 @@ export type Database = {
     Enums: {
       attribute_type: "boolean" | "enum" | "number" | "text";
       cafe_status: "active" | "temporarily_closed" | "closed";
-      happening_kind: "evento" | "promo" | "temporada";
       photo_owner: "cafe" | "menu_item" | "visit" | "happening";
     };
     CompositeTypes: {
@@ -796,7 +865,6 @@ export const Constants = {
     Enums: {
       attribute_type: ["boolean", "enum", "number", "text"],
       cafe_status: ["active", "temporarily_closed", "closed"],
-      happening_kind: ["evento", "promo", "temporada"],
       photo_owner: ["cafe", "menu_item", "visit", "happening"],
     },
   },

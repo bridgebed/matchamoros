@@ -4,22 +4,17 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DAY_NAME, DAY_SHORT, describeDays, WEEK_ORDER, type LocalMoment, type Weekday } from "@/modules/cafes/domain";
 import { Button, Field, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
 import { EyeIcon } from "@/shared/ui/icons";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { Segmented } from "@/shared/ui/segmented";
 import { SheetFooter } from "@/shared/ui/sheet";
 import { Switch } from "@/shared/ui/switch";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { deleteHappening, saveHappening } from "../actions/happening-actions";
-import { draftErrors, draftToInput, draftToPreview, emptyDraft, quickRanges, type HappeningDraft, type WhenMode } from "../domain/draft";
+import { draftErrors, draftToInput, draftToPreview, emptyDraft, quickRanges, type HappeningDraft } from "../domain/draft";
 import { happeningPhase, type HappeningPhase } from "../domain/schedule";
-import { HAPPENING_KINDS, type HappeningKind } from "../domain/schemas";
+import type { HappeningKind, WhenMode } from "../domain/schemas";
 import { HappeningTicket } from "./happening-ticket";
-import { KIND_STYLE } from "./kind-style";
-
-const KIND_COPY: Record<HappeningKind, { label: string; hint: string; placeholder: string; create: string; edit: string; save: string }> = {
-  evento: { label: "Evento", hint: "Música, catas", placeholder: "Noche de jazz", create: "Nuevo evento", edit: "Editar evento", save: "Guardar evento" },
-  promo: { label: "Promo", hint: "2x1, descuentos", placeholder: "2x1 en lattes", create: "Nueva promo", edit: "Editar promo", save: "Guardar promo" },
-  temporada: { label: "Temporada", hint: "Por tiempo limitado", placeholder: "Ponche de la casa", create: "Nuevo de temporada", edit: "Editar temporada", save: "Guardar" },
-};
+import { KIND_COLORS } from "./kind-style";
 
 const WHEN_OPTIONS: readonly { value: WhenMode; label: string }[] = [
   { value: "day", label: "Un día" },
@@ -49,12 +44,14 @@ function focusFirstError(errors: Record<string, string[]>) {
 export function HappeningForm({
   cafeId,
   initial,
+  kinds,
   now,
   onCancel,
   onDone,
 }: {
   cafeId: string;
   initial: HappeningDraft;
+  kinds: HappeningKind[];
   now: LocalMoment;
   onCancel: () => void;
   /** `phase`: en qué pestaña quedó lo guardado (nada si se borró). */
@@ -81,12 +78,11 @@ export function HappeningForm({
   const localErrors = attempted ? draftErrors(draft) : {};
   const serverErrors = save.result && !save.result.ok ? (save.result.fieldErrors ?? {}) : {};
   const errors: Record<string, string[] | undefined> = { ...serverErrors, ...localErrors };
-  const copy = KIND_COPY[draft.kind];
   const preview = draftToPreview(draft, now.date);
 
   // En algo nuevo, cambiar el tipo también cambia el "¿Cuándo?" típico; lo ya escrito se queda.
   const pickKind = (kind: HappeningKind) => {
-    if (draft.id || kind === draft.kind) return change({ kind });
+    if (draft.id || kind.key === draft.kind.key) return change({ kind });
     const { mode, startsOn, endsOn, weekdays, allDay, startsAt, endsAt } = emptyDraft(kind, now.date);
     change({ kind, mode, startsOn, endsOn, weekdays, allDay, startsAt, endsAt });
   };
@@ -104,7 +100,7 @@ export function HappeningForm({
   return (
     <div className="flex flex-col gap-5">
       <h3 ref={top} tabIndex={-1} className="font-serif text-xl font-semibold outline-none">
-        {draft.id ? copy.edit : copy.create}
+        {draft.id ? "Editar" : "Agregar"}: {draft.kind.label.toLowerCase()}
       </h3>
 
       <section aria-label="Vista previa" className="flex flex-col gap-2 rounded-3xl bg-leaf p-3">
@@ -117,21 +113,21 @@ export function HappeningForm({
 
       <fieldset>
         <Legend>¿Qué es?</Legend>
-        <div className="flex gap-2">
-          {HAPPENING_KINDS.map((kind) => {
-            const { Icon, fill, ink, border } = KIND_STYLE[kind];
-            const checked = draft.kind === kind;
+        <div className="grid grid-cols-3 gap-2">
+          {kinds.map((kind) => {
+            const { fill, ink, border } = KIND_COLORS[kind.color];
+            const checked = draft.kind.key === kind.key;
             return (
               <label
-                key={kind}
-                className={`flex min-h-24 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.25rem] border-2 p-2 text-center text-sm font-extrabold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest ${
+                key={kind.key}
+                className={`flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.25rem] border-2 p-2 text-center text-sm font-extrabold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest ${
                   checked ? `${border} ${fill}` : "border-latte bg-card"
                 }`}
               >
                 <input type="radio" name="hp-kind" className="sr-only" checked={checked} onChange={() => pickKind(kind)} />
-                <Icon size={26} className={ink} />
-                {KIND_COPY[kind].label}
-                <span className="text-xs font-semibold leading-tight">{KIND_COPY[kind].hint}</span>
+                <NamedIcon icon={kind.icon} size={26} className={ink} />
+                {kind.label}
+                {kind.hint ? <span className="text-xs font-semibold leading-tight">{kind.hint}</span> : null}
               </label>
             );
           })}
@@ -140,7 +136,7 @@ export function HappeningForm({
 
       <div className="flex flex-col gap-2">
         <Field label="Título" htmlFor="hp-title" errors={errors.title}>
-          <TextInput id="hp-title" maxLength={120} value={draft.title} placeholder={copy.placeholder} onChange={(e) => change({ title: e.target.value })} />
+          <TextInput id="hp-title" maxLength={120} value={draft.title} placeholder="2x1 en lattes, noche de jazz..." onChange={(e) => change({ title: e.target.value })} />
         </Field>
         {showDetails ? (
           <Field label="Detalles" htmlFor="hp-desc" errors={errors.description}>
@@ -205,7 +201,7 @@ export function HappeningForm({
 
       <SheetFooter onCancel={onCancel}>
         <Button disabled={save.pending} onClick={submit}>
-          {save.pending ? "Guardando..." : copy.save}
+          {save.pending ? "Guardando..." : "Guardar"}
         </Button>
       </SheetFooter>
     </div>

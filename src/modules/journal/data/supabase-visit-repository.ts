@@ -2,10 +2,11 @@ import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient, Json } from "@/shared/lib/supabase/types";
 import { toSaveVisitArgs, type VisitInput } from "../domain/schemas";
-import type { RatingDimension, Visit, VisitRepository } from "./visit-repository";
+import type { Mood, RatingDimension, Visit, VisitRepository } from "./visit-repository";
 
 const VISIT_SELECT = `
-  id, cafe_id, visited_at, companions, mood, weather, spent_mxn, notes,
+  id, cafe_id, visited_at, companions, weather, spent_mxn, notes,
+  mood:moods(key, label, emoji),
   cafes(name),
   visit_ratings(dimension_key, score),
   tastings(id, menu_item_id, free_name, score, acidity, body, sweetness, flavor_notes, would_order_again, notes, sort_order, menu_items(name))
@@ -16,7 +17,7 @@ type VisitRow = {
   cafe_id: string;
   visited_at: string;
   companions: string | null;
-  mood: string | null;
+  mood: Mood | null;
   weather: string | null;
   spent_mxn: number | null;
   notes: string | null;
@@ -109,6 +110,12 @@ export class SupabaseVisitRepository implements VisitRepository {
     const { data, error } = await this.db.from("rating_dimensions").select("*").order("sort_order");
     if (error) throw toRepositoryError(error, "No se pudieron cargar las calificaciones");
     return data.map((d) => ({ key: d.key, label: d.label, sortOrder: d.sort_order }));
+  }
+
+  async listMoods(): Promise<Mood[]> {
+    const { data, error } = await this.db.from("moods").select("key, label, emoji").order("sort_order");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar los estados de ánimo");
+    return data;
   }
 
   async save(input: VisitInput): Promise<{ id: string }> {

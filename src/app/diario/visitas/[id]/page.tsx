@@ -36,17 +36,18 @@ async function VisitView({ params }: Pick<PageProps<"/diario/visitas/[id]">, "pa
     const visit = await visits.getById(id);
     if (!visit) return null;
     const [cafes, menu, photos] = await Promise.all([getCafeRepository(), getMenuRepository(), getPhotoRepository()]);
-    const [dimensions, cafeList, menuItems, visitPhotos] = await Promise.all([
+    const [dimensions, moods, cafeList, menuItems, visitPhotos] = await Promise.all([
       visits.listRatingDimensions(),
+      visits.listMoods(),
       cafes.listForAdmin(),
       menu.listByCafe(visit.cafeId),
       photos.listForOwner("visit", visit.id),
     ]);
-    return { visit, dimensions, cafeList, menuItems, visitPhotos };
+    return { visit, dimensions, moods, cafeList, menuItems, visitPhotos };
   });
   if (result.error !== null) return <LoadError message={result.error} />;
   if (!result.data) notFound();
-  const { visit, dimensions, cafeList, menuItems, visitPhotos } = result.data;
+  const { visit, dimensions, moods, cafeList, menuItems, visitPhotos } = result.data;
 
   return (
     <div className="flex flex-col gap-3">
@@ -68,6 +69,7 @@ async function VisitView({ params }: Pick<PageProps<"/diario/visitas/[id]">, "pa
           <VisitForm
             cafes={cafeList.map((c) => ({ id: c.id, name: c.name }))}
             dimensions={dimensions}
+            moods={moods}
             visit={{ data: visit, visitedAt: toLocalInputValue(new Date(visit.visitedAt), APP_TIME_ZONE) }}
             initialMenu={menuItems.map((i) => ({ id: i.id, name: i.name }))}
           />

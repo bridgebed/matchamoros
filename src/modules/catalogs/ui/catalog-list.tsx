@@ -99,7 +99,7 @@ export function CatalogList({
                 {group.headForm && !order ? <EditGroup title={group.title}>{group.headForm}</EditGroup> : null}
               </div>
             ) : null}
-            {group.items.length === 0 ? <p className="text-sm text-forest">Todavía no tiene categorías.</p> : null}
+            {group.items.length === 0 ? <p className="text-sm text-forest">Todavía no hay nada aquí.</p> : null}
             {order
               ? sortByKeys(group.items, order).map((item, i) => (
                   <div key={item.key} className="flex min-h-16 items-center gap-1 rounded-3xl bg-card py-2 pl-4 pr-2 shadow-soft">

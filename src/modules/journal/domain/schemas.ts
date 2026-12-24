@@ -1,16 +1,7 @@
 import { z } from "zod";
 import { fromLocalInputValue, isLocalInputValue } from "@/shared/lib/datetime";
 
-/** Ánimos sugeridos; se guardan como texto para poder agregar más sin migrar. */
-export const MOODS = [
-  { key: "feliz", label: "Feliz", emoji: "😊" },
-  { key: "tranquilo", label: "Tranquilo", emoji: "😌" },
-  { key: "productivo", label: "Productivo", emoji: "💻" },
-  { key: "social", label: "Social", emoji: "🗣️" },
-  { key: "inspirado", label: "Inspirado", emoji: "✨" },
-  { key: "cansado", label: "Cansado", emoji: "🥱" },
-] as const;
-
+/** El clima se guarda como texto; los estados de ánimo vienen de la tabla `moods`. */
 export const WEATHERS = [
   { key: "soleado", label: "Soleado", emoji: "☀️" },
   { key: "nublado", label: "Nublado", emoji: "☁️" },

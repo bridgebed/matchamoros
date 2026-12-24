@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { AttributeIcon } from "@/modules/cafes";
 import { DAY_NAME, describeSpecialDay, scheduleRows, specialDayLabel, upcomingSpecialDays, type LocalMoment } from "@/modules/cafes/domain";
 import { HappeningTicket } from "@/modules/happenings";
 import { scheduleHappenings, type ScheduledHappening } from "@/modules/happenings/domain";
 import { groupBy } from "@/shared/lib/collections";
 import { BeanIcon, HeartIcon } from "@/shared/ui/icons";
+import { NamedIcon } from "@/shared/ui/named-icon";
 import { Card } from "@/shared/ui/page-shell";
 import { describeOpenState, openState, PRICE_LEVEL_LABELS } from "../domain/status";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "../domain/types";
@@ -85,7 +85,7 @@ export function CafeProfile({
             <ul className={`flex flex-wrap gap-2 ${cafe.description ? "mt-3" : ""}`}>
               {chips.map((c) => (
                 <li key={c.key} className="inline-flex items-center gap-1.5 rounded-full bg-leaf px-3 py-1.5 text-sm font-bold">
-                  <AttributeIcon icon={c.icon} size={16} />
+                  <NamedIcon icon={c.icon} size={16} />
                   {c.text}
                 </li>
               ))}

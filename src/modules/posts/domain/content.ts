@@ -1,5 +1,5 @@
 import { scheduleRows, type OpeningShift } from "@/modules/cafes/domain";
-import { describeRule, formatShortDate, type Happening, type HappeningKind } from "@/modules/happenings/domain";
+import { describeRule, formatShortDate, type Happening } from "@/modules/happenings/domain";
 import { formatMxn } from "@/shared/lib/money";
 
 /** "diario": parecido al sitio, para el día a día. "especial": rótulo completo, para promos y fechas. */
@@ -46,9 +46,6 @@ export interface PostTexts {
 
 export const EMPTY_TEXTS: PostTexts = { tagline: "", cardNumber: "", idealFor: "", noteTitle: "", note: "", hook: "" };
 
-/** Frase grande de cada tipo, si no se escribe otra. */
-export const DEFAULT_HOOK: Record<HappeningKind, string> = { promo: "¡Sí hay!", evento: "¡Lánzate!", temporada: "¡Ya llegó!" };
-
 export type Slide =
   | { kind: "cover"; eyebrow: string; title: string; tagline: string; place: string }
   | { kind: "facts"; rows: { label: string; text: string }[]; stub: string; detail: string }
@@ -94,7 +91,7 @@ export function buildSlides(cafe: PostCafe, happening: PostHappening | null, for
     return [
       {
         kind: "happening",
-        hook: t.hook || DEFAULT_HOOK[happening.kind],
+        hook: t.hook || happening.kind.hook,
         title: happening.title,
         detail: [happeningWhen(happening), price].filter(Boolean).join(" · "),
         where: `${cafe.name}, ${place(cafe)}`,
@@ -136,7 +133,7 @@ export function buildSlides(cafe: PostCafe, happening: PostHappening | null, for
 export function buildCaption(cafe: PostCafe, happening: PostHappening | null, texts: PostTexts, url: string): string {
   const name = cafe.instagram ? `${cafe.name} (@${cafe.instagram})` : cafe.name;
   const intro = happening
-    ? [`${texts.hook.trim() || DEFAULT_HOOK[happening.kind]} ${happening.title}`, happeningWhen(happening)]
+    ? [`${texts.hook.trim() || happening.kind.hook} ${happening.title}`, happeningWhen(happening)]
     : [texts.tagline.trim(), texts.note.trim()];
   return [
     [name, ...intro].filter(Boolean).join("\n"),

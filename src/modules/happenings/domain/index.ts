@@ -18,13 +18,14 @@ export {
   type ScheduledHappening,
 } from "./schedule";
 export {
-  HAPPENING_KIND_ICONS,
-  HAPPENING_KIND_LABELS,
-  HAPPENING_KINDS,
+  HAPPENING_COLORS,
   happeningInputSchema,
+  WHEN_MODES,
   type Happening,
+  type HappeningColor,
   type HappeningInput,
   type HappeningKind,
+  type WhenMode,
 } from "./schemas";
 export {
   draftErrors,
@@ -37,5 +38,4 @@ export {
   type HappeningDraft,
   type HappeningIdea,
   type QuickRange,
-  type WhenMode,
 } from "./draft";

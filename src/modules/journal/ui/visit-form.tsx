@@ -7,8 +7,8 @@ import { fromLocalInputValue, toLocalInputValue } from "@/shared/lib/datetime";
 import { Button, Field, Select, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { loadMenuOptions, saveVisit, type MenuOption } from "../actions/visit-actions";
-import type { RatingDimension, Visit } from "../data/visit-repository";
-import { MOODS, TASTING_SCALES, WEATHERS } from "../domain/schemas";
+import type { Mood, RatingDimension, Visit } from "../data/visit-repository";
+import { TASTING_SCALES, WEATHERS } from "../domain/schemas";
 import { parseFlavorNotes } from "../domain/summary";
 import { idbOutbox } from "../offline/idb-outbox";
 import { isNetworkError } from "../offline/outbox";
@@ -63,7 +63,7 @@ function toDraft(visit: Visit, visitedAtLocal: string): VisitDraft {
     cafeId: visit.cafeId,
     visitedAt: visitedAtLocal,
     companions: visit.companions ?? "",
-    mood: visit.mood ?? "",
+    mood: visit.mood?.key ?? "",
     weather: visit.weather ?? "",
     spentMxn: visit.spentMxn === null ? "" : String(visit.spentMxn),
     notes: visit.notes ?? "",
@@ -112,6 +112,7 @@ function toPayload(d: VisitDraft) {
 export interface VisitFormProps {
   cafes: { id: string; name: string }[];
   dimensions: RatingDimension[];
+  moods: Mood[];
   /** Para una visita nueva: id generado de antemano y hora local actual. */
   newVisit?: { id: string; visitedAt: string; cafeId?: string };
   /** Para editar: la visita y su hora local ya convertida. */
@@ -119,7 +120,7 @@ export interface VisitFormProps {
   initialMenu?: MenuOption[];
 }
 
-export function VisitForm({ cafes, dimensions, newVisit, visit, initialMenu = [] }: VisitFormProps) {
+export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMenu = [] }: VisitFormProps) {
   const [draft, setDraft] = useState<VisitDraft>(() =>
     visit
       ? toDraft(visit.data, visit.visitedAt)
@@ -275,7 +276,7 @@ export function VisitForm({ cafes, dimensions, newVisit, visit, initialMenu = []
         />
       </Field>
 
-      <ChipPicker label="¿Cómo te sentías?" options={MOODS} value={draft.mood} onChange={(v) => set("mood", v)} />
+      <ChipPicker label="¿Cómo te sentías?" options={moods} value={draft.mood} onChange={(v) => set("mood", v)} />
       <ChipPicker label="Clima" options={WEATHERS} value={draft.weather} onChange={(v) => set("weather", v)} />
 
       <section className="flex flex-col gap-3">
