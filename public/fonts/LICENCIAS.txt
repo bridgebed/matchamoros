@@ -1,0 +1,5 @@
+Tipografías con licencia SIL Open Font License 1.1 (https://openfontlicense.org).
+
+fraunces-soft-bold.woff2  Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces). Instancia fija (SOFT 100, wght 700, opsz 144) y recortada a latín.
+ranchers.woff2            Copyright 2012 Pablo Impallari, Brenda Gallo, con el nombre reservado Ranchers. Subconjunto latín de Google Fonts.
+shrikhand.woff2           Copyright 2015 Jonny Pinhorn. Subconjunto latín de Google Fonts.
