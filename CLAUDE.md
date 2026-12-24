@@ -1,0 +1,100 @@
+@AGENTS.md
+
+# Matchamoros: guía para trabajar en el código
+
+PWA de cultura de café en Matamoros con dos partes: un **diario privado** (`/diario`, solo el dueño) y un **directorio público** de cafeterías. Lo que se captura en el diario alimenta el directorio. Se usa sobre todo en el celular y debe costar $0 (planes gratuitos).
+
+Lee esto antes de explorar; abre solo los archivos del módulo que vas a tocar. La puesta en marcha (Supabase, Vercel, correo) está en `README.md`.
+
+## Convenciones generales
+
+- Textos de la interfaz, comentarios, commits y PRs en español de México. Identificadores en inglés.
+- Prefiere código propio y pequeño antes que otra dependencia o un servicio de pago.
+- Simple, sin duplicar: busca primero en `src/shared/` antes de crear un helper o componente.
+
+## Comandos
+
+```bash
+npm ci             # también copia el worker de MapLibre a public/vendor/
+npm run lint       # incluye las fronteras entre módulos
+npm run typecheck
+npm test           # Vitest; un solo archivo: npx vitest run <ruta>
+npm run build
+```
+
+El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; sirven valores de ejemplo (ver `.github/workflows/ci.yml`), no se conecta a la base.
+
+## Dónde está cada cosa
+
+| Pantalla | Ruta en `src/app/` | Módulo principal |
+| --- | --- | --- |
+| Descubrir (inicio) | `(public)/page.tsx` | `directory` (`ui/discover.tsx`) |
+| Directorio: lista, mapa, filtros | `directorio/` | `directory` (`ui/directory.tsx`) |
+| Ficha pública | `c/[slug]/` | `directory` (`ui/cafe-profile.tsx`) |
+| Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
+| Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `menu`, `photos`, `happenings` y `journal` |
+| Entrar y cuenta | `login/`, `auth/`, `diario/cuenta/` | `auth` |
+
+Módulos en `src/modules/`:
+
+- `auth`: correo y contraseña, con código por correo como respaldo. No hay registro público.
+- `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
+- `menu`: productos, precios por presentación con historial, importador JSON.
+- `photos`: se comprimen en el celular y suben directo a Storage.
+- `happenings`: eventos, promos y temporada.
+- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`).
+- `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
+
+Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Sheet`, `SheetRow`, `ToastProvider`, `Segmented`, `Switch`, campos en `form.tsx`, íconos).
+
+## Anatomía de un módulo
+
+```
+domain/     Reglas y esquemas zod. Puro: sin React, Next ni Supabase. Aquí van las pruebas.
+data/       Interfaz del repositorio + implementación Supabase*. index.ts da la fábrica get*Repository().
+actions/    Server Actions ("use server").
+ui/         Componentes.
+index.ts    API pública    ·    server.ts    API solo para el servidor
+```
+
+Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules/<m>/domain` (ESLint lo exige). Dentro del módulo, rutas relativas. Las páginas de `src/app/` solo cargan datos y componen módulos.
+
+## Patrones que hay que seguir
+
+**Escribir datos (Server Action):** valida con zod, envuelve en `runAction` (revisa la sesión y traduce errores) y devuelve `ActionResult`. Si cambia algo visible en el directorio, llama `invalidateDirectory()`; para actualizar la pantalla actual, `refresh()`. En el cliente se usa `useActionFeedback`. Ejemplo: `src/modules/happenings/actions/happening-actions.ts`.
+
+**Leer datos:** en un Server Component dentro de `<Suspense>`, con `loadOrError(...)` y `<LoadError>`. Los repositorios lanzan `RepositoryError` mediante `toRepositoryError`.
+
+**Caché (Cache Components activo en `next.config.ts`):**
+- Lo que depende de la petición (cookies, hora actual) va dentro de `<Suspense>`; antes de `new Date()` en el servidor, `await connection()`.
+- No lances errores esperados dentro de `"use cache"`: pierden su clase y tumban la página en producción. Devuélvelos como dato y relánzalos afuera, como en `src/modules/directory/data/index.ts`.
+- Dentro de `"use cache"` usa `createPublicClient()` (sin cookies), nunca el cliente de sesión.
+- Tras un cambio, la primera visita al directorio puede ver todavía lo anterior: es a propósito (`revalidateTag(..., "max")`).
+
+**Fechas y horarios:** todo se evalúa en `APP_TIME_ZONE` (`America/Matamoros`), con `toLocalMoment` y `src/shared/lib/datetime.ts`; no uses la zona del servidor. Días: 0 = domingo. Un turno con cierre menor o igual a la apertura termina al día siguiente. "Abierto ahora" y la vigencia de promos se calculan en cada visita, no en caché.
+
+**Sin señal:** `public/sw.js` está escrito a mano; sube `VERSION` cuando lo cambies. Las visitas se encolan en IndexedDB y `save_visit()` es idempotente por el id que genera el celular: conserva ese id al reintentar.
+
+**Mapa:** carga MapLibre siempre con `loadMapLibre()` (`src/shared/lib/map-client.ts`); sin su worker el mapa no aparece. Nominatim admite máximo una consulta por segundo.
+
+## Base de datos
+
+- El esquema vive en `supabase/migrations/`. No edites una migración que ya está en `main`: crea otra `AAAAMMDDHHMMSS_nombre.sql`.
+- El dueño aplica las migraciones a mano en el SQL Editor de Supabase. Si un PR trae una, dilo al inicio de la descripción: sin ella la app muestra "la base de datos no está al día".
+- Cada tabla nueva lleva RLS, políticas y `grant` explícitos para `anon`/`authenticated`. Sin grants, Postgres responde 42501 antes de llegar a RLS.
+- La seguridad está en RLS, no en la interfaz: el público lee solo lo publicado, `is_admin()` escribe el catálogo y cada quien ve solo sus visitas.
+- Actualiza también `src/shared/lib/supabase/database.types.ts` (`npm run db:types`, requiere el proyecto enlazado).
+- Los datos de referencia van en la migración, de forma idempotente. Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna.
+- `cafes.lat` y `cafes.lng` son columnas generadas; se escribe `location`.
+
+## Diseño "Sobremesa"
+
+- Colores, tipografías y sombras: tokens de `@theme` en `src/app/globals.css`. Úsalos (`bg-forest`, `text-ink`, `bg-card`) en vez de valores sueltos.
+- `font-serif` (Fraunces) para títulos, `font-sans` (Nunito) para el cuerpo, `font-hand` (Caveat) solo para notas del diario.
+- Verde `forest` para la acción principal; terracota `clay` solo para la acción especial.
+- Primero celular: áreas táctiles de 44 px o más. El diseño de escritorio empieza en `lg` (1024 px).
+- La edición se hace en hojas (`SheetRow` abre un `Sheet`) y el resultado se avisa con un toast.
+
+## Mantener esta guía
+
+Si un cambio agrega un módulo, una pantalla o una regla, o deja algo de aquí desactualizado, corrígelo en el mismo PR. Que siga corta: reglas y mapa, no historial ni detalles que se ven en el código.
