@@ -110,6 +110,28 @@ export type Database = {
           },
         ];
       };
+      cafe_managers: {
+        Row: { cafe_id: string; created_at: string; user_id: string };
+        ComputedFields: never;
+        Insert: { cafe_id: string; created_at?: string; user_id: string };
+        Update: { cafe_id?: string; created_at?: string; user_id?: string };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_managers_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cafe_managers_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cafe_special_days: {
         Row: {
           cafe_id: string;
@@ -766,6 +788,8 @@ export type Database = {
           visit_count: number;
         }[];
       };
+      manages_cafe: { Args: { p_cafe_id: string }; Returns: boolean };
+      manages_cafe_file: { Args: { p_name: string }; Returns: boolean };
       my_access: { Args: Record<PropertyKey, never>; Returns: string | null };
       owns_visit: { Args: { p_visit_id: string }; Returns: boolean };
       owns_visit_file: { Args: { p_name: string }; Returns: boolean };
@@ -787,6 +811,10 @@ export type Database = {
       save_visit: {
         Args: { p_ratings: Json; p_tastings: Json; p_visit: Json };
         Returns: string;
+      };
+      set_cafe_manager: {
+        Args: { p_cafe_id: string; p_manages: boolean; p_user_id: string };
+        Returns: undefined;
       };
       set_user_access: {
         Args: { p_status: Database["public"]["Enums"]["access_status"]; p_user_id: string };

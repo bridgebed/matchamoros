@@ -1,6 +1,6 @@
-import { toRepositoryError } from "@/shared/lib/errors";
+import { isMissingTable, toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
-import type { AccessStatus, AppUser } from "../domain/user";
+import type { AccessStatus, AppUser, CafeAssignment } from "../domain/user";
 import type { UserRepository } from "./user-repository";
 
 export class SupabaseUserRepository implements UserRepository {
@@ -42,5 +42,25 @@ export class SupabaseUserRepository implements UserRepository {
     const { data, error } = await this.db.rpc("delete_requests", { p_user_ids: userIds });
     if (error) throw toRepositoryError(error, "No se pudieron borrar las solicitudes");
     return data;
+  }
+
+  async listAssignments(cafeId?: string): Promise<CafeAssignment[]> {
+    let query = this.db.from("cafe_managers").select("cafe_id, user_id, cafes(name), profiles(display_name)").order("created_at");
+    if (cafeId) query = query.eq("cafe_id", cafeId);
+    const { data, error } = await query;
+    // Sin la migración todavía no hay encargados; lo demás debe seguir abriendo.
+    if (error && isMissingTable(error)) return [];
+    if (error) throw toRepositoryError(error, "No se pudieron cargar los encargados");
+    return data.map((m) => ({
+      cafeId: m.cafe_id,
+      cafeName: m.cafes?.name ?? "Cafetería",
+      userId: m.user_id,
+      userName: m.profiles?.display_name ?? "Sin nombre",
+    }));
+  }
+
+  async setManager(cafeId: string, userId: string, manages: boolean): Promise<void> {
+    const { error } = await this.db.rpc("set_cafe_manager", { p_cafe_id: cafeId, p_user_id: userId, p_manages: manages });
+    if (error) throw toRepositoryError(error, "No se pudo cambiar quién la administra");
   }
 }

@@ -11,12 +11,31 @@ import { useNotify } from "@/shared/ui/toast";
 import { ShowMoreList } from "@/shared/ui/show-more-list";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { deleteRequests, setUserAccess } from "../actions/user-actions";
-import { groupUsers, MAX_REQUESTS, type AppUser } from "../domain/user";
+import { groupUsers, MAX_REQUESTS, type AppUser, type CafeAssignment } from "../domain/user";
+import { ManagedCafesEditor, type CafeOption } from "./managed-cafes-editor";
 
 const visits = (n: number) => (n === 1 ? "1 visita" : `${n} visitas`);
 
 /** Solicitudes por aprobar, quién tiene acceso y a quién se le quitó. `today` es la fecha local. */
-export function UsersPanel({ users, today }: { users: AppUser[]; today: string }) {
+export function UsersPanel({
+  users,
+  assignments,
+  cafes,
+  today,
+}: {
+  users: AppUser[];
+  assignments: CafeAssignment[];
+  /** Todas las cafeterías, para asignarlas. */
+  cafes: CafeOption[];
+  today: string;
+}) {
+  const managedBy = (u: AppUser) => assignments.filter((a) => a.userId === u.id);
+  const activeSummary = (u: AppUser) => {
+    const managed = managedBy(u).map((a) => a.cafeName);
+    return [u.isAdmin ? "Administrador" : null, managed.length ? `Administra ${managed.join(", ")}` : null, visits(u.visitCount)]
+      .filter(Boolean)
+      .join(" · ");
+  };
   const { requests, active, blocked } = groupUsers(users);
   return (
     <>
@@ -43,8 +62,9 @@ export function UsersPanel({ users, today }: { users: AppUser[]; today: string }
           items={active.map((u) => ({
             key: u.id,
             node: (
-              <SheetRow title={u.name} summary={`${u.isAdmin ? "Administrador · " : ""}${visits(u.visitCount)}`}>
+              <SheetRow title={u.name} summary={activeSummary(u)}>
                 <UserDetail user={u} today={today} />
+                {u.isAdmin ? null : <ManagedCafesEditor user={u} managed={managedBy(u)} cafes={cafes} />}
               </SheetRow>
             ),
           }))}
@@ -171,8 +191,8 @@ function UserDetail({ user, today }: { user: AppUser; today: string }) {
         <>
           <p className="text-sm text-forest">
             {hasAccess
-              ? "Si le quitas el acceso ya no podrá ver ni guardar visitas. No se borran: vuelven si se lo devuelves."
-              : "Al darle acceso podrá usar su diario; no podrá editar cafeterías."}
+              ? "Si le quitas el acceso ya no podrá usar su diario ni editar cafeterías. No se borra nada: todo vuelve si se lo devuelves."
+              : "Al darle acceso podrá usar su diario y editar las cafeterías que le hayas asignado."}
           </p>
           <Button
             variant={hasAccess ? "danger" : "primary"}

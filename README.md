@@ -79,6 +79,13 @@ npm run dev
 - `CI`: lint, typecheck, pruebas y build en cada push y PR.
 - `Mantener Supabase activo`: llama a `public.ping()` cada día para que el plan Free no pause el proyecto. Necesita los secretos `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (Settings > Secrets and variables > Actions).
 
+### Dar acceso a una cafetería
+
+1. La persona crea su cuenta en **Diario > Solicitar acceso** (`/login/solicitar`).
+2. En **Administración > Usuarios**, dale acceso; luego toca su nombre y asígnale su cafetería.
+
+Al entrar a su diario verá su cafetería y podrá editar datos, horario, menú, promos y fotos (hasta 20). Los cambios se ven de inmediato. No puede publicarla ni ocultarla, ni abrir el resto del panel. Para quitarle la cafetería, usa **Quitar** en el mismo lugar.
+
 ### Nuevas migraciones
 
 Cada vez que llegue un archivo nuevo a `supabase/migrations/`, aplícalo con `npm run db:push` o pegándolo en el **SQL Editor**. Las migraciones traen los datos de referencia que la app necesita (categorías del menú y atributos), así que no hace falta volver a correr el seed.
