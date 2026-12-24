@@ -179,7 +179,7 @@ export function CafeProfile({
             </span>
           </p>
         ) : null}
-        <DirectionsButton to={{ lat: cafe.lat, lng: cafe.lng }} />
+        <DirectionsButton cafeId={cafe.id} to={{ lat: cafe.lat, lng: cafe.lng }} />
       </ProfileHero>
 
       <QuickActions cafe={cafe} />

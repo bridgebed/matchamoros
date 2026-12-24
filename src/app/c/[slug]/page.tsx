@@ -9,6 +9,7 @@ import { LoyaltyStrip } from "@/modules/loyalty";
 import { loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { CafeJournalStrip } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
+import { TrackView } from "@/modules/stats";
 import { getAccess } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
@@ -73,27 +74,30 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
   if (!cafe) notFound();
   const loyalty = (await loadLoyaltyPrograms()).find((p) => p.cafeId === cafe.id);
   return (
-    <CafeProfile
-      cafe={cafe}
-      now={toLocalMoment(new Date(), APP_TIME_ZONE)}
-      attributes={data.attributes}
-      categories={data.categories}
-      back={<BackToDirectory iconOnly />}
-      notice={
-        suerte ? (
-          <p role="status" className="flex items-center gap-2 self-start rounded-full bg-clay px-3.5 py-1.5 text-sm font-extrabold text-clay-ink">
-            <DiceIcon size={18} />
-            ¡Te tocó esta! Está abierta ahora.
-          </p>
-        ) : null
-      }
-      loyalty={loyalty ? <LoyaltyStrip program={loyalty} /> : null}
-      journal={
-        <Suspense fallback={null}>
-          <OwnJournal cafeId={cafe.id} />
-        </Suspense>
-      }
-    />
+    <>
+      <TrackView cafeId={cafe.id} />
+      <CafeProfile
+        cafe={cafe}
+        now={toLocalMoment(new Date(), APP_TIME_ZONE)}
+        attributes={data.attributes}
+        categories={data.categories}
+        back={<BackToDirectory iconOnly />}
+        notice={
+          suerte ? (
+            <p role="status" className="flex items-center gap-2 self-start rounded-full bg-clay px-3.5 py-1.5 text-sm font-extrabold text-clay-ink">
+              <DiceIcon size={18} />
+              ¡Te tocó esta! Está abierta ahora.
+            </p>
+          ) : null
+        }
+        loyalty={loyalty ? <LoyaltyStrip program={loyalty} /> : null}
+        journal={
+          <Suspense fallback={null}>
+            <OwnJournal cafeId={cafe.id} />
+          </Suspense>
+        }
+      />
+    </>
   );
 }
 

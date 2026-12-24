@@ -1,11 +1,15 @@
-import { FORMAT_SIZE, type PostFormat, type PostStyle, type Slide } from "../../domain/content";
+import { FORMAT_SIZE, type PostFormat, type Slide } from "../../domain/content";
 import { awning, circle, dashedLine, mug, panel, postmark, rays, stamp, tileStrip } from "./ornaments";
 import { drawStack, stackHeight, textBlock, type TextOptions } from "./text";
-import { COLOR, HAND, NUNITO, THEMES, type Extrude, type Lettering, type Theme } from "./theme";
+import { COLOR, HAND, NUNITO, type Extrude, type Lettering, type Theme } from "./theme";
 
 export interface PostAssets {
   photo: ImageBitmap | null;
   logo: ImageBitmap | null;
+  /** Quién firma: @matchamoros o la cafetería. */
+  author: string;
+  /** Lo que va arriba de la firma en la nota. */
+  byline: string;
 }
 
 /** Todo lo que un dibujo necesita, para no pasar seis parámetros a cada función. */
@@ -20,13 +24,13 @@ const MARGIN = 72;
 const INNER = 1080 - MARGIN * 2;
 
 /** Dibuja una imagen completa en el lienzo. */
-export function drawSlide(canvas: HTMLCanvasElement, slide: Slide, format: PostFormat, style: PostStyle, assets: PostAssets) {
+export function drawSlide(canvas: HTMLCanvasElement, slide: Slide, format: PostFormat, theme: Theme, assets: PostAssets) {
   const { width, height } = FORMAT_SIZE[format];
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Este navegador no pudo crear la imagen");
-  const scene: Scene = { ctx, theme: THEMES[style], width, height, ...assets };
+  const scene: Scene = { ctx, theme, width, height, ...assets };
   if (slide.kind === "cover") drawCover(scene, slide);
   else if (slide.kind === "facts") drawFacts(scene, slide);
   else if (slide.kind === "note") drawNote(scene, slide);
@@ -70,12 +74,13 @@ function floor(scene: Scene, offset = 0) {
   return y;
 }
 
-/** Logo y @matchamoros, al centro o pegado a un lado. */
+/** Logo y firma, al centro o pegado a un lado. */
 function signature(scene: Scene, y: number, options: { side?: "left" | "right"; color?: string } = {}) {
-  const { ctx, logo, width } = scene;
+  const { ctx, logo, author, width } = scene;
   const { side, color = COLOR.ink } = options;
-  const handle = text(scene, "@matchamoros", NUNITO(800), { size: 38, color });
-  const total = 108 + handle.width;
+  const handle = text(scene, author, NUNITO(800), { size: 38, color, width: 640, maxLines: 1 });
+  const room = logo ? 108 : 0;
+  const total = room + handle.width;
   const x = side === "left" ? MARGIN : side === "right" ? width - MARGIN - total : (width - total) / 2;
   if (logo) {
     // El archivo trae esquinas de fondo: se recorta en círculo.
@@ -86,7 +91,7 @@ function signature(scene: Scene, y: number, options: { side?: "left" | "right"; 
     ctx.drawImage(logo, x, y, 88, 88);
     ctx.restore();
   }
-  handle.draw(x + 108, y + (88 - handle.height) / 2);
+  handle.draw(x + room, y + (88 - handle.height) / 2);
 }
 
 /** Invitación y un hueco libre para el sticker de enlace, que solo se puede poner desde Instagram. */
@@ -130,7 +135,7 @@ function drawCover(scene: Scene, slide: SlideOf<"cover">) {
 
 function drawFacts(scene: Scene, slide: SlideOf<"facts">) {
   const { ctx, theme } = scene;
-  const background = theme.special ? theme.forest : COLOR.leaf;
+  const background = theme.special ? theme.forest : theme.leaf;
   const [x, width, cut] = [124, 832, 1006];
   fill(scene, background);
   panel(ctx, MARGIN, MARGIN, INNER, 1206, 48, COLOR.card);
@@ -177,7 +182,7 @@ function drawFacts(scene: Scene, slide: SlideOf<"facts">) {
 }
 
 function drawNote(scene: Scene, slide: SlideOf<"note">) {
-  const { ctx, theme } = scene;
+  const { ctx, theme, byline } = scene;
   const background = theme.special ? COLOR.mustard : COLOR.butter;
   fill(scene, background);
   mug(ctx, theme, 530, 760, 500);
@@ -194,7 +199,7 @@ function drawNote(scene: Scene, slide: SlideOf<"note">) {
     note = text(scene, slide.body, HAND, { size, minSize: size, color: COLOR.ink, width: 860, maxLines: Math.floor((770 - top) / (size * HAND.lineHeight)) });
   }
   note.draw(MARGIN, top);
-  text(scene, "Del diario de", NUNITO(800), { size: 36, color: theme.special ? COLOR.ink : theme.clayText }).draw(MARGIN, 1126);
+  text(scene, byline, NUNITO(800), { size: 36, color: theme.special ? COLOR.ink : theme.clayText }).draw(MARGIN, 1126);
   signature(scene, 1190, { side: "left" });
 }
 
@@ -208,7 +213,7 @@ function drawClosing(scene: Scene, slide: SlideOf<"closing">) {
 
   const [x, y, w, h] = [120, special ? 400 : 385, 840, 340];
   const nail = y - 230;
-  ctx.strokeStyle = special ? theme.forest : COLOR.leaf;
+  ctx.strokeStyle = special ? theme.forest : theme.leaf;
   ctx.lineWidth = 9;
   ctx.lineCap = "round";
   ctx.stroke(new Path2D(`M270 ${y + 10} 540 ${nail} 810 ${y + 10}`));

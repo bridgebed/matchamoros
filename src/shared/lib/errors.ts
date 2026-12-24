@@ -42,6 +42,9 @@ export function toRepositoryError(error: PostgrestLikeError, context: string): R
 /** La tabla aún no existe: el código se publicó antes de aplicar su migración. PGRST200 sale si la consulta incluye tablas relacionadas. */
 export const isMissingTable = (error: { code?: string }) => ["42P01", "PGRST200", "PGRST205"].includes(error.code ?? "");
 
+/** Lo mismo, para una función de la base. */
+export const isMissingFunction = (error: { code?: string }) => error.code === "42883" || error.code === "PGRST202";
+
 /** Resultado estándar de las Server Actions (DRY). */
 export type ActionResult<T = undefined> =
   | { ok: true; data: T; message?: string }

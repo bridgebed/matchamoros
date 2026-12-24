@@ -42,3 +42,26 @@ export async function setCafeManager(cafeId: string, userId: string, manages: bo
     return { ok: true as const, data: undefined };
   });
 }
+
+const memberSchema = z.object({ cafeId: z.uuid(), email: z.email("Revisa el correo") });
+
+/** El titular agrega a alguien a su equipo; la base revisa que pueda hacerlo. */
+export async function addCafeMember(cafeId: string, email: string): Promise<ActionResult> {
+  const parsed = memberSchema.safeParse({ cafeId, email: typeof email === "string" ? email.trim() : email });
+  if (!parsed.success) return { ok: false, error: `${parsed.error.issues[0].message}.` };
+  return runAction(async () => {
+    await (await getUserRepository()).addMember(parsed.data.cafeId, parsed.data.email);
+    refresh();
+    return { ok: true as const, data: undefined };
+  });
+}
+
+export async function removeCafeMember(cafeId: string, userId: string): Promise<ActionResult> {
+  const parsed = z.object({ cafeId: z.uuid(), userId: z.uuid() }).safeParse({ cafeId, userId });
+  if (!parsed.success) return validationError(parsed.error);
+  return runAction(async () => {
+    await (await getUserRepository()).removeMember(parsed.data.cafeId, parsed.data.userId);
+    refresh();
+    return { ok: true as const, data: undefined };
+  });
+}
