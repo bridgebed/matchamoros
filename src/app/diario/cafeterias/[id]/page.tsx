@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { StyleEditor } from "@/modules/cafe-style";
-import { CAFE_COLORS } from "@/modules/cafe-style/domain";
+import { CAFE_COLORS, limitToPlan } from "@/modules/cafe-style/domain";
 import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
@@ -26,6 +26,9 @@ import { MenuEditor, MenuImporter } from "@/modules/menu";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
+import { PlanPicker } from "@/modules/plans";
+import { planOf } from "@/modules/plans/domain";
+import { getPlanRepository } from "@/modules/plans/server";
 import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
@@ -71,6 +74,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
     const visits = await getVisitRepository();
     const happenings = await getHappeningRepository();
     const styles = await getStyleRepository();
+    const plans = await getPlanRepository();
     return Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -83,6 +87,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       happenings.listKinds(),
       isAdmin(),
       styles.getByCafe(id),
+      plans.load(id),
     ]);
   });
   const back = { href: "/diario/cafeterias", label: "Mis cafeterías" };
@@ -93,7 +98,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
       </PageShell>
     );
   }
-  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, admin, savedStyle] = result.data;
+  const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, admin, savedStyle, plans] = result.data;
   if (!cafe) notFound();
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
@@ -118,10 +123,12 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const highlightOptions = markedAttributes
     .filter((d) => d.isFilterable)
     .map((d) => ({ key: d.key, icon: d.icon, label: d.type === "boolean" ? d.label : `${d.label}: ${String(cafe.attributes[d.key])}` }));
+  const plan = planOf(plans, cafe.id);
+  const shownStyle = limitToPlan({ ...savedStyle.style, logoUrl: savedStyle.logoUrl }, plan);
   const styleSummary = [
-    savedStyle.logoUrl ? "Con logotipo" : "Sin logotipo",
-    CAFE_COLORS.find((c) => c.key === savedStyle.style.color)?.label,
-    savedStyle.style.tagline ? `«${savedStyle.style.tagline}»` : null,
+    shownStyle.logoUrl ? "Con logotipo" : "Sin logotipo",
+    CAFE_COLORS.find((c) => c.key === shownStyle.color)?.label,
+    shownStyle.tagline ? `«${shownStyle.tagline}»` : null,
   ].filter(Boolean).join(" · ");
   const lastVisit = cafeVisits.map((v) => v.visitedAt).sort().at(-1);
 
@@ -254,8 +261,17 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         </section>
 
         <SheetRow title="Estilo de la ficha" summary={styleSummary}>
-          <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} />
+          <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
         </SheetRow>
+
+        {admin && plans && plans.plans.length > 1 ? (
+          <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
+            <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />
+            <Link href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
+              Ver qué incluye cada nivel
+            </Link>
+          </section>
+        ) : null}
 
         <SheetRow
           title="Mis visitas"

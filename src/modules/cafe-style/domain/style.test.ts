@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { placeLogo, suggestLogoFit } from "./logo";
-import { cafeStyleSchema, DEFAULT_STYLE, isLogoPathOf, parseStyle, splitHighlights, toggleHighlight } from "./style";
+import { cafeStyleSchema, DEFAULT_STYLE, isLogoPathOf, limitToPlan, parseStyle, splitHighlights, toggleHighlight } from "./style";
 
 describe("parseStyle", () => {
   it("conserva lo válido y usa lo normal en lo demás", () => {
@@ -22,6 +22,17 @@ describe("cafeStyleSchema", () => {
     expect(cafeStyleSchema.safeParse({ ...DEFAULT_STYLE, color: "neon" }).success).toBe(false);
     expect(cafeStyleSchema.safeParse({ ...DEFAULT_STYLE, tagline: "a".repeat(61) }).success).toBe(false);
     expect(cafeStyleSchema.safeParse({ ...DEFAULT_STYLE, highlights: ["a", "b", "c", "d"] }).success).toBe(false);
+  });
+});
+
+describe("limitToPlan", () => {
+  const branding = { color: "cielo", seal: "cup", tagline: "Hola", highlights: ["wifi"], logoUrl: "https://x/logo.webp" } as const;
+
+  it("lo que el nivel no incluye sale normal", () => {
+    const all = { ...branding, highlights: [...branding.highlights] };
+    expect(limitToPlan(all, { features: ["logo", "tagline"] })).toEqual({ ...DEFAULT_STYLE, tagline: "Hola", logoUrl: branding.logoUrl });
+    expect(limitToPlan(all, { features: [] })).toEqual({ ...DEFAULT_STYLE, logoUrl: null });
+    expect(limitToPlan(all, { features: ["logo", "tagline", "color", "seal", "highlights"] })).toEqual(all);
   });
 });
 

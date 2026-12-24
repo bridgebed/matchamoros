@@ -34,6 +34,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal` |
 | Alta, edición e importación de cafeterías | `diario/cafeterias/` | `cafes`; la ficha `[id]` también usa `cafe-style`, `menu`, `photos`, `happenings` y `journal` |
 | Panel de administración y posts | `diario/admin/`, `diario/admin/pendientes/`, `diario/admin/posts/` | `admin`, `posts` |
+| Niveles de las cafeterías | `diario/admin/niveles/` | `plans` |
 | Catálogos | `diario/admin/catalogos/` | `catalogs` |
 | Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
 | Fotos que comparten los usuarios | `diario/admin/fotos/` | `photos` |
@@ -45,6 +46,7 @@ Módulos en `src/modules/`:
 - `users`: aprobar o quitar el acceso al diario y borrar solicitudes; la base acepta hasta 20 sin revisar. `getAccess()` (`shared/lib/actions.ts`) dice si la sesión es `admin`, `member`, `pending` o `blocked`; `AccessGuard` protege secciones desde su layout.
 - `cafes`: datos, horarios, atributos, publicar/ocultar, importador JSON.
 - `cafe-style`: logotipo, color, sello, frase y destacados de la ficha pública. Se guardan en `cafe_styles.style` (jsonb): una opción nueva va en `domain/style.ts` con su valor normal, sin migración. El color cambia `forest` y `leaf` dentro de `[data-cafe-color]` (`globals.css`).
+- `plans`: niveles de las cafeterías (Básico, Plus, Pro). El administrador los asigna en la ficha y decide qué incluye cada uno en `/diario/admin/niveles`; no hay cobro en línea. Lo que un nivel no incluye no se muestra (`limitToPlan`), pero se conserva. Algo nuevo que dependa del nivel es una clave en `PLAN_FEATURES`: se revisa con `includes(planOf(...))` y, en SQL, con `cafe_has_feature()`. Pro va primero en las promociones, siempre con la etiqueta "Destacado"; el nivel nunca cambia calificaciones ni el orden del directorio.
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
 - `happenings`: eventos, promos y temporada.

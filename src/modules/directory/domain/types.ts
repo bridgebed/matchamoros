@@ -36,6 +36,8 @@ export interface DirectoryCafe {
   menu: DirectoryMenuItem[];
   /** Logotipo, color y lo demás de su estilo (el normal si no ha elegido nada). */
   branding: CafeBranding;
+  /** Su nivel le da prioridad en las promociones; se avisa con la etiqueta "Destacado". */
+  featured: boolean;
   photos: { url: string; caption: string | null }[];
   /** Eventos, promos y temporada que no han terminado (la vigencia exacta se calcula en el navegador). */
   happenings: Happening[];

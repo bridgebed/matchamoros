@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { includes, type Plan } from "@/modules/plans/domain";
 
 /** Colores de la ficha. Sus tonos están en `globals.css` (`[data-cafe-color]`), elegidos para que el texto se lea bien. */
 export const CAFE_COLORS = [
@@ -67,6 +68,17 @@ export interface CafeBranding extends CafeStyle {
 }
 
 export const DEFAULT_BRANDING: CafeBranding = { ...DEFAULT_STYLE, logoUrl: null };
+
+/** Deja solo lo que el nivel incluye; lo demás sale con su valor normal, aunque siga guardado. */
+export function limitToPlan(branding: CafeBranding, plan: Pick<Plan, "features">): CafeBranding {
+  return {
+    logoUrl: includes(plan, "logo") ? branding.logoUrl : DEFAULT_BRANDING.logoUrl,
+    color: includes(plan, "color") ? branding.color : DEFAULT_BRANDING.color,
+    seal: includes(plan, "seal") ? branding.seal : DEFAULT_BRANDING.seal,
+    tagline: includes(plan, "tagline") ? branding.tagline : DEFAULT_BRANDING.tagline,
+    highlights: includes(plan, "highlights") ? branding.highlights : DEFAULT_BRANDING.highlights,
+  };
+}
 
 /** Marca o desmarca un destacado, conservando el orden y sin pasar del máximo. */
 export function toggleHighlight(current: readonly string[], key: string): string[] {

@@ -4,6 +4,7 @@ export {
   CAFE_SEALS,
   DEFAULT_BRANDING,
   DEFAULT_STYLE,
+  limitToPlan,
   parseStyle,
   splitHighlights,
   type CafeBranding,

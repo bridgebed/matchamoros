@@ -47,10 +47,13 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
   const thisWeek = useMemo(
     () =>
       scheduleHappenings(
-        all.flatMap((r) => r.cafe.happenings.map((h) => ({ ...h, cafeName: r.cafe.name, cafeSlug: r.cafe.slug }))),
+        all.flatMap((r) => r.cafe.happenings.map((h) => ({ ...h, cafeName: r.cafe.name, cafeSlug: r.cafe.slug, featured: r.cafe.featured }))),
         now,
         7,
-      ).slice(0, 8),
+      )
+        // Las destacadas primero; dentro de cada grupo se conserva el orden por fecha.
+        .sort((a, b) => Number(b.happening.featured) - Number(a.happening.featured))
+        .slice(0, 8),
     [all, now],
   );
 
@@ -209,6 +212,7 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
                   <Link href={`/c/${h.cafeSlug}`} className="flex h-full flex-col gap-1 rounded-3xl bg-leaf p-3.5">
                     <span className="text-sm font-bold text-forest">
                       <NamedIcon icon={h.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> {h.cafeName}
+                      {h.featured ? <span className="ml-2 rounded-full bg-card px-2 py-0.5 text-xs font-extrabold text-ink">Destacado</span> : null}
                     </span>
                     <span className="font-serif text-lg font-semibold leading-tight">{h.title}</span>
                     <span className={`mt-auto text-sm ${status.state === "now" ? "font-bold text-matcha" : "text-forest"}`}>
