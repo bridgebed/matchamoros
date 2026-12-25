@@ -4,6 +4,8 @@ import { buildPhotoPath, CAFE_PHOTOS_BUCKET, type Photo, type PhotoOwnerType, ty
 
 export interface PhotoRepository {
   listForOwner(ownerType: PhotoOwnerType, ownerId: string): Promise<Photo[]>;
+  /** La primera foto de cada visita que esta sesión puede ver, por id de la visita. */
+  listVisitCovers(): Promise<Record<string, string>>;
   upload(ownerType: PhotoOwnerType, ownerId: string, image: Blob, caption?: string): Promise<Photo>;
   remove(photo: Pick<Photo, "id" | "storagePath">): Promise<void>;
   /** Pone la foto primero (la portada) sin cambiar el orden de las demás. */
@@ -42,6 +44,19 @@ export class SupabasePhotoRepository implements PhotoRepository {
       isPublic: p.is_public,
       share: p.share_status,
     }));
+  }
+
+  async listVisitCovers(): Promise<Record<string, string>> {
+    const { data, error } = await this.db
+      .from("photos")
+      .select("owner_id, storage_path")
+      .eq("owner_type", "visit")
+      .order("sort_order")
+      .order("created_at");
+    if (error) throw toRepositoryError(error, "No se pudieron cargar las fotos");
+    const covers: Record<string, string> = {};
+    for (const p of data) covers[p.owner_id] ??= this.publicUrl(p.storage_path);
+    return covers;
   }
 
   async upload(ownerType: PhotoOwnerType, ownerId: string, image: Blob, caption?: string): Promise<Photo> {

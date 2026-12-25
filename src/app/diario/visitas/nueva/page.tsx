@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { z } from "zod";
 import { getCafeRepository } from "@/modules/cafes/server";
-import { VisitForm } from "@/modules/journal";
+import { passportStamps, recentCompanions, VisitForm } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { getMenuRepository } from "@/modules/menu/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -36,10 +36,11 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
       visits.listRatingDimensions(),
       visits.listMoods(),
       cafeId ? menu.listByCafe(cafeId) : Promise.resolve([]),
+      visits.listRecent(50),
     ]);
   });
   if (result.error !== null) return <LoadError message={result.error} />;
-  const [cafes, dimensions, moods, menuItems] = result.data;
+  const [cafes, dimensions, moods, menuItems, recent] = result.data;
 
   if (cafes.length === 0) {
     return (
@@ -56,14 +57,16 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
   const newVisit = { id: crypto.randomUUID(), visitedAt: toLocalInputValue(new Date(), APP_TIME_ZONE), cafeId };
 
   return (
-    <Card>
-      <VisitForm
-        cafes={cafes.filter((c) => c.status !== "closed" || c.id === cafeId).map((c) => ({ id: c.id, name: c.name }))}
-        dimensions={dimensions}
-        moods={moods}
-        newVisit={newVisit}
-        initialMenu={menuItems.map((i) => ({ id: i.id, name: i.name }))}
-      />
-    </Card>
+    <VisitForm
+      cafes={cafes
+        .filter((c) => c.status !== "closed" || c.id === cafeId)
+        .map(({ id, name, neighborhood, lat, lng }) => ({ id, name, neighborhood, lat, lng }))}
+      recentCafeIds={passportStamps(recent).map((s) => s.cafeId)}
+      recentCompanions={recentCompanions(recent)}
+      dimensions={dimensions}
+      moods={moods}
+      newVisit={newVisit}
+      initialMenu={menuItems.map((i) => ({ id: i.id, name: i.name }))}
+    />
   );
 }

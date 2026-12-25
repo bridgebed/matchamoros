@@ -24,7 +24,7 @@ export function ChipPicker({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(selected ? "" : o.key)}
-              className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${
+              className={`min-h-11 rounded-full border px-3 text-sm font-semibold ${
                 selected ? "border-forest bg-forest text-paper" : "border-latte bg-card text-forest"
               }`}
             >

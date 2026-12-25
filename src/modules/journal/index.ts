@@ -4,6 +4,7 @@ export {
   favoriteTasting,
   parseFlavorNotes,
   passportStamps,
+  recentCompanions,
   summarizeVisits,
   visitScore,
   type CafeJournalSummary,
@@ -17,7 +18,8 @@ export { VisitDetail } from "./ui/visit-detail";
 export { DeleteVisitButton } from "./ui/delete-visit-button";
 export { CafeJournalStrip } from "./ui/cafe-journal-strip";
 export { CafeJournal } from "./ui/cafe-journal";
-export { formatMonthKey } from "./ui/format";
-export { Passport } from "./ui/passport";
+export { JournalBook } from "./ui/journal-book";
+export { VisitCelebration } from "./ui/visit-celebration";
+export { visitRewards } from "./domain/badges";
 export { OutboxAutoSync, PendingVisits } from "./ui/pending-visits";
 export type { PendingVisit, VisitOutbox } from "./offline/outbox";

@@ -23,6 +23,7 @@
   --color-season: #e4ebcf; /* boleto de temporada */
   --color-season-ink: #55703a;
   --color-bean: #7f3e2c; /* granos de calificación */
+  --animate-stamp: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   --font-sans: var(--font-nunito), system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
   --font-hand: var(--font-caveat), cursive;
@@ -81,5 +82,13 @@ body {
 @media (max-width: 1023px) {
   .maplibregl-ctrl-bottom-left {
     bottom: 19rem;
+  }
+}
+
+/* Un sello que cae sobre el papel. */
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(18deg);
   }
 }
