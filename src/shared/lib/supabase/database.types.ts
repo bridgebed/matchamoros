@@ -993,6 +993,7 @@ export type Database = {
       review_photo: { Args: { p_photo_id: string; p_publish: boolean }; Returns: undefined };
       redeem_loyalty_reward: { Args: { p_cafe_id: string; p_code: string; p_reward_id: string }; Returns: undefined };
       save_loyalty_program: { Args: { p_cafe_id: string; p_program: Json }; Returns: undefined };
+      save_menu_items: { Args: { p_cafe_id: string; p_items: Json }; Returns: string[] };
       save_visit: {
         Args: { p_ratings: Json; p_tastings: Json; p_visit: Json };
         Returns: string;

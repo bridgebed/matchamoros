@@ -41,21 +41,3 @@ export const menuItemInputSchema = z
   });
 
 export type MenuItemInput = z.output<typeof menuItemInputSchema>;
-export type PriceInput = z.output<typeof priceInputSchema>;
-
-export interface CurrentPrice {
-  sizeLabel: string;
-  priceMxn: number;
-}
-
-/**
- * Decide qué precios hay que registrar como nuevos (historial) y qué
- * presentaciones se quitaron. Un precio igual al vigente no genera fila.
- */
-export function diffPrices(current: readonly CurrentPrice[], next: readonly PriceInput[]) {
-  const byLabel = new Map(current.map((p) => [p.sizeLabel, p.priceMxn]));
-  const toInsert = next.filter((p) => byLabel.get(p.sizeLabel) !== p.priceMxn);
-  const nextLabels = new Set(next.map((p) => p.sizeLabel));
-  const toRemove = current.filter((p) => !nextLabels.has(p.sizeLabel)).map((p) => p.sizeLabel);
-  return { toInsert, toRemove };
-}

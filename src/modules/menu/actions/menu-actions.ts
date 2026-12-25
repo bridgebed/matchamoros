@@ -17,10 +17,10 @@ export async function saveMenuItem(cafeId: string, input: unknown): Promise<Acti
   if (!parsed.success) return validationError(parsed.error);
 
   return runAction(async () => {
-    const saved = await (await getMenuRepository()).save(parsedId.data, parsed.data);
+    const [id] = await (await getMenuRepository()).save(parsedId.data, [parsed.data]);
     refresh();
     invalidateDirectory();
-    return { ok: true, data: saved, message: "Producto guardado." };
+    return { ok: true, data: { id }, message: "Producto guardado." };
   });
 }
 

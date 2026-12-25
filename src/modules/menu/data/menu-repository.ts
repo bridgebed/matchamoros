@@ -32,7 +32,8 @@ export interface MenuReader {
 }
 
 export interface MenuWriter {
-  save(cafeId: string, input: MenuItemInput): Promise<{ id: string }>;
+  /** Crea o actualiza los productos con sus precios: todos o ninguno. Devuelve los ids en el mismo orden. */
+  save(cafeId: string, items: MenuItemInput[]): Promise<string[]>;
   remove(itemId: string): Promise<void>;
 }
 
