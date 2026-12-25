@@ -13,7 +13,7 @@ paths:
 
 # Mapa y ubicación
 
-- Carga MapLibre siempre con `loadMapLibre()` (`src/shared/lib/map-client.ts`); sin su worker el mapa no aparece.
+- Carga MapLibre siempre con `loadMapLibre()` (`src/shared/lib/map-client.ts`); sin su worker el mapa no aparece. Fuera de ahí importa de `maplibre-gl` solo tipos (`import type`): un import normal mete ~300 KB en todas las páginas del directorio.
 - El contenedor se mide con `h-full w-full`: con `absolute inset-0` queda de alto 0, porque el CSS de MapLibre le gana a Tailwind.
 - La ubicación del celular se pide siempre con `getMyLocation()` (`src/shared/lib/my-location.ts`).
 - Nominatim admite máximo una consulta por segundo y prohíbe autocompletar: se busca al tocar "Buscar", no en cada tecla.
