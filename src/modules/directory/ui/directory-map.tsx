@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
 import { applyCozyMapTheme } from "@/shared/lib/map-theme";
@@ -78,19 +78,22 @@ export function DirectoryMap({
   const libRef = useRef<MapLib | null>(null);
   const pinsRef = useRef<Marker[]>([]);
   const originRef = useRef<Marker | null>(null);
+  const [ready, setReady] = useState(false);
   const handlers = useRef({ onSelect, onDeselect, onPickOrigin, picking });
   useEffect(() => {
     handlers.current = { onSelect, onDeselect, onPickOrigin, picking };
   }, [onSelect, onDeselect, onPickOrigin, picking]);
 
-  // Crear el mapa una vez.
+  // Crear el mapa la primera vez que se ve: en el celular la lista abre sin descargarlo.
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
-    loadMapLibre().then((lib) => {
-      if (cancelled || !containerRef.current) return;
+    const create = (lib: MapLib) => {
+      if (cancelled) return;
       const map = new lib.Map({
-        container: containerRef.current,
+        container,
         style: MAP_STYLE_URL,
         center: [origin.lng, origin.lat],
         zoom: 12.5,
@@ -110,15 +113,25 @@ export function DirectoryMap({
       });
       libRef.current = lib;
       mapRef.current = map;
-      // El mapa puede nacer oculto (vista de lista en el celular): se ajusta al mostrarse.
+      // Se oculta y se muestra al cambiar de vista en el celular: se ajusta al volver.
       resizeObserver = new ResizeObserver(() => map.resize());
-      resizeObserver.observe(containerRef.current);
+      resizeObserver.observe(container);
+      setReady(true);
+    };
+    const visible = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      visible.disconnect();
+      loadMapLibre().then(create);
     });
+    visible.observe(container);
     return () => {
       cancelled = true;
+      visible.disconnect();
       resizeObserver?.disconnect();
       mapRef.current?.remove();
       mapRef.current = null;
+      originRef.current = null;
+      setReady(false);
     };
     // Solo al montar: el mapa se maneja de forma imperativa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,55 +139,38 @@ export function DirectoryMap({
 
   // Pines de resultados.
   useEffect(() => {
-    let frame = 0;
-    const draw = () => {
-      const map = mapRef.current;
-      const lib = libRef.current;
-      if (!map || !lib) {
-        frame = requestAnimationFrame(draw);
-        return;
-      }
-      pinsRef.current.forEach((m) => m.remove());
-      pinsRef.current = results.map(({ cafe }) => {
-        const el = pinElement(cafe.id === selectedId, cafe.name);
-        el.addEventListener("click", (event) => {
-          event.stopPropagation();
-          handlers.current.onSelect(cafe.id);
-        });
-        return new lib.Marker({ element: el }).setLngLat([cafe.lng, cafe.lat]).addTo(map);
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!ready || !map || !lib) return;
+    pinsRef.current.forEach((m) => m.remove());
+    pinsRef.current = results.map(({ cafe }) => {
+      const el = pinElement(cafe.id === selectedId, cafe.name);
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        handlers.current.onSelect(cafe.id);
       });
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [results, selectedId]);
+      return new lib.Marker({ element: el }).setLngLat([cafe.lng, cafe.lat]).addTo(map);
+    });
+  }, [ready, results, selectedId]);
 
   // Tu ubicación.
   useEffect(() => {
-    let frame = 0;
-    const draw = () => {
-      const map = mapRef.current;
-      const lib = libRef.current;
-      if (!map || !lib) {
-        frame = requestAnimationFrame(draw);
-        return;
-      }
-      if (!originKnown) return;
-      originRef.current ??= new lib.Marker({ element: originElement() }).setLngLat([origin.lng, origin.lat]).addTo(map);
-      originRef.current.setLngLat([origin.lng, origin.lat]);
-      map.easeTo({ center: [origin.lng, origin.lat], zoom: Math.max(map.getZoom(), 14), duration: 600 });
-    };
-    draw();
-    return () => cancelAnimationFrame(frame);
-  }, [origin, originKnown]);
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!ready || !map || !lib || !originKnown) return;
+    originRef.current ??= new lib.Marker({ element: originElement() }).setLngLat([origin.lng, origin.lat]).addTo(map);
+    originRef.current.setLngLat([origin.lng, origin.lat]);
+    map.easeTo({ center: [origin.lng, origin.lat], zoom: Math.max(map.getZoom(), 14), duration: 600 });
+  }, [ready, origin, originKnown]);
 
   // Centrar la cafetería elegida, un poco arriba del centro para que la tarjeta no la tape.
   const selected = results.find((r) => r.cafe.id === selectedId)?.cafe;
   const selectedLat = selected?.lat;
   const selectedLng = selected?.lng;
   useEffect(() => {
-    if (selectedLat === undefined || selectedLng === undefined || !mapRef.current) return;
+    if (!ready || selectedLat === undefined || selectedLng === undefined || !mapRef.current) return;
     mapRef.current.easeTo({ center: [selectedLng, selectedLat], zoom: Math.max(mapRef.current.getZoom(), 15), offset: [0, focusOffsetY] });
-  }, [selectedId, selectedLat, selectedLng, focusOffsetY]);
+  }, [ready, selectedId, selectedLat, selectedLng, focusOffsetY]);
 
   return (
     <div className={`relative h-full w-full overflow-hidden ${className}`}>
