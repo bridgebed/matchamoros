@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { statsSince, summarizeStats } from "./stats";
+import { describeStats, statsSince, summarizeStats } from "./stats";
 
 describe("summarizeStats", () => {
   const today = "2026-12-24";
@@ -31,5 +31,12 @@ describe("summarizeStats", () => {
     expect(days[0]).toEqual({ date: "2026-11-25", views: 0 });
     expect(days.slice(-2)).toEqual([{ date: "2026-12-23", views: 9 }, { date: today, views: 0 }]);
     expect(statsSince(today)).toBe("2026-10-26");
+  });
+});
+
+describe("describeStats", () => {
+  it("cuenta las visitas y los toques del periodo", () => {
+    const summary = summarizeStats([{ date: "2026-12-24", event: "view", total: 1 }, { date: "2026-12-24", event: "directions", total: 3 }], "2026-12-24");
+    expect(describeStats(summary)).toBe("1 visita a la ficha en 30 días · 3 en «Cómo llegar»");
   });
 });

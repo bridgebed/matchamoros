@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allBlocks, cafePageSchema, DEFAULT_PAGE, storedPageSchema } from "./page";
+import { allBlocks, cafePageSchema, DEFAULT_PAGE, describePage, storedPageSchema } from "./page";
 
 describe("cafePageSchema", () => {
   const link = (linkUrl: string) => cafePageSchema.safeParse({ ...DEFAULT_PAGE, linkUrl });
@@ -36,5 +36,11 @@ describe("storedPageSchema", () => {
 describe("allBlocks", () => {
   it("pone los visibles primero y no pierde ninguno", () => {
     expect(allBlocks(["menu", "story"])).toEqual(["menu", "story", "loyalty", "happenings", "about", "hours", "gallery", "link"]);
+  });
+});
+
+describe("describePage", () => {
+  it("dice la plantilla y cuántos bloques lleva", () => {
+    expect(describePage({ template: "cartel", blocks: DEFAULT_PAGE.blocks.slice(0, 1) })).toBe("Plantilla Cartel · 1 bloque");
   });
 });

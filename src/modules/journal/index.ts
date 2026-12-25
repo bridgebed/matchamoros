@@ -1,6 +1,7 @@
 // API pública del diario (segura para cliente y servidor).
 export { TASTING_SCALES, WEATHERS, type TastingInput, type VisitInput } from "./domain/schemas";
 export {
+  describeVisits,
   favoriteTasting,
   parseFlavorNotes,
   passportStamps,

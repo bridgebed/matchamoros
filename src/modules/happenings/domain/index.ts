@@ -2,6 +2,7 @@
 export {
   addDays,
   appliesOn,
+  describeCurrent,
   describeRule,
   describeWhen,
   formatShortDate,

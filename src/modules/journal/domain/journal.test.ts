@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toSaveVisitArgs, visitInputSchema } from "./schemas";
-import { favoriteTasting, parseFlavorNotes, passportStamps, summarizeVisits, visitScore, type RatedVisit } from "./summary";
+import { describeVisits, favoriteTasting, parseFlavorNotes, passportStamps, summarizeVisits, visitScore, type RatedVisit } from "./summary";
 
 const base = {
   id: "30000000-0000-4000-8000-000000000001",
@@ -88,5 +88,13 @@ describe("favoriteTasting", () => {
     expect(favoriteTasting([])).toBeNull();
     expect(favoriteTasting([visit(["Latte", 5], ["V60", 4]), visit(["Latte", 2])])).toBe("V60");
     expect(favoriteTasting([visit(["Moka", 5]), visit(["Latte", 5]), visit(["Latte", 5])])).toBe("Latte");
+  });
+});
+
+describe("describeVisits", () => {
+  it("cuenta las visitas y dice cuándo fue la última", () => {
+    const visits = [{ visitedAt: "2026-12-20T18:00:00Z" }, { visitedAt: "2026-12-24T18:00:00Z" }];
+    expect(describeVisits(visits, "2026-12-25")).toBe("2 visitas · la última ayer");
+    expect(describeVisits([], "2026-12-25")).toBeNull();
   });
 });

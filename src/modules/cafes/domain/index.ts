@@ -49,6 +49,7 @@ export {
   findLikelyDuplicate,
   findProfileGaps,
   gapsOf,
+  partStatus,
   hasRealPin,
   normalizeInstagram,
   profileProgress,
@@ -60,3 +61,4 @@ export {
   type ProfilePart,
   type ProfileProgress,
 } from "./profile";
+export { summarizeCafe } from "./summaries";

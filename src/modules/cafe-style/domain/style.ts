@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { includes, type Plan } from "@/modules/plans/domain";
+import { joinDots } from "@/shared/lib/text";
 import { cafePageSchema, DEFAULT_PAGE, storedPageSchema } from "./page";
 
 /** Colores de la ficha. Sus tonos están en `globals.css` (`[data-cafe-color]`), elegidos para que el texto se lea bien. */
@@ -84,6 +85,14 @@ export function limitToPlan(branding: CafeBranding, plan: Pick<Plan, "features">
     page: includes(plan, "custom_page") ? branding.page : DEFAULT_BRANDING.page,
   };
 }
+
+/** "Con logotipo · Bosque · «Café de barrio»" */
+export const describeStyle = (style: Pick<CafeBranding, "logoUrl" | "color" | "tagline">) =>
+  joinDots([
+    style.logoUrl ? "Con logotipo" : "Sin logotipo",
+    CAFE_COLORS.find((c) => c.key === style.color)?.label,
+    style.tagline ? `«${style.tagline}»` : null,
+  ]);
 
 /** Marca o desmarca un destacado, conservando el orden y sin pasar del máximo. */
 export function toggleHighlight(current: readonly string[], key: string): string[] {
