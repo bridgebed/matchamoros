@@ -1,4 +1,6 @@
 export const CAFE_PHOTOS_BUCKET = "cafe-photos";
+/** Almacén privado: sus archivos solo abren con sesión y permiso, en privatePhotoUrl(). */
+export const VISIT_PHOTOS_BUCKET = "visit-photos";
 export const MAX_PHOTO_SIDE = 1600;
 export const MAX_PHOTO_BYTES = 1024 * 1024;
 
@@ -31,16 +33,37 @@ export interface Photo {
   ownerType: PhotoOwnerType;
   ownerId: string;
   storagePath: string;
+  /** Copia pública, si es la foto de una visita y está publicada en la ficha. */
+  publicPath: string | null;
   url: string;
   caption: string | null;
   isPublic: boolean;
   share: PhotoShare;
 }
 
+const extensionFor = (mimeType: string) => (mimeType === "image/webp" ? "webp" : "jpg");
+
 /** Ruta en Storage: <tipo>/<id del dueño>/<id de la foto>.<ext> */
 export function buildPhotoPath(ownerType: PhotoOwnerType, ownerId: string, photoId: string, mimeType: string) {
-  const ext = mimeType === "image/webp" ? "webp" : "jpg";
-  return `${ownerType}/${ownerId}/${photoId}.${ext}`;
+  return `${ownerType}/${ownerId}/${photoId}.${extensionFor(mimeType)}`;
+}
+
+/** Ruta de la copia pública de la foto de una visita. No dice de qué visita es. */
+export function buildPublicPath(id: string, mimeType: string) {
+  return `shared/${id}.${extensionFor(mimeType)}`;
+}
+
+/** Dirección dentro del sitio de la foto de una visita. Va sin ".webp" para que pase por el proxy y no la guarde el service worker. */
+export function privatePhotoUrl(storagePath: string) {
+  return `/diario/fotos/${storagePath.replace(/^visit\//, "").replace(".", "-")}`;
+}
+
+const PRIVATE_PHOTO = /^([0-9a-f-]{36})\/([0-9a-f-]{36})-(webp|jpg)$/;
+
+/** Lo contrario de privatePhotoUrl(): la ruta en Storage, o null si la dirección no es válida. */
+export function privatePhotoPath(visitId: string, file: string) {
+  const match = PRIVATE_PHOTO.exec(`${visitId}/${file}`);
+  return match ? `visit/${match[1]}/${match[2]}.${match[3]}` : null;
 }
 
 /** Escala para que el lado mayor no pase de `maxSide`, sin agrandar. */

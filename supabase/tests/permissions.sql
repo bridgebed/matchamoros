@@ -37,9 +37,9 @@ select tests.expect('funciones security definer abiertas solo con sesión', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef
     and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
-), 'add_cafe_member cafe_team claim_loyalty_transfer delete_requests give_loyalty_stamp join_loyalty leads_cafe'
-  ' list_shared_photos list_users loyalty_customer loyalty_desk my_loyalty my_loyalty_code redeem_loyalty_reward'
-  ' remove_cafe_member review_photo save_loyalty_program set_cafe_manager set_user_access start_loyalty_transfer undo_loyalty_stamp');
+), 'add_cafe_member cafe_team claim_loyalty_transfer delete_requests give_loyalty_stamp is_shared_visit_file join_loyalty leads_cafe'
+  ' list_shared_photos list_users list_visit_files_to_move loyalty_customer loyalty_desk my_loyalty my_loyalty_code'
+  ' owns_public_copy redeem_loyalty_reward remove_cafe_member review_photo save_loyalty_program set_cafe_manager set_user_access start_loyalty_transfer undo_loyalty_stamp');
 
 -- Personas y datos --------------------------------------------------------------------
 -- La cafetería Uno está publicada, en nivel Pro y a cargo del encargado; Dos está oculta y es de otro.
@@ -82,7 +82,8 @@ insert into public.tastings (visit_id, free_name, score) select id, 'Latte', 5 f
 insert into public.badge_awards (user_id, badge_id, earned_on) select tests.id('usuario'), id, '2026-12-01' from public.badges limit 1;
 insert into public.photos (owner_type, owner_id, storage_path) select 'cafe', id, 'cafe/' || id || '/a.webp' from public.cafes;
 insert into public.photos (owner_type, owner_id, storage_path) select 'visit', id, 'visit/' || id || '/a.webp' from public.visits;
-insert into storage.objects (bucket_id, name) select 'cafe-photos', storage_path from public.photos;
+insert into storage.objects (bucket_id, name)
+  select case owner_type when 'visit' then 'visit-photos' else 'cafe-photos' end, storage_path from public.photos;
 
 grant usage on schema tests to anon, authenticated;
 grant select on tests.people to anon, authenticated;
@@ -183,6 +184,38 @@ select tests.rows(who, 'archivos que puede borrar', 'delete from storage.objects
 from (values ('usuario', 1), ('encargado', 1), ('pendiente', 0), ('cliente', 0), ('público', 0)) v (who, wanted);
 select tests.denied('encargado', 'no sube archivos a otra cafetería', $q$insert into storage.objects (bucket_id, name) values ('cafe-photos', 'cafe/' || tests.cafe('dos') || '/x.webp')$q$);
 select tests.denied('usuario', 'no sube archivos a una cafetería', $q$insert into storage.objects (bucket_id, name) values ('cafe-photos', 'cafe/' || tests.cafe('uno') || '/x.webp')$q$);
+
+-- El archivo de una visita: solo su dueño, y el administrador mientras esté compartida.
+select tests.expect('el almacén de las fotos de visitas es privado', (select public::text from storage.buckets where id = 'visit-photos'), 'false');
+create function tests.visit_file(p_who text) returns text language sql stable security definer
+as $$ select 'visit/' || id || '/a.webp' from public.visits where user_id = tests.id(p_who) $$;
+select tests.rows(who, 'archivos privados que ve', $q$select * from storage.objects where bucket_id = 'visit-photos'$q$, wanted)
+from (values ('usuario', 1), ('otro usuario', 1), ('admin', 0), ('encargado', 0), ('pendiente', 0), ('cliente', 0), ('público', 0)) v (who, wanted);
+select tests.rows('usuario', 'guarda una foto en su visita', $q$insert into storage.objects (bucket_id, name) values ('visit-photos', tests.visit_file('usuario') || 'x')$q$, 1);
+select tests.denied(who, 'no guarda fotos en una visita ajena', $q$insert into storage.objects (bucket_id, name) values ('visit-photos', tests.visit_file('usuario') || 'x')$q$)
+from unnest(array['otro usuario', 'encargado', 'cliente', 'público']) who;
+select tests.denied('usuario', 'no pone la ruta pública de su foto', $q$update public.photos set share_status = 'proposed', public_path = 'shared/x.webp' where owner_type = 'visit'$q$);
+
+update public.photos set share_status = 'proposed' where storage_path = tests.visit_file('usuario');
+select tests.rows(who, 'archivos privados que ve, con uno compartido', $q$select * from storage.objects where bucket_id = 'visit-photos'$q$, wanted)
+from (values ('usuario', 1), ('otro usuario', 1), ('admin', 1), ('encargado', 0), ('público', 0)) v (who, wanted);
+insert into storage.objects (bucket_id, name) values ('cafe-photos', 'shared/x.webp');
+-- Como administrador, para que el trigger acepte publicar.
+select set_config('request.jwt.claims', jsonb_build_object('sub', tests.id('admin'))::text, false);
+select public.review_photo((select id from public.photos where storage_path = tests.visit_file('usuario')), true, 'shared/x.webp');
+select set_config('request.jwt.claims', '', false);
+select tests.rows(who, 'borra la copia pública', $q$delete from storage.objects where name = 'shared/x.webp'$q$, wanted)
+from (values ('usuario', 1), ('admin', 1), ('otro usuario', 0), ('encargado', 0), ('público', 0)) v (who, wanted);
+update public.photos set share_status = 'private' where storage_path = tests.visit_file('usuario');
+select tests.expect('al dejar de compartir se olvida la ruta pública', (select public_path from public.photos where storage_path = tests.visit_file('usuario')), null);
+delete from storage.objects where name = 'shared/x.webp';
+
+-- Temporal: fotos por mover del almacén público.
+insert into storage.objects (bucket_id, name) values ('cafe-photos', 'visit/x/viejo.webp');
+select tests.rows('admin', 'fotos por mover', 'select * from public.list_visit_files_to_move()', 1);
+select tests.denied(who, 'no ve las fotos por mover', 'select * from public.list_visit_files_to_move()')
+from unnest(array['usuario', 'encargado', 'cliente', 'público']) who;
+delete from storage.objects where name = 'visit/x/viejo.webp';
 select tests.denied('encargado', 'no sube ilustraciones de insignias', $q$insert into storage.objects (bucket_id, name) values ('badges', 'x.webp')$q$);
 
 -- Cuentas ------------------------------------------------------------------------------------

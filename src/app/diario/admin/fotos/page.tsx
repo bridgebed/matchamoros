@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PhotoReview } from "@/modules/photos";
+import { MovePhotos, PhotoReview } from "@/modules/photos";
 import { getPhotoRepository } from "@/modules/photos/server";
 import { isAdmin } from "@/shared/lib/actions";
 import { loadOrError } from "@/shared/lib/errors";
@@ -24,8 +24,18 @@ export default function SharedPhotosPage() {
 }
 
 async function SharedPhotos() {
-  const { data, error } = await loadOrError(async () => ((await isAdmin()) ? (await getPhotoRepository()).listShared() : null));
+  const { data, error } = await loadOrError(async () => {
+    if (!(await isAdmin())) return null;
+    const photos = await getPhotoRepository();
+    return Promise.all([photos.listShared(), photos.countToMove()]);
+  });
   if (error !== null) return <LoadError message={error} />;
   if (!data) redirect("/diario");
-  return <PhotoReview photos={data} />;
+  const [shared, toMove] = data;
+  return (
+    <>
+      {toMove > 0 ? <MovePhotos count={toMove} /> : null}
+      <PhotoReview photos={shared} />
+    </>
+  );
 }
