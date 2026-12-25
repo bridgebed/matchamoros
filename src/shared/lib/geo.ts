@@ -19,3 +19,13 @@ export function formatDistance(km: number): string {
   if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
   return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
 }
+
+/** Contorno de un círculo de `radiusM` metros, en [lng, lat], para dibujarlo en el mapa. */
+export function circleRing(center: LatLng, radiusM: number, steps = 48): [number, number][] {
+  const dLat = (radiusM / 1000 / EARTH_RADIUS_KM) * (180 / Math.PI);
+  const dLng = dLat / Math.cos(rad(center.lat));
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = (i / steps) * 2 * Math.PI;
+    return [center.lng + dLng * Math.cos(angle), center.lat + dLat * Math.sin(angle)];
+  });
+}

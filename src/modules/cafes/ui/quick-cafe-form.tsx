@@ -8,7 +8,7 @@ import { BeanIcon, PinIcon } from "@/shared/ui/icons";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveCafe } from "../actions/cafe-actions";
 import { findLikelyDuplicate, type NearbyCafe } from "../domain/profile";
-import { LocationPicker } from "./location-picker";
+import { LocationField } from "./location-field";
 import { useAddressSuggestion } from "./use-address-suggestion";
 
 /**
@@ -38,14 +38,14 @@ export function QuickCafeForm({ existing }: { existing: NearbyCafe[] }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <LocationPicker
+      <LocationField
         initial={null}
         onChange={(p) => {
           setPoint(p);
           setMissingPin(false);
         }}
       />
-      {missingPin ? <p className="-mt-2 text-sm font-bold text-red-700">Mueve el mapa hasta la cafetería o toca «Estoy aquí».</p> : null}
+      {missingPin ? <p className="-mt-2 text-sm font-bold text-red-700">Falta el pin: ponlo donde está la cafetería.</p> : null}
 
       {point ? (
         <div className="flex items-start gap-3 rounded-2xl bg-card px-4 py-3">

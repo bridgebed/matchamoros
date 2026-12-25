@@ -32,3 +32,40 @@ export async function getMyLocation(): Promise<LocationResult> {
     return { ok: false, reason: isDenied(error) ? "denied" : "unavailable" };
   }
 }
+
+/** Con este error ya se distingue un local del de al lado; no vale la pena seguir esperando. */
+const GOOD_ACCURACY_M = 8;
+const REFINE_MS = 12_000;
+
+/**
+ * Sigue al GPS unos segundos después de la primera respuesta, que suele ser la menos precisa,
+ * y avisa cada vez que mejora. Termina al llegar a buena precisión, al agotarse el tiempo o con `signal`.
+ */
+export function refineMyLocation(
+  startAccuracyM: number,
+  onBetter: (point: LatLng, accuracyM: number) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve) => {
+    let best = startAccuracyM;
+    if (best <= GOOD_ACCURACY_M || signal.aborted) return resolve();
+    const stop = () => {
+      navigator.geolocation.clearWatch(watch);
+      clearTimeout(timer);
+      signal.removeEventListener("abort", stop);
+      resolve();
+    };
+    const watch = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        if (signal.aborted || coords.accuracy >= best) return;
+        best = coords.accuracy;
+        onBetter({ lat: coords.latitude, lng: coords.longitude }, best);
+        if (best <= GOOD_ACCURACY_M) stop();
+      },
+      () => undefined,
+      { enableHighAccuracy: true, maximumAge: 0 },
+    );
+    const timer = setTimeout(stop, REFINE_MS);
+    signal.addEventListener("abort", stop);
+  });
+}

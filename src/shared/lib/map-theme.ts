@@ -36,3 +36,33 @@ export function applyCozyMapTheme(map: MapLibreMap) {
     }
   });
 }
+
+/**
+ * Para acomodar un pin: contorno de cada construcción y número exterior, donde OpenStreetMap los tenga.
+ * Quita los edificios en 3D porque el techo se dibuja corrido respecto a la planta.
+ */
+export function showStreetDetail(map: MapLibreMap) {
+  map.on("style.load", () => {
+    try {
+      if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", "none");
+      if (map.getLayer("building")) {
+        map.setLayerZoomRange("building", 13, 24);
+        map.setPaintProperty("building", "fill-color", "#dccbb0");
+        map.setPaintProperty("building", "fill-outline-color", "#9a7f5c");
+      }
+      if (map.getSource("openmaptiles")) {
+        map.addLayer({
+          id: "house-numbers",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "housenumber",
+          minzoom: 17,
+          layout: { "text-field": ["get", "housenumber"], "text-font": ["Noto Sans Regular"], "text-size": 12 },
+          paint: { "text-color": "#3a2219", "text-halo-color": "#fffdf7", "text-halo-width": 1.2 },
+        });
+      }
+    } catch {
+      // Sin este detalle el mapa sigue sirviendo.
+    }
+  });
+}
