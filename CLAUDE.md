@@ -22,7 +22,7 @@ npm test           # Vitest; un solo archivo: npx vitest run <ruta>
 npm run build
 ```
 
-El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; sirven valores de ejemplo (ver `.github/workflows/ci.yml`), no se conecta a la base.
+El CI corre los cuatro últimos en cada PR, y además `npm run test:db`: aplica las migraciones en un Postgres vacío y revisa los permisos. `build` necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; sirven valores de ejemplo (ver `.github/workflows/ci.yml`), no se conecta a la base.
 
 Para iterar basta con lint, typecheck y las pruebas del módulo que tocaste; corre todo antes de abrir el PR.
 
@@ -88,7 +88,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 - Dentro de `"use cache"` usa `createPublicClient()` (sin cookies), nunca el cliente de sesión.
 - Tras un cambio, la primera visita al directorio puede ver todavía lo anterior: es a propósito (`revalidateTag(..., "max")`).
 
-**Fechas y horarios:** todo se evalúa en `APP_TIME_ZONE` (`America/Matamoros`), con `toLocalMoment` y `src/shared/lib/datetime.ts`; no uses la zona del servidor. "Hoy" es `toLocalMoment(new Date(), APP_TIME_ZONE).date`, nunca `new Date().toISOString().slice(0, 10)`: en UTC el día cambia por la tarde en Matamoros. Días: 0 = domingo. Un turno con cierre menor o igual a la apertura termina al día siguiente. "Abierto ahora" y la vigencia de promos se calculan en cada visita, no en caché.
+**Fechas y horarios:** todo se evalúa en `APP_TIME_ZONE` (`America/Matamoros`), con `toLocalMoment` y `src/shared/lib/datetime.ts`; no uses la zona del servidor. "Hoy" es `toLocalMoment(new Date(), APP_TIME_ZONE).date`, nunca `new Date().toISOString().slice(0, 10)`: en UTC el día cambia por la tarde en Matamoros. Días: 0 = domingo. Un turno con cierre menor o igual a la apertura termina al día siguiente. "Abierto ahora" y la vigencia de promos y de productos de temporada (`isInSeason`, en `@/modules/menu/domain`) se calculan en cada visita, no en caché.
 
 **Permisos:** la seguridad está en RLS, no en la interfaz. Hay administrador, encargado de una cafetería, usuario aprobado, cuenta pendiente y cliente con tarjeta: tener sesión no significa tener acceso. Usa `getAccess()`, `getCafeRole()` e `isAdmin()` solo para decidir qué mostrar.
 

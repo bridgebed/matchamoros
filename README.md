@@ -72,7 +72,7 @@ npm run dev
 
 ### 4. GitHub Actions
 
-- `CI`: lint, typecheck, pruebas y build en cada push y PR.
+- `CI`: lint, typecheck, pruebas, build y permisos de la base en cada push y PR.
 - `Mantener Supabase activo`: llama a `public.ping()` cada día para que el plan Free no pause el proyecto. Necesita los secretos `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (Settings > Secrets and variables > Actions).
 
 ### Dar acceso a una cafetería
@@ -98,6 +98,7 @@ El mapa usa MapLibre con mosaicos gratuitos de [OpenFreeMap](https://openfreemap
 | `npm run lint` | ESLint, incluye la regla de fronteras entre módulos |
 | `npm run typecheck` | Tipos de rutas + TypeScript |
 | `npm test` | Pruebas de dominio con Vitest |
+| `npm run test:db` | Aplica las migraciones en un Postgres local con PostGIS y revisa los permisos (necesita `psql`; la conexión va en `PGHOST`, `PGUSER` y `PGPASSWORD`) |
 | `npm run build` | Build de producción |
 | `npm run db:push` | Aplica migraciones al proyecto de Supabase enlazado |
 | `npm run db:types` | Genera los tipos de la base de datos |

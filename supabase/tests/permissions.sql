@@ -1,0 +1,211 @@
+-- Quién puede ver y cambiar qué. Al agregar una tabla o una función, agrega aquí sus pruebas.
+\o /dev/null
+
+-- Reglas para todo el esquema ---------------------------------------------------------
+select tests.expect('todas las tablas tienen RLS', (
+  select string_agg(c.relname, ', ' order by c.relname) from pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relrowsecurity
+), null);
+
+select tests.expect('las vistas respetan RLS (security_invoker)', (
+  select string_agg(c.relname, ', ' order by c.relname) from pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+    and not coalesce('security_invoker=true' = any (c.reloptions), false)
+), null);
+
+select tests.expect('el público no escribe en ninguna tabla', (
+  select string_agg(c.relname, ', ' order by c.relname) from pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v')
+    and has_table_privilege('anon', c.oid, 'insert, update, delete, truncate')
+), null);
+
+select tests.expect('las funciones security definer fijan su search_path', (
+  select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef
+    and not coalesce(p.proconfig::text like '%search_path=%', false)
+), null);
+
+-- Una función security definer se salta RLS y nace abierta para todos. Si es a propósito,
+-- agrégala a su lista; si no, ciérrala en su migración con revoke execute.
+select tests.expect('funciones security definer abiertas al público', (
+  select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
+), 'cafe_has_feature cafe_is_visible cafe_ratings handle_new_user is_admin list_loyalty_programs manages_cafe'
+  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open track_cafe_event');
+
+select tests.expect('funciones security definer abiertas solo con sesión', (
+  select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef
+    and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
+), 'add_cafe_member cafe_team claim_loyalty_transfer delete_requests give_loyalty_stamp join_loyalty leads_cafe'
+  ' list_shared_photos list_users loyalty_customer loyalty_desk my_loyalty my_loyalty_code redeem_loyalty_reward'
+  ' remove_cafe_member review_photo save_loyalty_program set_cafe_manager set_user_access start_loyalty_transfer undo_loyalty_stamp');
+
+-- Personas y datos --------------------------------------------------------------------
+-- La cafetería Uno está publicada, en nivel Pro y a cargo del encargado; Dos está oculta y es de otro.
+insert into tests.people (name, is_anonymous) values
+  ('admin', false), ('usuario', false), ('otro usuario', false), ('pendiente', false), ('bloqueado', false),
+  ('encargado', false), ('ayudante', false), ('encargado de Dos', false), ('cliente', true);
+-- Pide ser administrador y ya aprobado desde el registro: la base debe ignorarlo.
+insert into auth.users (id, email, is_anonymous, raw_user_meta_data)
+select id, replace(name, ' ', '.') || '@prueba.mx', is_anonymous, '{"is_admin":true,"status":"approved"}' from tests.people;
+
+select tests.expect('una cuenta nueva nace pendiente y sin ser administrador',
+  (select string_agg(distinct status || ' ' || is_admin, ', ') from public.profiles), 'pending false');
+select tests.expect('un cliente con tarjeta no tiene perfil del diario',
+  (select count(*)::text from public.profiles where id = tests.id('cliente')), '0');
+
+update public.profiles set status = 'approved' where id <> tests.id('pendiente');
+update public.profiles set status = 'blocked' where id = tests.id('bloqueado');
+update public.profiles set is_admin = true where id = tests.id('admin');
+
+create function tests.cafe(p_slug text) returns uuid language sql stable security definer
+as $$ select id from public.cafes where slug = p_slug $$;
+insert into public.cafes (slug, name, location, is_published) values
+  ('uno', 'Uno', 'SRID=4326;POINT(-97.5 25.87)', true), ('dos', 'Dos', 'SRID=4326;POINT(-97.5 25.87)', false);
+insert into public.cafe_plans (cafe_id, plan_key) values (tests.cafe('uno'), 'pro');
+insert into public.cafe_managers (cafe_id, user_id, added_by) values
+  (tests.cafe('uno'), tests.id('encargado'), null),
+  (tests.cafe('uno'), tests.id('ayudante'), tests.id('encargado')),
+  (tests.cafe('dos'), tests.id('encargado de Dos'), null);
+insert into public.menu_items (cafe_id, category_key, name) select id, 'espresso', 'Latte' from public.cafes;
+insert into public.menu_item_prices (menu_item_id, price_mxn) select id, 60 from public.menu_items;
+insert into public.cafe_hours (cafe_id, weekday, opens_at, closes_at) select id, 1, '08:00', '20:00' from public.cafes;
+insert into public.cafe_special_days (cafe_id, on_date) select id, '2030-01-01' from public.cafes;
+insert into public.cafe_attributes (cafe_id, attribute_key, value) select id, 'wifi', 'true' from public.cafes;
+insert into public.cafe_styles (cafe_id) select id from public.cafes;
+insert into public.cafe_stats (cafe_id, on_date, event) select id, '2026-12-01', 'view' from public.cafes;
+insert into public.happenings (cafe_id, kind, title, starts_on) select id, 'promo', '2x1', '2026-12-01' from public.cafes;
+insert into public.visits (user_id, cafe_id, notes) select tests.id(p), tests.cafe('uno'), 'privado' from unnest(array['usuario', 'otro usuario']) p;
+insert into public.visit_ratings (visit_id, dimension_key, score) select id, 'ambiente', 5 from public.visits;
+insert into public.tastings (visit_id, free_name, score) select id, 'Latte', 5 from public.visits;
+insert into public.badge_awards (user_id, badge_id, earned_on) select tests.id('usuario'), id, '2026-12-01' from public.badges limit 1;
+insert into public.photos (owner_type, owner_id, storage_path) select 'cafe', id, 'cafe/' || id || '/a.webp' from public.cafes;
+insert into public.photos (owner_type, owner_id, storage_path) select 'visit', id, 'visit/' || id || '/a.webp' from public.visits;
+insert into storage.objects (bucket_id, name) select 'cafe-photos', storage_path from public.photos;
+
+grant usage on schema tests to anon, authenticated;
+grant select on tests.people to anon, authenticated;
+
+-- Catálogo: el público lee solo lo publicado ----------------------------------------------
+select tests.rows(who, 've solo lo publicado de ' || t, format('select * from public.%I', t), 1)
+from unnest(array['público', 'cliente', 'pendiente', 'usuario']) who,
+  unnest(array['cafes', 'cafe_hours', 'cafe_special_days', 'cafe_attributes', 'cafe_styles', 'menu_items', 'menu_item_prices', 'menu_item_current_prices', 'happenings']) t;
+select tests.rows('admin', 've también lo oculto de ' || t, format('select * from public.%I', t), 2)
+from unnest(array['cafes', 'cafe_hours', 'menu_items', 'menu_item_prices', 'happenings', 'cafe_stats']) t;
+
+-- Editar una ficha: solo el administrador y quien está a cargo ------------------------------
+-- Sin permiso, RLS no da error: el cambio simplemente no toca ninguna fila.
+select tests.rows(who, 'cambios en Uno', $q$update public.cafes set description = 'x' where id = tests.cafe('uno')$q$, wanted)
+from (values ('admin', 1), ('encargado', 1), ('ayudante', 1), ('encargado de Dos', 0), ('usuario', 0), ('pendiente', 0), ('cliente', 0)) v (who, wanted);
+select tests.denied('público', 'no edita cafeterías', 'update public.cafes set description = null');
+
+select tests.rows(who, 'borrar de ' || t || ' solo toca lo suyo', format('delete from public.%I', t), wanted)
+from (values ('admin', 2), ('encargado', 1), ('ayudante', 1), ('usuario', 0), ('pendiente', 0), ('cliente', 0)) v (who, wanted),
+  unnest(array['cafe_hours', 'cafe_special_days', 'cafe_attributes', 'cafe_styles', 'menu_items', 'menu_item_prices', 'happenings']) t;
+
+select tests.denied(who, 'no agrega productos a Dos', $q$insert into public.menu_items (cafe_id, category_key, name) values (tests.cafe('dos'), 'espresso', 'x')$q$)
+from unnest(array['encargado', 'usuario', 'pendiente', 'cliente']) who;
+select tests.rows('encargado', 'agrega productos a Uno', $q$insert into public.menu_items (cafe_id, category_key, name) values (tests.cafe('uno'), 'espresso', 'x')$q$, 1);
+select tests.denied('encargado', 'no se lleva su producto a otra cafetería', $q$update public.menu_items set cafe_id = tests.cafe('dos') where cafe_id = tests.cafe('uno')$q$);
+select tests.denied(who, 'no publica ni oculta su cafetería', $q$update public.cafes set is_published = false where id = tests.cafe('uno')$q$)
+from unnest(array['encargado', 'ayudante']) who;
+select tests.denied(who, 'no crea cafeterías', $q$insert into public.cafes (slug, name, location) values ('x', 'x', 'SRID=4326;POINT(0 0)')$q$)
+from unnest(array['encargado', 'usuario', 'pendiente', 'cliente', 'público']) who;
+select tests.rows('encargado', 'no borra su cafetería', 'delete from public.cafes', 0);
+
+-- Datos de referencia, niveles e insignias: solo el administrador ---------------------------
+select tests.rows(who, 'no cambia ' || t, format('update public.%I set sort_order = 1', t), 0)
+from unnest(array['encargado', 'usuario', 'pendiente', 'cliente']) who,
+  unnest(array['attribute_definitions', 'menu_categories', 'happening_kinds', 'moods', 'rating_dimensions', 'plans', 'badges']) t;
+select tests.rows('admin', 'cambia los niveles', 'update public.plans set sort_order = sort_order', 3);
+select tests.rows('encargado', 'no cambia su nivel', $q$update public.cafe_plans set plan_key = 'basico'$q$, 0);
+select tests.denied('encargado de Dos', 'no se asigna un nivel', $q$insert into public.cafe_plans values (tests.cafe('dos'), 'pro')$q$);
+
+-- Diario: privado hasta para el administrador ----------------------------------------------
+select tests.rows(who, 've de ' || t || ' solo lo suyo', format('select * from public.%I', t), wanted)
+from (values ('usuario', 1), ('otro usuario', 1), ('admin', 0), ('encargado', 0), ('pendiente', 0), ('bloqueado', 0), ('cliente', 0), ('público', 0)) v (who, wanted),
+  unnest(array['visits', 'visit_ratings', 'tastings']) t;
+select tests.rows('usuario', 'borra solo sus visitas', 'delete from public.visits', 1);
+select tests.rows('usuario', 'registra una visita', $q$insert into public.visits (cafe_id) values (tests.cafe('uno'))$q$, 1);
+select tests.denied(who, 'no registra visitas', $q$insert into public.visits (cafe_id) values (tests.cafe('uno'))$q$)
+from unnest(array['pendiente', 'bloqueado', 'cliente', 'público']) who;
+select tests.denied('usuario', 'no registra visitas a nombre de otro', $q$insert into public.visits (user_id, cafe_id) values (tests.id('otro usuario'), tests.cafe('uno'))$q$);
+select tests.rows(who, 've solo sus insignias ganadas', 'select * from public.badge_awards', wanted)
+from (values ('usuario', 1), ('otro usuario', 0), ('admin', 0)) v (who, wanted);
+-- Con dos personas todavía no hay promedio público: se podría deducir qué puso cada quien.
+select tests.rows('público', 'no hay promedio con menos de 3 personas', 'select * from public.cafe_ratings()', 0);
+
+-- Una cuenta bloqueada pierde lo que tenía, aunque sus visitas sigan guardadas.
+update public.profiles set status = 'blocked' where id in (tests.id('otro usuario'), tests.id('encargado de Dos'));
+select tests.rows('otro usuario', 'bloqueado ya no ve sus visitas', 'select * from public.visits', 0);
+select tests.rows('encargado de Dos', 'bloqueado ya no edita su cafetería', $q$update public.cafes set description = 'x'$q$, 0);
+update public.profiles set status = 'approved' where id in (tests.id('otro usuario'), tests.id('encargado de Dos'));
+
+-- Fotos ------------------------------------------------------------------------------------
+select tests.rows(who, 'fotos que ve', 'select * from public.photos', wanted)
+from (values ('público', 1), ('usuario', 2), ('encargado', 1), ('encargado de Dos', 2), ('admin', 2)) v (who, wanted);
+select tests.denied('usuario', 'no publica su propia foto en la ficha', $q$update public.photos set share_status = 'published' where owner_type = 'visit'$q$);
+select tests.rows('usuario', 'ofrece su foto para la ficha', $q$update public.photos set share_status = 'proposed' where owner_type = 'visit'$q$, 1);
+select tests.denied(who, 'no revisa fotos compartidas', 'select * from public.list_shared_photos()')
+from unnest(array['usuario', 'encargado', 'público']) who;
+select tests.rows(who, 'archivos que puede borrar', 'delete from storage.objects', wanted)
+from (values ('usuario', 1), ('encargado', 1), ('pendiente', 0), ('cliente', 0), ('público', 0)) v (who, wanted);
+select tests.denied('encargado', 'no sube archivos a otra cafetería', $q$insert into storage.objects (bucket_id, name) values ('cafe-photos', 'cafe/' || tests.cafe('dos') || '/x.webp')$q$);
+select tests.denied('usuario', 'no sube archivos a una cafetería', $q$insert into storage.objects (bucket_id, name) values ('cafe-photos', 'cafe/' || tests.cafe('uno') || '/x.webp')$q$);
+select tests.denied('encargado', 'no sube ilustraciones de insignias', $q$insert into storage.objects (bucket_id, name) values ('badges', 'x.webp')$q$);
+
+-- Cuentas ------------------------------------------------------------------------------------
+select tests.rows(who, 'perfiles que ve', 'select * from public.profiles', wanted)
+from (values ('público', 0), ('cliente', 0), ('pendiente', 1), ('usuario', 1), ('encargado', 1), ('admin', 8)) v (who, wanted);
+select tests.rows(who, 'no se da permisos', $q$update public.profiles set is_admin = true, status = 'approved'$q$, 0)
+from unnest(array['usuario', 'pendiente', 'bloqueado', 'encargado', 'cliente']) who;
+select tests.denied(who, 'no usa ' || q, 'select ' || q)
+from unnest(array['usuario', 'encargado', 'pendiente', 'cliente', 'público']) who,
+  unnest(array[
+    'public.list_users()',
+    $q$public.set_user_access(tests.id('pendiente'), 'approved')$q$,
+    $q$public.delete_requests(array[tests.id('pendiente')])$q$,
+    $q$public.set_cafe_manager(tests.cafe('uno'), tests.id('usuario'), true)$q$,
+    $q$public.review_photo(gen_random_uuid(), true)$q$
+  ]) q;
+select tests.rows('admin', 've a los usuarios', 'select * from public.list_users()', 8);
+
+-- Equipo y estadísticas de la cafetería ---------------------------------------------------------
+select tests.rows(who, 'equipo que ve', $q$select * from public.cafe_team(tests.cafe('uno'))$q$, wanted)
+from (values ('encargado', 2), ('ayudante', 0), ('encargado de Dos', 0), ('usuario', 0)) v (who, wanted);
+select tests.denied(who, 'no agrega gente al equipo', $q$select public.add_cafe_member(tests.cafe('uno'), 'usuario@prueba.mx')$q$)
+from unnest(array['ayudante', 'encargado de Dos', 'usuario']) who;
+select tests.denied('encargado', 'no se asigna otra cafetería', $q$insert into public.cafe_managers (cafe_id, user_id) values (tests.cafe('dos'), tests.id('encargado'))$q$);
+select tests.rows(who, 'estadísticas que ve', 'select * from public.cafe_stats', wanted)
+from (values ('encargado', 1), ('encargado de Dos', 0), ('usuario', 0)) v (who, wanted);
+select tests.denied('encargado', 'no infla sus estadísticas', 'update public.cafe_stats set total = 999');
+
+-- Al bajar de nivel se pierde lo que ese nivel incluía.
+update public.cafe_plans set plan_key = 'basico';
+select tests.rows('ayudante', 'sin equipo en el nivel ya no edita', $q$update public.cafes set description = 'x' where id = tests.cafe('uno')$q$, 0);
+select tests.rows('encargado', 'sin estadísticas en el nivel no las ve', 'select * from public.cafe_stats', 0);
+update public.cafe_plans set plan_key = 'pro';
+
+-- Cliente frecuente: las tablas están cerradas y solo el mostrador pone sellos ------------------------
+select tests.denied(who, 'no lee ' || t, format('select * from public.%I', t))
+from unnest(array['cliente', 'encargado', 'admin', 'público']) who,
+  unnest(array['loyalty_programs', 'loyalty_customers', 'loyalty_cards', 'loyalty_stamps', 'loyalty_rewards', 'loyalty_codes', 'loyalty_transfers']) t;
+
+insert into public.loyalty_programs (cafe_id, goal, reward) values (tests.cafe('uno'), 5, 'Café gratis');
+insert into public.loyalty_customers (user_id, name) select tests.id(p), p from unnest(array['cliente', 'encargado']) p;
+insert into public.loyalty_codes (code, user_id, expires_at) values
+  ('AAAAAA', tests.id('cliente'), now() + interval '5 minutes'),
+  ('BBBBBB', tests.id('encargado'), now() + interval '5 minutes'),
+  ('CCCCCC', tests.id('cliente'), now() - interval '1 hour');
+
+select tests.rows(who, 'pone un sello', $q$select public.give_loyalty_stamp(tests.cafe('uno'), 'AAAAAA')$q$, 1)
+from unnest(array['encargado', 'ayudante', 'admin']) who;
+select tests.denied(who, 'no pone sellos en Uno', $q$select public.give_loyalty_stamp(tests.cafe('uno'), 'AAAAAA')$q$)
+from unnest(array['cliente', 'encargado de Dos', 'usuario', 'público']) who;
+select tests.denied('encargado', 'no se pone sellos a sí mismo', $q$select public.give_loyalty_stamp(tests.cafe('uno'), 'BBBBBB')$q$, 'P0001');
+select tests.denied('encargado', 'no usa un código vencido', $q$select public.give_loyalty_stamp(tests.cafe('uno'), 'CCCCCC')$q$, 'P0001');
+select tests.denied(who, 'no cambia la tarjeta de Uno', $q$select public.save_loyalty_program(tests.cafe('uno'), '{"goal":4,"reward":"x"}')$q$)
+from unnest(array['cliente', 'encargado de Dos', 'usuario']) who;
+select tests.rows('cliente', 'saca su tarjeta', $q$select public.join_loyalty(tests.cafe('uno'), 'Ana')$q$, 1);
+\o

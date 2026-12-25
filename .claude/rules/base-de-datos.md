@@ -15,8 +15,9 @@ paths:
   - `has_access()`: la cuenta está aprobada. `authenticated` incluye cuentas sin aprobar y clientes con tarjeta: una política nueva no debe confiar solo en ese rol.
   - `cafe_has_feature(id, clave)`: el nivel de la cafetería lo incluye.
 - Una función nueva nace ejecutable por `anon` y `authenticated` (permisos por defecto de `20261216120000_grant_api_roles.sql`). Si no es pública, la migración lleva su `revoke execute` explícito de `public`, `anon` y, si aplica, `authenticated`.
+- Los permisos se prueban en `supabase/tests/permissions.sql`. Una tabla nueva agrega ahí quién la lee y quién la cambia; una función `security definer` nueva se agrega a la lista de las abiertas solo si es a propósito. Se corre con `npm run test:db`.
 - Un guardado que toca varias tablas va en una función de la base, como `save_visit()`, para que no quede a medias.
-- Supabase corta en 1,000 filas por consulta sin dar error: una lectura de tabla completa que pueda crecer se pagina con `range()` y un orden estable.
+- Supabase corta en 1,000 filas por consulta sin dar error: una lectura de tabla completa que pueda crecer se lee con `fetchAll` (`src/shared/lib/supabase/fetch-all.ts`), con `{ count: "exact" }` y un orden que termine en el id.
 - Los datos de referencia van en la migración, de forma idempotente.
 - `cafes.lat` y `cafes.lng` son columnas generadas; se escribe `location`.
 - Actualiza también `src/shared/lib/supabase/database.types.ts` (`npm run db:types`, requiere el proyecto enlazado).
