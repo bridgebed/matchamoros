@@ -1,4 +1,5 @@
 /** Cálculos puros sobre visitas (sin base de datos), reutilizables en diario y directorio. */
+import type { BadgeVisit } from "@/modules/badges/domain";
 
 export interface RatedVisit {
   visitedAt: string;
@@ -47,6 +48,20 @@ export function favoriteTasting(visits: { tastings: { name: string; score: numbe
   const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
   const [best] = [...scores].sort(([, a], [, b]) => mean(b) - mean(a) || b.length - a.length);
   return best?.[0] ?? null;
+}
+
+/** Lo que las insignias cuentan de cada visita. `covers` trae las que tienen foto. */
+export function toBadgeVisits(visits: readonly Omit<BadgeVisit, "hasPhoto">[], covers: Readonly<Record<string, string>>): BadgeVisit[] {
+  return visits.map(({ id, cafeId, cafeName, visitedAt, companions, notes, tastings }) => ({
+    id,
+    cafeId,
+    cafeName,
+    visitedAt,
+    companions,
+    notes,
+    hasPhoto: id in covers,
+    tastings: tastings.map(({ name }) => ({ name })),
+  }));
 }
 
 export interface PassportStamp {

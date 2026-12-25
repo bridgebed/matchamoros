@@ -531,6 +531,92 @@ export type Database = {
           },
         ];
       };
+      badge_awards: {
+        Row: {
+          badge_id: string;
+          created_at: string;
+          earned_on: string;
+          user_id: string;
+          visit_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          badge_id: string;
+          created_at?: string;
+          earned_on: string;
+          user_id?: string;
+          visit_id?: string | null;
+        };
+        Update: {
+          badge_id?: string;
+          created_at?: string;
+          earned_on?: string;
+          user_id?: string;
+          visit_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "badge_awards_badge_id_fkey";
+            columns: ["badge_id"];
+            isOneToOne: false;
+            referencedRelation: "badges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "badge_awards_visit_id_fkey";
+            columns: ["visit_id"];
+            isOneToOne: false;
+            referencedRelation: "visits";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      badges: {
+        Row: {
+          created_at: string;
+          ends_on: string | null;
+          hint: string | null;
+          id: string;
+          image_path: string | null;
+          is_active: boolean;
+          look: Json;
+          name: string;
+          rule: Json;
+          sort_order: number;
+          starts_on: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_on?: string | null;
+          hint?: string | null;
+          id?: string;
+          image_path?: string | null;
+          is_active?: boolean;
+          look?: Json;
+          name: string;
+          rule: Json;
+          sort_order?: number;
+          starts_on?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_on?: string | null;
+          hint?: string | null;
+          id?: string;
+          image_path?: string | null;
+          is_active?: boolean;
+          look?: Json;
+          name?: string;
+          rule?: Json;
+          sort_order?: number;
+          starts_on?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       moods: {
         Row: {
           emoji: string;

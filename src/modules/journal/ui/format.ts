@@ -1,6 +1,6 @@
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import type { Mood } from "../data/visit-repository";
-import { isAlone } from "../domain/badges";
+import { isAlone } from "@/modules/badges/domain";
 import { WEATHERS } from "../domain/schemas";
 
 const dateFormat = new Intl.DateTimeFormat("es-MX", {

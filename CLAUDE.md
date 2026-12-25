@@ -36,6 +36,7 @@ El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABA
 | Panel de administración y posts | `diario/admin/`, `diario/admin/posts/` | `admin`, `posts` |
 | Niveles de las cafeterías | `diario/admin/niveles/` | `plans` |
 | Catálogos | `diario/admin/catalogos/` | `catalogs` |
+| Insignias del diario | `diario/admin/insignias/` | `badges` |
 | Cliente frecuente: tarjetas y código del cliente | `tarjetas/` | `loyalty` |
 | Cliente frecuente: diseño, sellar y resumen | `diario/cafeterias/[id]/cliente-frecuente/` | `loyalty` |
 | Usuarios y solicitudes de acceso | `diario/admin/usuarios/` | `users` |
@@ -52,7 +53,8 @@ Módulos en `src/modules/`:
 - `menu`: productos, precios por presentación con historial, importador JSON.
 - `photos`: se comprimen en el celular y suben directo a Storage. Las de una visita son privadas hasta que su dueño las comparte y el administrador las publica en la ficha (`share_status`).
 - `happenings`: eventos, promos y temporada.
-- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`). El diario tiene calendario y pasaporte; sellos, racha e insignias se calculan de las visitas (`domain/badges.ts`: una insignia nueva es una regla en `RULES`) y no se guardan. Una visita nueva se captura por pasos; al editar, todo junto. Las visitas son privadas; lo único público es el promedio por cafetería (`cafe_ratings()`), a partir de 3 personas y sin decir quién.
+- `journal`: visitas, calificaciones, catas y la cola sin señal (`offline/`). El diario tiene calendario y pasaporte; los sellos y la racha se calculan de las visitas y no se guardan. Una visita nueva se captura por pasos; al editar, todo junto. Las visitas son privadas; lo único público es el promedio por cafetería (`cafe_ratings()`), a partir de 3 personas y sin decir quién.
+- `badges`: insignias del diario, que el administrador crea, ilustra, programa por fechas o retira. La regla y la apariencia son jsonb (`badges.rule`, `badges.look`): una forma nueva de contar o de filtrar va en `domain/badges.ts`, sin migración. `loadMyBadges()` guarda en `badge_awards` lo que se cumple al abrir el diario o registrar una visita; lo ganado se queda para siempre y es privado.
 - `admin`: lee el catálogo completo (con lo oculto) para el panel y para la lista de cafeterías con lo que le falta a cada una (`/diario/cafeterias?falta=horario`). Sus páginas revisan `isAdmin()`.
 - `catalogs`: edita desde el panel los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo de las visitas): alta, orden y borrado.
 - `posts`: imágenes y texto para Instagram de una cafetería, un anuncio (promo, horario especial, menú o aviso) o una lista con filtros predefinidos (`domain/lists.ts`; nunca SQL desde la pantalla), y el letrero con el QR de cada ficha (`shared/lib/qr.ts`). Se dibujan en un canvas del celular; no guardan nada. Con `brand` salen con el logotipo, el color y el Instagram de la cafetería (`/diario/cafeterias/[id]/posts`, para encargados).

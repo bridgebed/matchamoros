@@ -15,6 +15,7 @@ import { useNotify } from "./toast";
 export function SheetRow({
   id,
   title,
+  icon,
   summary,
   state = "neutral",
   gap,
@@ -24,6 +25,8 @@ export function SheetRow({
 }: {
   id?: string;
   title: string;
+  /** Dibujo a la izquierda. */
+  icon?: ReactNode;
   summary?: ReactNode;
   state?: "done" | "missing" | "neutral";
   /** Lo que falta por llenar, p. ej. "Falta: precio". */
@@ -53,6 +56,7 @@ export function SheetRow({
           missing ? "bg-clay/25 text-clay-ink" : "bg-card text-ink"
         }`}
       >
+        {icon}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-base font-extrabold">{title}</span>
           {summary ? <span className={`text-sm wrap-anywhere ${missing ? "" : "text-forest"}`}>{summary}</span> : null}
