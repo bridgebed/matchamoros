@@ -10,21 +10,14 @@ Stack: Next.js (App Router) + TypeScript · Tailwind CSS · Supabase (Postgres +
 src/
   app/                 Rutas de Next.js (solo componen módulos)
   modules/             Dominio por módulo; se importan solo por su index.ts
-    auth/              Correo y contraseña, código de respaldo y cierre de sesión
-    cafes/             Cafeterías: horarios, atributos, formulario y pin en mapa
-    menu/              Menú con precios por presentación e historial
-    photos/            Fotos comprimidas en el celular y guardadas en Storage
-    happenings/        Eventos, promos y bebidas de temporada
-    journal/           Visitas, catas y cola sin señal del diario
-    users/             Solicitudes de acceso y quién puede usar el diario
-    loyalty/           Tarjeta de cliente frecuente: sellos, premios y mostrador
-    directory/         Directorio público: mapa, filtros, búsqueda y ficha
   shared/              Config, clientes de Supabase y UI común
   proxy.ts             Refresca la sesión y protege /diario
 supabase/
   migrations/          Esquema, políticas RLS y funciones (SQL versionado)
   seed.sql             Catálogo inicial de atributos
 ```
+
+Qué hace cada módulo y las reglas para cambiar el código están en [`CLAUDE.md`](CLAUDE.md) y, por tema, en [`.claude/rules/`](.claude/rules/).
 
 ## Puesta en marcha
 
@@ -108,10 +101,3 @@ El mapa usa MapLibre con mosaicos gratuitos de [OpenFreeMap](https://openfreemap
 | `npm run build` | Build de producción |
 | `npm run db:push` | Aplica migraciones al proyecto de Supabase enlazado |
 | `npm run db:types` | Genera los tipos de la base de datos |
-
-## Reglas del proyecto
-
-- La seguridad de los datos vive en las políticas RLS, no solo en la interfaz.
-- Una característica nueva de cafetería es una fila en `attribute_definitions`, no una columna.
-- `domain/` no importa React ni Supabase: se prueba con Vitest.
-- Entre módulos se importa solo desde `@/modules/<modulo>`.

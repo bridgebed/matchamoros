@@ -1,0 +1,14 @@
+---
+paths:
+  - "src/**/ui/**"
+  - "src/app/**/*.tsx"
+  - "src/app/globals.css"
+---
+
+# Diseño "Sobremesa"
+
+- Colores, tipografías y sombras: tokens de `@theme` en `src/app/globals.css`. Úsalos (`bg-forest`, `text-ink`, `bg-card`) en vez de valores sueltos.
+- `font-serif` (Fraunces) para títulos, `font-sans` (Nunito) para el cuerpo, `font-hand` (Caveat) solo para notas del diario.
+- Verde `forest` para la acción principal; terracota `clay` solo para la acción especial.
+- Primero celular: áreas táctiles de 44 px o más. El diseño de escritorio empieza en `lg` (1024 px).
+- La edición se hace en hojas (`SheetRow` abre un `Sheet`) y el resultado se avisa con un toast. Lo que falta va en `gap` ("Falta: precio") y pone el botón; un renglón opcional vacío lleva solo la flecha. `SheetFlow` abre renglones desde otra parte o varios de corrido.
