@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
-import { toLocalMoment } from "@/modules/cafes/domain";
-import { BackToDirectory, CafeProfile, ProfileCover } from "@/modules/directory";
-import { loadDirectory } from "@/modules/directory/server";
+import { BackToDirectory, LiveCafeProfile, ProfileCover } from "@/modules/directory";
+import { loadDirectory, serverNow } from "@/modules/directory/server";
 import { LoyaltyStrip } from "@/modules/loyalty";
 import { loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { CafeJournalStrip } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { TrackView } from "@/modules/stats";
 import { getAccess } from "@/shared/lib/actions";
-import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
 import { DiceIcon } from "@/shared/ui/icons";
 import { PageFrame } from "@/shared/ui/page-shell";
@@ -69,16 +66,15 @@ function ProfileSkeleton() {
 
 async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "params" | "searchParams">) {
   const [{ slug }, { suerte }] = await Promise.all([params, searchParams]);
-  await connection();
   const { data, cafe } = await findCafe(slug);
   if (!cafe) notFound();
   const loyalty = (await loadLoyaltyPrograms()).find((p) => p.cafeId === cafe.id);
   return (
     <>
       <TrackView cafeId={cafe.id} />
-      <CafeProfile
+      <LiveCafeProfile
         cafe={cafe}
-        now={toLocalMoment(new Date(), APP_TIME_ZONE)}
+        serverNow={serverNow()}
         attributes={data.attributes}
         categories={data.categories}
         back={<BackToDirectory iconOnly />}

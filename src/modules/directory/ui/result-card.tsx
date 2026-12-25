@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { scheduleHappenings } from "@/modules/happenings/domain";
 import { priceLevelLabel } from "@/shared/lib/money";
@@ -8,6 +7,7 @@ import { Photo } from "@/shared/ui/photo";
 import { formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, openState } from "../domain/status";
+import { CafeLink } from "./cafe-link";
 import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace } from "./return-place";
 
@@ -29,8 +29,8 @@ export function ResultCard({
   const meta = [cafe.neighborhood, priceLevelLabel(cafe.priceLevel)].filter(Boolean).join(" · ");
   return (
     <li className={`relative rounded-3xl bg-card p-2 shadow-soft transition-shadow ${selected ? "ring-2 ring-forest" : ""}`}>
-      <Link
-        href={`/c/${cafe.slug}`}
+      <CafeLink
+        cafe={cafe}
         onClick={() => rememberDirectoryPlace(cafe.slug)}
         className={`flex gap-3 ${photo ? "flex-col" : "items-center"} rounded-2xl focus-visible:outline-2 focus-visible:outline-forest`}
       >
@@ -55,7 +55,7 @@ export function ResultCard({
             </span>
           ) : null}
         </span>
-      </Link>
+      </CafeLink>
       <button
         type="button"
         onClick={onShowOnMap}

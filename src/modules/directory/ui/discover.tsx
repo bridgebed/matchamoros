@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { slideTo } from "@/shared/lib/view-transition";
+import { AppLink } from "@/shared/ui/app-link";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { BeanIcon, ChevronIcon, DiceIcon, SearchIcon } from "@/shared/ui/icons";
 import { Photo } from "@/shared/ui/photo";
@@ -14,6 +15,7 @@ import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
+import { CafeLink } from "./cafe-link";
 import { NoPhoto } from "./no-photo";
 import { useLuckyRoll } from "./use-lucky-roll";
 import { useNow } from "./use-now";
@@ -84,7 +86,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
   function search(e: FormEvent) {
     e.preventDefault();
     const q = query.trim();
-    router.push(q ? `/directorio?q=${encodeURIComponent(q)}` : "/directorio");
+    slideTo("next", () => router.push(q ? `/directorio?q=${encodeURIComponent(q)}` : "/directorio"));
   }
 
   return (
@@ -136,16 +138,16 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
             <ul className="grid grid-cols-2 gap-2.5 lg:gap-3">
               {collections.map(({ filter, count }, i) => (
                 <li key={filter.id}>
-                  <Link
+                  <AppLink
                     href={`/directorio?f=${encodeURIComponent(filter.id)}`}
-                    className={`flex h-24 flex-col justify-between rounded-3xl p-3.5 transition active:scale-[0.98] ${TILE_TINTS[i % TILE_TINTS.length]}`}
+                    className={`flex h-24 flex-col justify-between rounded-3xl p-3.5 transition active:scale-[0.97] ${TILE_TINTS[i % TILE_TINTS.length]}`}
                   >
                     <BeanIcon size={16} />
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="font-extrabold leading-tight">{filter.label}</span>
                       <span className="text-sm font-bold">{count}</span>
                     </span>
-                  </Link>
+                  </AppLink>
                 </li>
               ))}
             </ul>
@@ -161,9 +163,9 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
             <h2 id="cerca" className="font-serif text-xl font-semibold">
               {openNear.length > 0 ? "Abiertas cerca de ti" : "Cerca de ti"}
             </h2>
-            <Link href="/directorio?vista=mapa" className="min-h-9 text-sm font-extrabold text-forest underline">
+            <AppLink href="/directorio?vista=mapa" className="min-h-9 text-sm font-extrabold text-forest underline">
               Ver mapa
-            </Link>
+            </AppLink>
           </div>
           <p className="-mt-2 text-sm text-forest">
             {ORIGIN_LABELS[source]}
@@ -187,7 +189,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
               const open = isOpenNow(cafe, now);
               return (
                 <li key={cafe.id} className="w-38 shrink-0 snap-start lg:w-auto">
-                  <Link href={`/c/${cafe.slug}`} className="flex flex-col gap-1.5">
+                  <CafeLink cafe={cafe} className="flex flex-col gap-1.5">
                     {photo ? (
                       <Photo src={photo.url} sizes="(min-width: 1024px) 200px, 152px" className="h-28 w-full rounded-2xl object-cover lg:h-32" />
                     ) : (
@@ -197,7 +199,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
                     <span className="text-sm text-forest">
                       {open ? <b className="text-matcha">Abierto</b> : "Cerrado"} · {formatDistance(distanceKm)}
                     </span>
-                  </Link>
+                  </CafeLink>
                 </li>
               );
             })}
@@ -212,7 +214,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
             <ul className="-mx-5 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
               {thisWeek.map(({ happening: h, status }) => (
                 <li key={h.id} className="w-64 shrink-0 snap-start lg:w-auto">
-                  <Link href={`/c/${h.cafeSlug}`} className="flex h-full flex-col gap-1 rounded-3xl bg-leaf p-3.5">
+                  <AppLink href={`/c/${h.cafeSlug}`} className="flex h-full flex-col gap-1 rounded-3xl bg-leaf p-3.5">
                     <span className="text-sm font-bold text-forest">
                       <NamedIcon icon={h.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> {h.cafeName}
                       {h.featured ? <span className="ml-2 rounded-full bg-card px-2 py-0.5 text-xs font-extrabold text-ink">Destacado</span> : null}
@@ -221,7 +223,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
                     <span className={`mt-auto text-sm ${status.state === "now" ? "font-bold text-matcha" : "text-forest"}`}>
                       {describeWhen(h, status, now)}
                     </span>
-                  </Link>
+                  </AppLink>
                 </li>
               ))}
             </ul>
@@ -229,13 +231,13 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
         ) : null}
       </div>
 
-      <Link
+      <AppLink
         href="/directorio"
         className="flex min-h-13 items-center justify-center gap-1 rounded-2xl border-2 border-forest font-extrabold text-forest lg:max-w-sm"
       >
         Ver las {data.cafes.length} cafeterías
         <ChevronIcon size={18} />
-      </Link>
+      </AppLink>
     </div>
   );
 }

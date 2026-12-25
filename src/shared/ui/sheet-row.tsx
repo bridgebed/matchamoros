@@ -52,7 +52,7 @@ export function SheetRow({
         type="button"
         onClick={() => (flow && id ? flow.open(id) : setOwnOpen(true))}
         aria-haspopup="dialog"
-        className={`flex min-h-16 w-full items-center gap-3 rounded-3xl p-4 text-left shadow-soft transition-transform active:scale-[0.99] ${
+        className={`flex min-h-16 w-full items-center gap-3 rounded-3xl p-4 text-left shadow-soft transition-transform active:scale-[0.97] ${
           missing ? "bg-clay/25 text-clay-ink" : "bg-card text-ink"
         }`}
       >

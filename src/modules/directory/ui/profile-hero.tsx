@@ -11,12 +11,13 @@ import { PhotoCover } from "./photo-cover";
  */
 export function ProfileHero({ cafe, back, notice, children }: { cafe: DirectoryCafe; back: ReactNode; notice?: ReactNode; children: ReactNode }) {
   const { logoUrl, seal, tagline, page } = cafe.branding;
-  const cover = cafe.photos.length > 0 ? <PhotoCover photos={cafe.photos} name={cafe.name} /> : <EmptyCover seal={seal} />;
+  const hasPhoto = cafe.photos.length > 0;
+  const cover = hasPhoto ? <PhotoCover slug={cafe.slug} photos={cafe.photos} name={cafe.name} /> : <EmptyCover seal={seal} />;
 
   if (page.template === "vitrina") {
     return (
       <div className="flex flex-col gap-4">
-        <ProfileCover back={back} tall>
+        <ProfileCover back={back} tall hasPhoto={hasPhoto}>
           {cover}
           {/* No tapa la portada: las fotos se siguen deslizando debajo. */}
           <header className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-4 bg-linear-to-t from-black/85 via-black/60 to-transparent px-5 pb-6 pt-28 text-white">
@@ -47,15 +48,15 @@ export function ProfileHero({ cafe, back, notice, children }: { cafe: DirectoryC
           <BackSlot>{back}</BackSlot>
         </div>
         <Facts notice={notice}>{children}</Facts>
-        {cafe.photos.length > 0 ? <div className="relative h-64 overflow-hidden rounded-3xl bg-forest lg:h-80">{cover}</div> : null}
+        {hasPhoto ? <div className="relative h-64 overflow-hidden rounded-3xl bg-forest lg:h-80">{cover}</div> : null}
       </div>
     );
   }
 
   return (
     <div>
-      <ProfileCover back={back}>{cover}</ProfileCover>
-      <header className="relative mx-0 -mt-10 flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft lg:mx-6">
+      <ProfileCover back={back} hasPhoto={hasPhoto}>{cover}</ProfileCover>
+      <header className="vt-ficha relative mx-0 -mt-10 flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft lg:mx-6">
         {notice}
         <div className="flex items-center gap-4">
           <CafeBadge logoUrl={logoUrl} seal={seal} name={cafe.name} />
@@ -81,10 +82,11 @@ const BackSlot = ({ children }: { children: ReactNode }) => (
   <div className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))]">{children}</div>
 );
 
-/** Marco de la portada: de borde a borde en el celular, con el botón de regresar flotando encima. */
-export function ProfileCover({ back, tall = false, children }: { back: ReactNode; tall?: boolean; children?: ReactNode }) {
+/** Marco de la portada: de borde a borde en el celular, con el botón de regresar flotando encima. `hasPhoto` la une con la foto de la lista (photo-morph). */
+export function ProfileCover({ back, tall = false, hasPhoto = false, children }: { back: ReactNode; tall?: boolean; hasPhoto?: boolean; children?: ReactNode }) {
   return (
     <div
+      data-cafe-cover={hasPhoto ? "" : undefined}
       className={`relative -mx-5 overflow-hidden rounded-b-[2rem] bg-forest lg:mx-0 lg:rounded-[2rem] ${tall ? "h-[min(34rem,72svh)]" : "h-72 lg:h-96"}`}
     >
       {children}

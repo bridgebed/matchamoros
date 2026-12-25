@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { PROFILE_GAPS, type LocalMoment } from "@/modules/cafes/domain";
 import { describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
+import { AppLink } from "@/shared/ui/app-link";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { ChevronIcon, DownloadIcon, InstagramIcon, ListIcon, PlusIcon, SlidersIcon } from "@/shared/ui/icons";
 import { Card, Section } from "@/shared/ui/page-shell";
@@ -9,10 +9,10 @@ import { ShowMoreList } from "@/shared/ui/show-more-list";
 import { toListItem, type AdminCafe } from "../domain/catalog";
 
 const Shortcut = ({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) => (
-  <Link href={href} className="flex min-h-24 flex-col justify-between gap-2 rounded-3xl bg-card p-4 font-extrabold text-ink shadow-soft">
+  <AppLink href={href} className="flex min-h-24 flex-col justify-between gap-2 rounded-3xl bg-card p-4 font-extrabold text-ink shadow-soft">
     <span className="text-forest">{icon}</span>
     {children}
-  </Link>
+  </AppLink>
 );
 
 const Stat = ({ value, label }: { value: number; label: string }) => (
@@ -33,14 +33,14 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
 
   return (
     <>
-      <Link href="/diario/admin/posts" className="flex min-h-20 items-center gap-4 rounded-3xl bg-forest p-4 text-paper shadow-soft">
+      <AppLink href="/diario/admin/posts" className="flex min-h-20 items-center gap-4 rounded-3xl bg-forest p-4 text-paper shadow-soft">
         <InstagramIcon size={28} />
         <span className="flex-1">
           <span className="block font-serif text-xl font-semibold">Crear posts</span>
           <span className="text-sm">Carruseles, historias, promos y listas</span>
         </span>
         <ChevronIcon size={20} />
-      </Link>
+      </AppLink>
       <nav aria-label="Catálogo" className="grid grid-cols-2 gap-2">
         <Shortcut href="/diario/cafeterias" icon={<ListIcon />}>
           Cafeterías
@@ -73,20 +73,20 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
                 .filter((gap) => gap.count > 0)
                 .map((gap) => (
                   <li key={gap.key}>
-                    <Link href={`/diario/cafeterias?falta=${gap.key}`} className="flex min-h-16 items-center gap-3 py-3">
+                    <AppLink href={`/diario/cafeterias?falta=${gap.key}`} className="flex min-h-16 items-center gap-3 py-3">
                       <span className="flex-1">
                         <span className="block font-extrabold">{gap.title}</span>
                         <span className="text-sm text-forest">{gap.hint}</span>
                       </span>
                       <span className="rounded-full bg-clay/25 px-3 py-1 font-extrabold text-clay-ink">{gap.count}</span>
                       <ChevronIcon size={18} className="shrink-0 text-forest" />
-                    </Link>
+                    </AppLink>
                   </li>
                 ))}
             </ul>
-            <Link href="/diario/cafeterias?ver=pendientes" className="flex min-h-11 items-center self-start font-bold text-forest underline">
+            <AppLink href="/diario/cafeterias?ver=pendientes" className="flex min-h-11 items-center self-start font-bold text-forest underline">
               Ver las {pending.length} con algo pendiente
-            </Link>
+            </AppLink>
           </>
         )}
       </Section>
@@ -108,13 +108,13 @@ export function AdminOverview({ cafes, now }: { cafes: AdminCafe[]; now: LocalMo
                     <span className="block font-extrabold">{h.title}</span>
                     <span className="text-sm text-forest">{describeWhen(h, status, now)}</span>
                   </span>
-                  <Link
+                  <AppLink
                     href={`/diario/admin/posts?cafe=${h.cafe.id}&promo=${h.id}`}
                     aria-label={`Crear post de ${h.title}`}
                     className="flex min-h-11 shrink-0 items-center rounded-full bg-forest px-3.5 text-sm font-extrabold text-paper"
                   >
                     Crear post
-                  </Link>
+                  </AppLink>
                 </div>
               ),
             }))}

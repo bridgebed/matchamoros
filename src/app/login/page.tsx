@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "@/modules/auth";
 import { safeNextPath } from "@/modules/auth/server";
+import { AppLink } from "@/shared/ui/app-link";
 import { ContactCard } from "@/shared/ui/contact-card";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 
@@ -19,12 +19,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Card>
         <h2 className="font-serif text-xl font-semibold">¿Aún no tienes acceso?</h2>
         <p className="mt-1 text-forest">Pide tu cuenta para llevar tu propio diario de café.</p>
-        <Link
+        <AppLink
           href="/login/solicitar"
           className="mt-3 flex min-h-12 items-center justify-center rounded-2xl border border-forest font-semibold text-forest"
         >
           Solicitar acceso
-        </Link>
+        </AppLink>
       </Card>
       <ContactCard />
     </PageShell>

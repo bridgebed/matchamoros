@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/shared/ui/app-link";
 import { BookIcon } from "@/shared/ui/icons";
 import type { Visit } from "../data/visit-repository";
 import { favoriteTasting } from "../domain/summary";
@@ -19,12 +19,12 @@ export function CafeJournalStrip({ cafeId, visits }: { cafeId: string; visits: V
         </h2>
         <p className="text-sm">{summary}</p>
       </div>
-      <Link
+      <AppLink
         href={`/diario/visitas/nueva?cafe=${cafeId}`}
         className="flex min-h-11 shrink-0 items-center rounded-full bg-forest px-4 text-sm font-extrabold text-paper"
       >
         Registrar
-      </Link>
+      </AppLink>
     </section>
   );
 }

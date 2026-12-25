@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CafeList } from "@/modules/admin";
@@ -7,6 +6,7 @@ import { toListItem } from "@/modules/admin/domain";
 import { loadAdminCatalog } from "@/modules/admin/server";
 import { isAdmin } from "@/shared/lib/actions";
 import { loadOrError } from "@/shared/lib/errors";
+import { AppLink } from "@/shared/ui/app-link";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 import { SkeletonList } from "@/shared/ui/skeleton";
@@ -17,15 +17,15 @@ export default function CafesPage({ searchParams }: PageProps<"/diario/cafeteria
   return (
     <PageShell title="Mis cafeterías" back={{ href: "/diario", label: "Mi diario" }}>
       <div className="grid grid-cols-2 gap-2">
-        <Link href="/diario/cafeterias/nueva" className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-bold text-paper">
+        <AppLink href="/diario/cafeterias/nueva" className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-bold text-paper">
           + Registrar
-        </Link>
-        <Link
+        </AppLink>
+        <AppLink
           href="/diario/cafeterias/importar"
           className="flex min-h-12 items-center justify-center rounded-2xl border border-forest font-bold text-forest"
         >
           Importar
-        </Link>
+        </AppLink>
       </div>
       <Suspense fallback={<SkeletonList label="Cargando cafeterías..." />}>
         <Cafes searchParams={searchParams} />

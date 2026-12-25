@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/shared/ui/app-link";
 import { ChevronIcon } from "@/shared/ui/icons";
 import { describeProgram, programTerms, type PublicProgram } from "../domain";
 import { COLOR_STYLES, StampIcon } from "./loyalty-card";
@@ -6,7 +6,7 @@ import { COLOR_STYLES, StampIcon } from "./loyalty-card";
 /** Franja de la ficha pública que invita a sacar la tarjeta (o a verla, si ya la tiene). */
 export function LoyaltyStrip({ program }: { program: PublicProgram }) {
   return (
-    <Link
+    <AppLink
       href={`/tarjetas/${program.slug}`}
       className={`flex items-center gap-3 rounded-3xl p-4 shadow-soft ${COLOR_STYLES[program.color].card}`}
     >
@@ -16,6 +16,6 @@ export function LoyaltyStrip({ program }: { program: PublicProgram }) {
         <span className="block text-sm">{[describeProgram(program), ...programTerms(program)].join(" · ")}</span>
       </span>
       <ChevronIcon size={20} className="shrink-0" />
-    </Link>
+    </AppLink>
   );
 }

@@ -93,7 +93,7 @@ export function CafePicker({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onPick(cafe.id)}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left shadow-soft transition-transform active:scale-[0.99] ${on ? "bg-forest text-paper" : "bg-card"}`}
+                className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left shadow-soft transition-transform active:scale-[0.97] ${on ? "bg-forest text-paper" : "bg-card"}`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-extrabold leading-tight">{cafe.name}</span>

@@ -62,7 +62,7 @@ Módulos en `src/modules/`:
 - `catalogs`: edición de los datos de referencia.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
-Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Section`, `Sheet`, `SheetRow`, `SheetFlow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `Photo`, `Skeleton`, `ShowMoreList`, `MoveButton`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
+Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Section`, `Sheet`, `SheetRow`, `SheetFlow`, `ToastProvider`, `Segmented`, `Switch`, `AppLink` (en vez de `next/link`), `PanelLink`, `Photo`, `Skeleton`, `ShowMoreList`, `MoveButton`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
 
 ## Anatomía de un módulo
 

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Photo } from "@/shared/ui/photo";
 import type { DirectoryCafe } from "../domain/types";
+import { loadedPhoto } from "./photo-morph";
 
 /** Portada: las fotos se deslizan de lado y un contador dice en cuál vas. */
-export function PhotoCover({ photos, name }: { photos: DirectoryCafe["photos"]; name: string }) {
+export function PhotoCover({ slug, photos, name }: { slug: string; photos: DirectoryCafe["photos"]; name: string }) {
+  const [placeholder] = useState(() => loadedPhoto(slug));
   const [current, setCurrent] = useState(0);
 
   return (
@@ -25,6 +27,7 @@ export function PhotoCover({ photos, name }: { photos: DirectoryCafe["photos"]; 
             alt={p.caption ?? `${name}, foto ${i + 1}`}
             sizes="(min-width: 1024px) 672px, 100vw"
             eager={i === 0}
+            placeholderSrc={i === 0 ? placeholder : null}
             className="size-full shrink-0 snap-center object-cover"
           />
         ))}

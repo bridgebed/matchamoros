@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AppLink } from "@/shared/ui/app-link";
 import { Button, StatusMessage, TextArea } from "@/shared/ui/form";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { importCafes } from "../actions/import-actions";
@@ -32,12 +32,12 @@ export function CafeImporter({ existingSlugs }: { existingSlugs: string[] }) {
           Se importaron {result.result.data.created} cafeterías
           {result.result.data.skipped ? ` y se saltaron ${result.result.data.skipped}` : ""}.
         </StatusMessage>
-        <Link
+        <AppLink
           href="/diario/cafeterias"
           className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
         >
           Ver mis cafeterías
-        </Link>
+        </AppLink>
       </div>
     );
   }

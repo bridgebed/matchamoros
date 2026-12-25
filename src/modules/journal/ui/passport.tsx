@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { AppLink } from "@/shared/ui/app-link";
 import { Button } from "@/shared/ui/form";
 import { ChevronIcon } from "@/shared/ui/icons";
 import { Sheet } from "@/shared/ui/sheet";
@@ -83,13 +83,13 @@ export function Passport({ visits, cafes, suggestion }: { visits: Visit[]; cafes
         </Button>
       ) : null}
       {suggestion ? (
-        <Link href={`/c/${suggestion.slug}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-leaf px-4 py-3">
+        <AppLink href={`/c/${suggestion.slug}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-leaf px-4 py-3">
           <span className="min-w-0 flex-1">
             <span className="block text-sm">¿Y si tu próximo sello es de...?</span>
             <span className="block font-extrabold">{suggestion.name}</span>
           </span>
           <ChevronIcon size={18} className="shrink-0 text-forest" />
-        </Link>
+        </AppLink>
       ) : null}
       <Sheet open={isOpen && open !== undefined} title={open?.cafeName ?? ""} onClose={() => setIsOpen(false)}>
         {open ? <CafeJournal cafeId={open.cafeId} visits={visits.filter((v) => v.cafeId === open.cafeId)} /> : null}

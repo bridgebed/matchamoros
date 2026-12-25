@@ -41,6 +41,9 @@ export function cameFromDirectory(slug: string): boolean {
   return read()?.slug === slug;
 }
 
+/** Altura guardada, sin olvidarla. */
+export const savedScroll = (): number => read()?.scrollY ?? 0;
+
 /** Altura guardada para la dirección actual del directorio (y la olvida). */
 export function takeScrollFor(url: string): number | null {
   const place = read();

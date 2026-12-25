@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/shared/lib/motion";
+import { slideTo } from "@/shared/lib/view-transition";
 
 /** Lo que dura `animate-roll` (ver globals.css). */
 const ROLL_MS = 600;
@@ -25,12 +26,12 @@ export function useLuckyRoll() {
     if (timer.current) return;
     const href = `/c/${slug}?suerte=1`;
     if (prefersReducedMotion()) return router.push(href);
-    router.prefetch(href);
+    router.prefetch(href, { kind: "full" });
     setRolling(true);
     timer.current = setTimeout(() => {
       timer.current = null;
       setRolling(false);
-      router.push(href);
+      slideTo("next", () => router.push(href));
     }, ROLL_MS);
   }
 

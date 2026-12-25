@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CAFE_STATUS_LABELS } from "@/modules/cafes";
 import { describeGaps, PROFILE_GAPS, type ProfileGapKey } from "@/modules/cafes/domain";
+import { AppLink } from "@/shared/ui/app-link";
 import { TextInput } from "@/shared/ui/form";
 import { BeanIcon, ChevronIcon } from "@/shared/ui/icons";
 import { Segmented } from "@/shared/ui/segmented";
@@ -89,7 +89,7 @@ export function CafeList({ cafes, initialView, initialGap }: { cafes: CafeListIt
 function CafeRow({ cafe, gap }: { cafe: CafeListItem; gap: ProfileGapKey | "" }) {
   const missing = describeGaps(cafe.gaps);
   return (
-    <Link
+    <AppLink
       href={`/diario/cafeterias/${cafe.id}${gap ? `?falta=${gap}` : ""}`}
       className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-soft"
     >
@@ -112,6 +112,6 @@ function CafeRow({ cafe, gap }: { cafe: CafeListItem; gap: ProfileGapKey | "" })
         )}
       </span>
       <ChevronIcon size={18} className="shrink-0 text-forest" />
-    </Link>
+    </AppLink>
   );
 }

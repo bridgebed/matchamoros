@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { findVisible } from "@/shared/lib/view-transition";
 import { BackLink } from "@/shared/ui/back-link";
-import { cameFromDirectory, directoryReturnUrl } from "./return-place";
+import { morphPhoto } from "./photo-morph";
+import { cameFromDirectory, directoryReturnUrl, savedScroll } from "./return-place";
 
 const subscribe = () => () => undefined;
 
@@ -23,7 +25,16 @@ export function BackToDirectory({ iconOnly = false }: { iconOnly?: boolean }) {
         const slug = decodeURIComponent(window.location.pathname.split("/").pop() ?? "");
         if (cameFromDirectory(slug) && window.history.length > 1) {
           event.preventDefault();
-          router.back();
+          const y = savedScroll();
+          // La portada regresa a la foto de su tarjeta, ya con la lista a la misma altura.
+          morphPhoto(findVisible("[data-cafe-cover]"), () => router.back(), {
+            findTarget: () => {
+              const photo = findVisible(`[data-cafe="${CSS.escape(slug)}"] img`);
+              if (photo) window.scrollTo(0, y);
+              return photo;
+            },
+            fallback: "prev",
+          });
         }
       }}
     />

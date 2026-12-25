@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { formatDistance, type LatLng } from "@/shared/lib/geo";
+import { AppLink } from "@/shared/ui/app-link";
 import { StatusMessage } from "@/shared/ui/form";
 import { BeanIcon, PinIcon } from "@/shared/ui/icons";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
@@ -91,9 +91,9 @@ export function QuickCafeForm({ existing }: { existing: NearbyCafe[] }) {
             <p className="font-extrabold">
               ¿Es esta? Ya tienes «{duplicate.cafe.name}» a {formatDistance(duplicate.km)}
             </p>
-            <Link href={`/diario/cafeterias/${duplicate.cafe.id}`} className="font-extrabold underline">
+            <AppLink href={`/diario/cafeterias/${duplicate.cafe.id}`} className="font-extrabold underline">
               Abrir su ficha
-            </Link>
+            </AppLink>
           </div>
         </div>
       ) : null}
@@ -106,9 +106,9 @@ export function QuickCafeForm({ existing }: { existing: NearbyCafe[] }) {
         {pending ? "Creando..." : "Crear y seguir llenando"}
       </button>
       {result && !result.ok ? <StatusMessage ok={false}>{result.error}</StatusMessage> : null}
-      <Link href="/diario/cafeterias/importar" className="flex min-h-11 items-center justify-center font-bold text-forest underline">
+      <AppLink href="/diario/cafeterias/importar" className="flex min-h-11 items-center justify-center font-bold text-forest underline">
         ¿Varias a la vez? Importar desde JSON
-      </Link>
+      </AppLink>
     </form>
   );
 }

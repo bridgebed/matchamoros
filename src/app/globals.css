@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Con el dedo, `:active` casi no se ve: PressFeedback marca lo que se toca. */
+@custom-variant active (&:is(:active, [data-pressed]));
+
 /*
  * Paleta "Sobremesa", sacada del logo: verde bosque, crema, terracota,
  * cielo y grano de café. Los nombres describen el papel de cada color.
@@ -29,6 +32,7 @@
   --animate-pop: pop 0.35s var(--ease-spring) both;
   --animate-pop-up: pop-up 0.35s var(--ease-spring) both;
   --animate-roll: roll 0.6s var(--ease-glide) both;
+  --animate-drop-in: drop-in 0.3s var(--ease-glide) both;
   --animate-sheet-in: sheet-in 0.4s var(--ease-glide);
   --font-sans: var(--font-nunito), system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
@@ -94,11 +98,11 @@ body {
         color 0.2s,
         background-color 0.2s;
     }
-    button:not(:disabled, .maplibregl-marker):active {
-      scale: 0.96;
+    button:not(:disabled, .maplibregl-marker):is(:active, [data-pressed]) {
+      scale: 0.94;
     }
-    a.flex:active {
-      scale: 0.98;
+    a.flex:is(:active, [data-pressed]) {
+      scale: 0.97;
     }
   }
 }
@@ -171,6 +175,19 @@ body {
   }
 }
 
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: var(--slide-from, 3.5rem);
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.75rem;
+  }
+}
+
 /* Algo chico que aparece: un grano elegido, un pin. */
 @keyframes pop {
   from {
@@ -190,4 +207,59 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+/*
+ * Entre la lista y la ficha (directory/ui/photo-morph): la foto crece hasta ser la portada y
+ * lo demás se funde. Los demás nombres dejan esas partes por encima de la foto mientras se mueve.
+ */
+/* Al deslizar la pantalla completa, la tarjeta va con ella. */
+:root:not([data-slide]) .vt-ficha {
+  view-transition-name: ficha;
+}
+.vt-barra {
+  view-transition-name: barra;
+}
+.vt-encabezado {
+  view-transition-name: encabezado;
+}
+/* La barra no se funde: así su pastilla se ve deslizarse. */
+::view-transition-old(barra),
+::view-transition-old(encabezado) {
+  display: none;
+}
+::view-transition-new(barra),
+::view-transition-new(encabezado) {
+  animation: none;
+}
+/* Entre pantallas (shared/ui/app-link): la nueva entra de lado, al avanzar o al regresar. */
+[data-slide]::view-transition-old(root) {
+  animation: fade-out 0.12s ease-in both;
+}
+[data-slide]::view-transition-new(root) {
+  animation: slide-in 0.35s var(--ease-glide) both;
+}
+[data-slide="prev"]::view-transition-new(root) {
+  --slide-from: -3.5rem;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+::view-transition-group(foto-cafeteria) {
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-glide);
+}
+::view-transition-image-pair(foto-cafeteria) {
+  overflow: clip;
+  border-radius: 1rem;
+}
+::view-transition-old(foto-cafeteria),
+::view-transition-new(foto-cafeteria) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
 }

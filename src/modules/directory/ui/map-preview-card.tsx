@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { priceLevelLabel } from "@/shared/lib/money";
@@ -8,6 +7,7 @@ import { Photo } from "@/shared/ui/photo";
 import { directionsLinks, formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, openState } from "../domain/status";
+import { CafeLink } from "./cafe-link";
 import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace } from "./return-place";
 
@@ -68,13 +68,13 @@ export function MapPreviewCard({
           {[formatDistance(distanceKm), priceLevelLabel(cafe.priceLevel)].filter(Boolean).join(" · ")}
         </p>
         <div className="mt-auto flex gap-2">
-          <Link
-            href={`/c/${cafe.slug}`}
+          <CafeLink
+            cafe={cafe}
             onClick={() => rememberDirectoryPlace(cafe.slug)}
             className="flex min-h-10 flex-1 items-center justify-center rounded-2xl bg-forest px-3 text-sm font-semibold text-paper"
           >
             Ver ficha
-          </Link>
+          </CafeLink>
           <a
             href={directionsLinks(cafe).google}
             target="_blank"
