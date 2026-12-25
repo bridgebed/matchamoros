@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Fraunces, Nunito } from "next/font/google";
+import { Suspense } from "react";
 import { OutboxAutoSync } from "@/modules/journal";
 import { APP_NAME } from "@/shared/lib/config";
+import { BottomNav, NavBar } from "@/shared/ui/bottom-nav";
 import { ServiceWorker } from "@/shared/ui/service-worker";
 import "./globals.css";
 
@@ -31,6 +33,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es-MX" className={`${fraunces.variable} ${nunito.variable} ${caveat.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         {children}
+        {/* La ruta actual solo se conoce al pedir la página: en rutas dinámicas llega después. */}
+        <Suspense fallback={<NavBar pathname={null} />}>
+          <BottomNav />
+        </Suspense>
         <ServiceWorker warmPaths={OFFLINE_PAGES} />
         <OutboxAutoSync />
       </body>

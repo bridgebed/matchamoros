@@ -23,7 +23,7 @@ export function Toast({ message, onHide }: { message: { text: string; key: numbe
       {message ? (
         <p
           key={message.key}
-          className={`flex items-center gap-2 rounded-full bg-ink px-5 py-3 font-bold text-paper shadow-[0_10px_24px_rgb(47_69_53/0.25)] transition-all duration-300 motion-reduce:transition-none ${
+          className={`flex items-center gap-2 rounded-full bg-ink motion-safe:animate-pop-up px-5 py-3 font-bold text-paper shadow-[0_10px_24px_rgb(47_69_53/0.25)] transition-all duration-300 motion-reduce:transition-none ${
             visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
           }`}
         >

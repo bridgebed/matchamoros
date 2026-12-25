@@ -23,7 +23,13 @@
   --color-season: #e4ebcf; /* boleto de temporada */
   --color-season-ink: #55703a;
   --color-bean: #7f3e2c; /* granos de calificación */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1); /* llega suave, sin rebote */
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1); /* rebote ligero, solo en cosas chicas */
   --animate-stamp: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-pop: pop 0.35s var(--ease-spring) both;
+  --animate-pop-up: pop-up 0.35s var(--ease-spring) both;
+  --animate-roll: roll 0.6s var(--ease-glide) both;
+  --animate-sheet-in: sheet-in 0.4s var(--ease-glide);
   --font-sans: var(--font-nunito), system-ui, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
   --font-hand: var(--font-caveat), cursive;
@@ -73,6 +79,49 @@ body {
   color: var(--color-ink);
 }
 
+/*
+ * Todo lo que se toca se hunde un poco. Va en `base` para que una clase lo pueda cambiar.
+ * Los pines del mapa no: MapLibre los coloca con `transform` y la escala los movería.
+ */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(.maplibregl-marker),
+    a.flex {
+      transition:
+        scale 0.3s var(--ease-spring),
+        translate 0.15s,
+        opacity 0.2s,
+        color 0.2s,
+        background-color 0.2s;
+    }
+    button:not(:disabled, .maplibregl-marker):active {
+      scale: 0.96;
+    }
+    a.flex:active {
+      scale: 0.98;
+    }
+  }
+}
+
+/* Hoja (shared/ui/sheet): sube al abrir, baja al cerrar; en escritorio solo aparece. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    transition: translate 0.3s var(--ease-glide);
+  }
+  .sheet[open] {
+    animation: sheet-in 0.4s var(--ease-glide);
+  }
+  .sheet[open]::backdrop {
+    animation: fade-in 0.3s ease-out;
+  }
+  .sheet[data-closing] {
+    animation: sheet-out 0.22s ease-in both;
+  }
+  .sheet[data-closing]::backdrop {
+    animation: fade-out 0.22s ease-in both;
+  }
+}
+
 /* Fraunces con el eje SOFT al máximo: letras redondas como las del logo. */
 .font-serif {
   font-variation-settings: "SOFT" 100;
@@ -90,5 +139,55 @@ body {
   from {
     opacity: 0;
     transform: scale(2.2) rotate(18deg);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 var(--sheet-offset, 100%);
+    opacity: var(--sheet-opacity, 1);
+  }
+}
+@keyframes sheet-out {
+  to {
+    translate: 0 var(--sheet-offset, 100%);
+    opacity: var(--sheet-opacity, 1);
+  }
+}
+@media (min-width: 1024px) {
+  dialog {
+    --sheet-offset: 1rem;
+    --sheet-opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Algo chico que aparece: un grano elegido, un pin. */
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+}
+@keyframes pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.94);
+  }
+}
+@keyframes roll {
+  40% {
+    transform: translateY(-0.6rem) rotate(220deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }

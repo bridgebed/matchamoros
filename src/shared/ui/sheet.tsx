@@ -1,7 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { prefersReducedMotion } from "@/shared/lib/motion";
 import { CloseIcon } from "./icons";
+import { useDragToClose } from "./use-drag-to-close";
+
+/** Lo que dura la salida de `.sheet` (ver globals.css). */
+const CLOSE_MS = 220;
 
 interface SheetControls {
   /** Cierra la hoja. Con mensaje, avisa que se guardó (lo muestra quien abrió la hoja). */
@@ -17,7 +22,8 @@ export const useSheet = () => useContext(SheetContext);
 /**
  * Hoja que sube desde abajo en el celular y queda centrada en escritorio.
  * Usa <dialog> modal: atrapa el foco, cierra con Escape y tocando afuera.
- * El contenido solo existe mientras está abierta, así cada vez arranca con datos frescos.
+ * En el celular también se cierra arrastrando el encabezado hacia abajo.
+ * El contenido solo existe mientras se ve, así cada vez arranca con datos frescos.
  */
 export function Sheet({
   open,
@@ -39,18 +45,40 @@ export function Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  const [visible, setVisible] = useState(open);
+  const [openings, setOpenings] = useState(0);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setVisible(true);
+      setOpenings(openings + 1);
+    }
+  }
+  const drag = useDragToClose(ref, onClose);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
+    if (open) {
+      dialog.style.translate = "";
+      if (!dialog.open) dialog.showModal();
       document.documentElement.style.overflow = "hidden";
+      return () => {
+        document.documentElement.style.overflow = "";
+      };
     }
-    if (!open && dialog.open) dialog.close();
-    return () => {
-      document.documentElement.style.overflow = "";
-    };
+    if (!dialog.open) return;
+    // Sigue abierta mientras baja; al terminar se cierra y se quita el contenido.
+    const id = setTimeout(
+      () => {
+        dialog.close();
+        dialog.style.translate = "";
+        setVisible(false);
+      },
+      prefersReducedMotion() ? 0 : CLOSE_MS,
+    );
+    return () => clearTimeout(id);
   }, [open]);
 
   const controls: SheetControls = {
@@ -65,6 +93,7 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={title}
+      data-closing={open ? undefined : ""}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -72,11 +101,11 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-paper p-0 text-ink backdrop:bg-ink/45 lg:m-auto lg:max-w-xl lg:rounded-[1.75rem]"
+      className="sheet m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-paper p-0 text-ink backdrop:bg-ink/45 lg:m-auto lg:max-w-xl lg:rounded-[1.75rem]"
     >
-      {open ? (
-        <div className="flex flex-col px-5">
-          <div className="sticky top-0 z-10 -mx-5 flex flex-col bg-paper px-5 pb-3 pt-2">
+      {visible ? (
+        <div key={openings} inert={!open} className="flex flex-col px-5">
+          <div {...drag} className="sticky top-0 z-10 -mx-5 flex touch-none flex-col bg-paper px-5 pb-3 pt-2 lg:touch-auto">
             <span aria-hidden className="mb-2 h-1.5 w-11 self-center rounded-full bg-latte lg:hidden" />
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">

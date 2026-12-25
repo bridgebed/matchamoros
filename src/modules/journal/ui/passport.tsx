@@ -24,6 +24,8 @@ export function Passport({ visits, cafes, suggestion }: { visits: Visit[]; cafes
   const stamps = passportStamps(visits);
   const [all, setAll] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  // El sello elegido se conserva al cerrar, para que la hoja baje con su contenido.
+  const [isOpen, setIsOpen] = useState(false);
   const shown = all ? stamps : stamps.slice(0, SHOWN);
   const empty = shown.length < 3 ? 3 - shown.length : (3 - (shown.length % 3)) % 3;
   // Una visitada puede estar oculta o ya no existir en el directorio: también cuenta.
@@ -59,7 +61,10 @@ export function Passport({ visits, cafes, suggestion }: { visits: Visit[]; cafes
               type="button"
               aria-haspopup="dialog"
               aria-label={`${s.cafeName}: ver tus visitas`}
-              onClick={() => setOpenId(s.cafeId)}
+              onClick={() => {
+                setOpenId(s.cafeId);
+                setIsOpen(true);
+              }}
               className="rounded-full transition-transform active:scale-95"
             >
               <Stamp cafeId={s.cafeId} name={s.cafeName} />
@@ -86,7 +91,7 @@ export function Passport({ visits, cafes, suggestion }: { visits: Visit[]; cafes
           <ChevronIcon size={18} className="shrink-0 text-forest" />
         </Link>
       ) : null}
-      <Sheet open={open !== undefined} title={open?.cafeName ?? ""} onClose={() => setOpenId(null)}>
+      <Sheet open={isOpen && open !== undefined} title={open?.cafeName ?? ""} onClose={() => setIsOpen(false)}>
         {open ? <CafeJournal cafeId={open.cafeId} visits={visits.filter((v) => v.cafeId === open.cafeId)} /> : null}
       </Sheet>
     </section>

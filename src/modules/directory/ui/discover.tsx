@@ -15,6 +15,7 @@ import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
 import { NoPhoto } from "./no-photo";
+import { useLuckyRoll } from "./use-lucky-roll";
 import { useNow } from "./use-now";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
@@ -28,6 +29,7 @@ const MAX_COLLECTIONS = 6;
  */
 export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: Promise<LocalMoment> }) {
   const router = useRouter();
+  const { rolling, rollTo } = useLuckyRoll();
   const { origin, source, locating, message: geoMessage, locate } = useOrigin();
   const now = useNow(serverNow);
   const [query, setQuery] = useState("");
@@ -69,7 +71,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
   function feelingLucky() {
     const pick = pickLucky(all, toLocalMoment(new Date(), APP_TIME_ZONE), LUCKY_RADIUS_KM);
     if (pick.ok) {
-      router.push(`/c/${pick.result.cafe.slug}?suerte=1`);
+      rollTo(pick.result.cafe.slug);
       return;
     }
     setLuckMessage(
@@ -116,7 +118,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
             onClick={feelingLucky}
             className="relative mt-1 flex min-h-12 items-center gap-2 self-start rounded-2xl bg-clay-ink px-5 font-extrabold text-paper active:translate-y-0.5"
           >
-            <DiceIcon size={22} />
+            <DiceIcon size={22} className={rolling ? "animate-roll" : undefined} />
             Voy a tener suerte
           </button>
           {luckMessage ? (

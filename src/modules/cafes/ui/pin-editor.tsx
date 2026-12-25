@@ -231,7 +231,7 @@ export function PinEditor({
         onClose();
       }}
       onClick={(e) => e.stopPropagation()}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink/45 lg:m-auto lg:h-[90dvh] lg:max-w-3xl lg:rounded-[1.75rem]"
+      className="motion-safe:open:animate-sheet-in m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink/45 lg:m-auto lg:h-[90dvh] lg:max-w-3xl lg:rounded-[1.75rem]"
     >
       <div className="flex h-full flex-col">
         <div className="flex flex-col gap-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">

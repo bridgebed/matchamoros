@@ -13,10 +13,14 @@ const NAV_ITEMS = [
   { href: "/diario", label: "Diario", Icon: BookIcon },
 ] as const;
 
+/** Las fichas públicas son parte del directorio. */
 const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  href === "/" ? pathname === "/" : `${pathname}/`.startsWith(`${href}/`) || (href === "/directorio" && pathname.startsWith("/c/"));
 
-/** Navegación principal: barra inferior en el celular y barra superior en pantallas grandes. */
+/**
+ * Navegación principal: barra inferior en el celular y barra superior en pantallas grandes.
+ * Vive en el layout raíz para que no se vuelva a crear en cada página y la pastilla pueda deslizarse.
+ */
 export function BottomNav() {
   return <NavBar pathname={usePathname()} />;
 }
@@ -27,25 +31,28 @@ export function BottomNav() {
  */
 export function NavBar({ pathname }: { pathname: string | null }) {
   const items = NAV_ITEMS.map((item) => ({ ...item, active: pathname !== null && isActive(pathname, item.href) }));
+  const activeIndex = items.findIndex((item) => item.active);
   return (
     <>
       <nav
         aria-label="Principal"
         className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <ul className="mx-auto flex h-16 max-w-md items-center justify-around rounded-full bg-forest px-2 shadow-[0_10px_24px_rgb(47_69_53/0.3)]">
+        <ul className="relative mx-auto grid h-16 max-w-md grid-cols-4 items-center rounded-full bg-forest p-2 shadow-[0_10px_24px_rgb(47_69_53/0.3)]">
+          {/* Pastilla de la sección actual: ocupa una columna y se desliza a la elegida. */}
+          <li
+            aria-hidden
+            className={`absolute inset-y-2 left-2 w-[calc((100%-1rem)/4)] rounded-full bg-paper duration-300 ease-glide motion-safe:transition-[translate,opacity] ${activeIndex < 0 ? "opacity-0" : ""}`}
+            style={{ translate: `${Math.max(0, activeIndex) * 100}%` }}
+          />
           {items.map(({ href, label, Icon, active }) => (
-            <li key={href}>
+            <li key={href} className="relative">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={
-                  active
-                    ? "flex min-h-11 items-center gap-1.5 rounded-full bg-paper px-3.5 text-sm font-extrabold text-ink"
-                    : "flex min-h-11 min-w-14 flex-col items-center justify-center text-xs font-bold text-leaf"
-                }
+                className={`flex min-h-12 flex-col items-center justify-center rounded-full text-xs font-extrabold transition duration-300 ${active ? "text-ink" : "text-leaf"}`}
               >
-                <Icon size={active ? 20 : 22} />
+                <Icon size={22} />
                 {label}
               </Link>
             </li>
@@ -65,7 +72,7 @@ export function NavBar({ pathname }: { pathname: string | null }) {
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-11 items-center rounded-full px-4 font-bold ${active ? "bg-forest text-paper" : "text-ink hover:bg-cream"}`}
+                    className={`flex min-h-11 items-center rounded-full px-4 font-bold transition ${active ? "bg-forest text-paper" : "text-ink hover:bg-cream"}`}
                   >
                     {label}
                   </Link>

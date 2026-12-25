@@ -39,7 +39,7 @@ export function ScoreInput({
               onClick={() => onChange(value === n ? null : n)}
               className="flex size-11 items-center justify-center transition active:scale-90"
             >
-              <BeanIcon size={22} filled={active} />
+              <BeanIcon size={22} filled={active} className={active ? "motion-safe:animate-pop" : undefined} style={{ animationDelay: `${n * 25}ms` }} />
             </button>
           );
         })}
