@@ -1,4 +1,5 @@
 import { isMissingTable, toRepositoryError } from "@/shared/lib/errors";
+import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import type { SpecialDay } from "../domain/hours";
 import { specialDaysInputSchema, type SpecialDaysInput } from "../domain/schemas";
@@ -10,9 +11,16 @@ export type SpecialDaysByCafe = Map<string, SpecialDay[]>;
  * el directorio debe seguir funcionando con el horario semanal.
  */
 export async function loadSpecialDays(db: AppSupabaseClient, from: string, cafeId?: string): Promise<SpecialDaysByCafe> {
-  let query = db.from("cafe_special_days").select("cafe_id, on_date, shifts, note").gte("on_date", from).order("on_date");
-  if (cafeId) query = query.eq("cafe_id", cafeId);
-  const { data, error } = await query;
+  const { data, error } = await fetchAll((first, last) => {
+    const query = db
+      .from("cafe_special_days")
+      .select("cafe_id, on_date, shifts, note", { count: "exact" })
+      .gte("on_date", from)
+      .order("on_date")
+      .order("cafe_id")
+      .range(first, last);
+    return cafeId ? query.eq("cafe_id", cafeId) : query;
+  });
   if (error && isMissingTable(error)) {
     console.warn("Falta aplicar la migración de cafe_special_days; se usa solo el horario semanal.");
     return new Map();

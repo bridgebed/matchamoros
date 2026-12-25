@@ -2,9 +2,11 @@ import "server-only";
 import { findProfileGaps, hasRealPin, isMarked, toLocalMoment, type Weekday } from "@/modules/cafes/domain";
 import { loadSpecialDays } from "@/modules/cafes/server";
 import { HAPPENING_COLUMNS, toHappening } from "@/modules/happenings/server";
+import { isInSeason, isSeasonal } from "@/modules/menu/domain";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { toRepositoryError } from "@/shared/lib/errors";
+import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import { createClient } from "@/shared/lib/supabase/server";
 import type { AdminCafe } from "../domain/catalog";
 
@@ -22,11 +24,37 @@ export async function loadAdminCatalog(): Promise<AdminCafe[]> {
       )
       .order("name"),
     db.from("attribute_definitions").select("key, label, type").order("sort_order"),
-    db.from("menu_items").select("id, cafe_id, name, is_available, available_from, available_until").order("sort_order"),
-    db.from("photos").select("id, owner_id, storage_path").eq("owner_type", "cafe").order("sort_order").order("created_at"),
-    db.from("happenings").select(`${HAPPENING_COLUMNS}, cafe_id`).eq("is_published", true).order("starts_on"),
+    fetchAll((from, to) =>
+      db
+        .from("menu_items")
+        .select("id, cafe_id, name, is_available, availableFrom:available_from, availableUntil:available_until", { count: "exact" })
+        .order("sort_order")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      db
+        .from("photos")
+        .select("id, owner_id, storage_path", { count: "exact" })
+        .eq("owner_type", "cafe")
+        .order("sort_order")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      db
+        .from("happenings")
+        .select(`${HAPPENING_COLUMNS}, cafe_id`, { count: "exact" })
+        .eq("is_published", true)
+        .order("starts_on")
+        .order("id")
+        .range(from, to),
+    ),
     loadSpecialDays(db, today),
-    db.from("menu_item_current_prices").select("menu_item_id, price_mxn"),
+    fetchAll((from, to) =>
+      db.from("menu_item_current_prices").select("menu_item_id, price_mxn", { count: "exact" }).order("id").range(from, to),
+    ),
   ]);
   const error = cafes.error ?? definitions.error ?? items.error ?? photos.error ?? happenings.error ?? prices.error;
   if (error) throw toRepositoryError(error, "No se pudo cargar el panel");
@@ -42,9 +70,7 @@ export async function loadAdminCatalog(): Promise<AdminCafe[]> {
   for (const { menu_item_id: id, price_mxn: price } of prices.data ?? []) {
     if (id !== null && price !== null) lowest.set(id, Math.min(lowest.get(id) ?? Infinity, Number(price)));
   }
-  const available = (items.data ?? []).filter(
-    (i) => i.is_available && (!i.available_from || i.available_from <= today) && (!i.available_until || i.available_until >= today),
-  );
+  const available = (items.data ?? []).filter((i) => i.is_available && isInSeason(i, today));
   return (cafes.data ?? []).map((c) => ({
     id: c.id,
     slug: c.slug,
@@ -64,7 +90,7 @@ export async function loadAdminCatalog(): Promise<AdminCafe[]> {
       .map((d) => d.label),
     menu: available
       .filter((i) => i.cafe_id === c.id)
-      .map((i) => ({ id: i.id, name: i.name, priceMxn: lowest.get(i.id) ?? null, seasonal: Boolean(i.available_from ?? i.available_until) })),
+      .map((i) => ({ id: i.id, name: i.name, priceMxn: lowest.get(i.id) ?? null, seasonal: isSeasonal(i) })),
     hasMenu: menuCount(c.id) > 0,
     hasLocation: hasRealPin(c.lat, c.lng),
     gaps: findProfileGaps({

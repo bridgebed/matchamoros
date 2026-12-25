@@ -2,15 +2,15 @@ import type { CafeBranding } from "@/modules/cafe-style/domain";
 import type { OpeningShift, SpecialDay } from "@/modules/cafes/domain";
 import type { Happening } from "@/modules/happenings/domain";
 import type { CafeRating } from "@/modules/journal";
+import type { Season } from "@/modules/menu/domain";
 
 export type AttributeValue = boolean | string | number | null;
 
-export interface DirectoryMenuItem {
+/** Con sus fechas de temporada: si ya empezó o terminó se calcula en cada visita (`withMenuOn`). */
+export interface DirectoryMenuItem extends Season {
   name: string;
   categoryKey: string;
   tags: string[];
-  /** Solo está en el menú por un tiempo. */
-  seasonal: boolean;
   /** Precio más bajo vigente, para mostrar "desde". */
   prices: { sizeLabel: string; priceMxn: number }[];
 }

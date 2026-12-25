@@ -1,4 +1,5 @@
 import { toRepositoryError } from "@/shared/lib/errors";
+import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import { buildPhotoPath, CAFE_PHOTOS_BUCKET, type Photo, type PhotoOwnerType, type PhotoShare, type SharedPhoto } from "../domain/photo";
 
@@ -47,12 +48,16 @@ export class SupabasePhotoRepository implements PhotoRepository {
   }
 
   async listVisitCovers(): Promise<Record<string, string>> {
-    const { data, error } = await this.db
-      .from("photos")
-      .select("owner_id, storage_path")
-      .eq("owner_type", "visit")
-      .order("sort_order")
-      .order("created_at");
+    const { data, error } = await fetchAll((from, to) =>
+      this.db
+        .from("photos")
+        .select("owner_id, storage_path", { count: "exact" })
+        .eq("owner_type", "visit")
+        .order("sort_order")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    );
     if (error) throw toRepositoryError(error, "No se pudieron cargar las fotos");
     const covers: Record<string, string> = {};
     for (const p of data) covers[p.owner_id] ??= this.publicUrl(p.storage_path);

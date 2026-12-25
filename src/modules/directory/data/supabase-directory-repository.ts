@@ -8,6 +8,7 @@ import { isFeatured, planOf } from "@/modules/plans/domain";
 import { loadPlans } from "@/modules/plans/server";
 import { addDays } from "@/shared/lib/datetime";
 import { toRepositoryError } from "@/shared/lib/errors";
+import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import type { Weekday } from "@/modules/cafes/domain";
 import type { AttributeValue, DirectoryData } from "../domain/types";
@@ -30,27 +31,46 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
         .eq("is_published", true)
         .neq("status", "closed")
         .order("name"),
-      this.db
-        .from("menu_items")
-        .select("id, cafe_id, name, category_key, tags, is_available, available_from, available_until, sort_order")
-        .eq("is_available", true)
-        .order("sort_order"),
-      this.db.from("menu_item_current_prices").select("menu_item_id, size_label, price_mxn"),
-      this.db
-        .from("photos")
-        .select("owner_type, owner_id, cafe_id, storage_path, caption, sort_order")
-        // Las del catálogo y las de visitas que un administrador publicó en la ficha.
-        .or("and(owner_type.eq.cafe,is_public.eq.true),and(owner_type.eq.visit,share_status.eq.published)")
-        .order("sort_order")
-        .order("created_at"),
+      fetchAll((from, to) =>
+        this.db
+          .from("menu_items")
+          .select("id, cafe_id, name, category_key, tags, available_from, available_until", { count: "exact" })
+          .eq("is_available", true)
+          .or(`available_until.is.null,available_until.gte.${yesterday}`)
+          .order("sort_order")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        this.db
+          .from("menu_item_current_prices")
+          .select("menu_item_id, size_label, price_mxn", { count: "exact" })
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        this.db
+          .from("photos")
+          .select("owner_type, owner_id, cafe_id, storage_path, caption", { count: "exact" })
+          // Las del catálogo y las de visitas que un administrador publicó en la ficha.
+          .or("and(owner_type.eq.cafe,is_public.eq.true),and(owner_type.eq.visit,share_status.eq.published)")
+          .order("sort_order")
+          .order("created_at")
+          .order("id")
+          .range(from, to),
+      ),
       this.db.from("attribute_definitions").select("key, label, attribute_group, type, icon, is_filterable").order("sort_order"),
       this.db.from("menu_categories").select("key, label, parent_key").order("sort_order"),
-      this.db
-        .from("happenings")
-        .select(`${HAPPENING_COLUMNS}, cafe_id`)
-        .eq("is_published", true)
-        .or(`ends_on.is.null,ends_on.gte.${yesterday}`)
-        .order("starts_on"),
+      fetchAll((from, to) =>
+        this.db
+          .from("happenings")
+          .select(`${HAPPENING_COLUMNS}, cafe_id`, { count: "exact" })
+          .eq("is_published", true)
+          .or(`ends_on.is.null,ends_on.gte.${yesterday}`)
+          .order("starts_on")
+          .order("id")
+          .range(from, to),
+      ),
       // Dos días de margen: en Matamoros puede ser "ayer" en UTC, y el turno de anoche puede seguir abierto.
       loadSpecialDays(this.db, addDays(new Date().toISOString().slice(0, 10), -2)),
       loadBranding(this.db),
@@ -62,8 +82,6 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
       if (r.error) throw toRepositoryError(r.error, "No se pudo cargar el directorio");
     }
 
-    const today = new Date().toISOString().slice(0, 10);
-    const inSeason = (from: string | null, until: string | null) => (!from || from <= today) && (!until || until >= today);
     const publicUrl = (path: string) => this.db.storage.from(CAFE_PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl;
 
     return {
@@ -88,12 +106,13 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
           specialDays: specialDays.get(c.id) ?? [],
           attributes: Object.fromEntries(c.cafe_attributes.map((a) => [a.attribute_key, a.value as AttributeValue])),
           menu: (items.data ?? [])
-            .filter((m) => m.cafe_id === c.id && inSeason(m.available_from, m.available_until))
+            .filter((m) => m.cafe_id === c.id)
             .map((m) => ({
               name: m.name,
               categoryKey: m.category_key,
               tags: m.tags,
-              seasonal: m.available_from !== null || m.available_until !== null,
+              availableFrom: m.available_from,
+              availableUntil: m.available_until,
               prices: (prices.data ?? [])
                 .filter((p) => p.menu_item_id === m.id)
                 .map((p) => ({ sizeLabel: p.size_label ?? "", priceMxn: Number(p.price_mxn) }))

@@ -1,6 +1,7 @@
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { passesFilters, type FilterSpec } from "./filters";
 import { distanceKm } from "./geo";
+import { withMenuOn } from "./menu";
 import { matchesQuery } from "./search";
 import type { DirectoryCafe, LatLng } from "./types";
 
@@ -22,7 +23,7 @@ export interface DirectoryResult {
 export function runDirectoryQuery(cafes: DirectoryCafe[], query: DirectoryQuery): DirectoryResult[] {
   return cafes
     .filter((cafe) => cafe.status !== "closed")
-    .map((cafe) => ({ cafe, distanceKm: distanceKm(query.origin, cafe) }))
+    .map((cafe) => ({ cafe: withMenuOn(cafe, query.now.date), distanceKm: distanceKm(query.origin, cafe) }))
     .filter((r) => query.maxKm === null || r.distanceKm <= query.maxKm)
     .filter((r) => matchesQuery(r.cafe, query.text))
     .filter((r) => passesFilters(r.cafe, query.filters, { now: query.now }))
