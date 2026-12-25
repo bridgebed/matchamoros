@@ -26,39 +26,53 @@ export const CAFE_STATUS_LABELS: Record<(typeof CAFE_STATUSES)[number], string> 
   closed: "Cerró definitivamente",
 };
 
-/** Datos generales de una cafetería, tal como los captura el formulario. */
-export const cafeInputSchema = z
-  .object({
-    name: z.string().trim().min(1, "Ponle nombre").max(120),
-    slug: z.string().trim().max(80).optional(),
-    description: optionalText(1000),
-    address: optionalText(200),
-    neighborhood: optionalText(80),
-    city: z.string().trim().min(1).max(80).default("Matamoros"),
-    phone: optionalText(30),
-    instagram: z.preprocess((v) => (typeof v === "string" ? normalizeInstagram(v) : v), optionalText(60)),
-    website: z
-      .preprocess(
-        // "cafedelrio.mx" también vale: se le pone https:// adelante.
-        (v) => (typeof v === "string" && v.trim() && !/^https?:\/\//i.test(v.trim()) ? `https://${v.trim()}` : v),
-        z.union([z.literal(""), z.url("Revisa la dirección del sitio")]),
-      )
-      .nullable()
-      .default(null)
-      .transform((v) => (v ? v : null)),
-    priceLevel: z.preprocess(
-      (v) => (v === "" || v === undefined ? null : v),
-      z.coerce.number().int().min(1).max(4).nullable(),
-    ),
-    status: z.enum(CAFE_STATUSES).default("active"),
-    isPublished: z.coerce.boolean().default(false),
-    lat: coordinate(90),
-    lng: coordinate(180),
-  })
+const cafeFields = z.object({
+  name: z.string().trim().min(1, "Ponle nombre").max(120),
+  slug: z.string().trim().max(80).optional(),
+  description: optionalText(1000),
+  address: optionalText(200),
+  neighborhood: optionalText(80),
+  city: z.string().trim().min(1).max(80).default("Matamoros"),
+  phone: optionalText(30),
+  instagram: z.preprocess((v) => (typeof v === "string" ? normalizeInstagram(v) : v), optionalText(60)),
+  website: z
+    .preprocess(
+      // "cafedelrio.mx" también vale: se le pone https:// adelante.
+      (v) => (typeof v === "string" && v.trim() && !/^https?:\/\//i.test(v.trim()) ? `https://${v.trim()}` : v),
+      z.union([z.literal(""), z.url("Revisa la dirección del sitio")]),
+    )
+    .nullable()
+    .default(null)
+    .transform((v) => (v ? v : null)),
+  priceLevel: z.preprocess(
+    (v) => (v === "" || v === undefined ? null : v),
+    z.coerce.number().int().min(1).max(4).nullable(),
+  ),
+  status: z.enum(CAFE_STATUSES).default("active"),
+  isPublished: z.coerce.boolean().default(false),
+  lat: coordinate(90),
+  lng: coordinate(180),
+  });
+
+/** Una cafetería completa, como llega del alta rápida o del importador. */
+export const cafeInputSchema = cafeFields
   .transform((v) => ({ ...v, slug: slugify(v.slug || v.name) }))
   .refine((v) => v.slug.length > 0, { message: "El nombre necesita letras o números", path: ["name"] });
 
 export type CafeInput = z.output<typeof cafeInputSchema>;
+
+/** Hojas de la ficha que guardan datos de la cafetería. Cada una manda solo lo suyo, para no pisar lo demás. */
+export const cafeSectionSchemas = {
+  basicos: cafeFields.pick({ name: true, description: true, priceLevel: true, status: true }).refine((v) => slugify(v.name).length > 0, {
+    message: "El nombre necesita letras o números",
+    path: ["name"],
+  }),
+  ubicacion: cafeFields.pick({ address: true, neighborhood: true, city: true, lat: true, lng: true }),
+  contacto: cafeFields.pick({ phone: true, instagram: true, website: true }),
+};
+export type CafeSection = keyof typeof cafeSectionSchemas;
+/** Cambio parcial. `slug` e `isPublished` no se editan así. */
+export type CafePatch = Partial<Omit<CafeInput, "slug" | "isPublished">>;
 
 const timeSchema = z.string().refine(
   (v) => {

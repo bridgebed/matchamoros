@@ -6,7 +6,7 @@ import { formatDistance, type LatLng } from "@/shared/lib/geo";
 import { StatusMessage } from "@/shared/ui/form";
 import { BeanIcon, PinIcon } from "@/shared/ui/icons";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
-import { saveCafe } from "../actions/cafe-actions";
+import { createCafe } from "../actions/cafe-actions";
 import { findLikelyDuplicate, type NearbyCafe } from "../domain/profile";
 import { LocationField } from "./location-field";
 import { useAddressSuggestion } from "./use-address-suggestion";
@@ -31,7 +31,7 @@ export function QuickCafeForm({ existing }: { existing: NearbyCafe[] }) {
       return;
     }
     const formData = new FormData(event.currentTarget);
-    run(() => saveCafe(null, formData));
+    run(() => createCafe(formData));
   }
 
   const placeLine = suggestion ? [suggestion.address, suggestion.neighborhood].filter(Boolean).join(", ") : null;

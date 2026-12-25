@@ -1,4 +1,4 @@
-import type { OpeningShift, SpecialDay } from "@/modules/cafes/domain";
+import type { OpeningShift, ProfileGapKey, SpecialDay } from "@/modules/cafes/domain";
 import type { Happening } from "@/modules/happenings/domain";
 import { normalizeText } from "@/shared/lib/text";
 
@@ -24,62 +24,48 @@ export interface AdminCafe {
   menu: { id: string; name: string; priceMxn: number | null; seasonal: boolean }[];
   hasMenu: boolean;
   hasLocation: boolean;
+  /** Lo que le falta a su ficha. */
+  gaps: ProfileGapKey[];
   photos: { id: string; url: string }[];
   /** Solo los que el público puede ver. */
   happenings: Happening[];
 }
 
-export type PendingKey = "ubicacion" | "notas" | "horario" | "foto" | "menu";
-
-interface PendingCheck {
-  key: PendingKey;
-  title: string;
-  /** Etiqueta corta para el filtro y para cada cafetería. */
-  short: string;
-  hint: string;
-  fails: (cafe: AdminCafe) => boolean;
-}
-
-/** De lo más urgente a lo menos. */
-export const PENDING_CHECKS: readonly PendingCheck[] = [
-  { key: "ubicacion", title: "Sin ubicación", short: "Ubicación", hint: "No salen bien en el mapa y «Cómo llegar» falla", fails: (c) => !c.hasLocation },
-  {
-    key: "notas",
-    title: "Descripción con notas de Maps",
-    short: "Notas de Maps",
-    hint: "El público está leyendo tus apuntes de Google Maps",
-    fails: (c) => /\bmaps\b/i.test(c.description ?? ""),
-  },
-  { key: "horario", title: "Sin horario", short: "Horario", hint: "No se sabe si están abiertas", fails: (c) => c.hours.length === 0 },
-  { key: "foto", title: "Sin foto", short: "Foto", hint: "Salen con un dibujo en el directorio y en los posts", fails: (c) => c.photos.length === 0 },
-  { key: "menu", title: "Sin menú", short: "Menú", hint: "La gente no las encuentra al buscar una bebida", fails: (c) => !c.hasMenu },
-];
-
-export interface PendingCafe {
+/** Un renglón de la lista de cafeterías. */
+export interface CafeListItem {
   id: string;
   name: string;
   place: string;
   photoUrl: string | null;
-  missing: PendingKey[];
+  isPublished: boolean;
+  status: AdminCafe["status"];
+  /** Lo que le falta a su ficha. A las que ya cerraron no se les pide nada. */
+  gaps: ProfileGapKey[];
 }
 
-/** Cafeterías públicas a las que les falta algo, primero las que tienen más pendientes. Las que ya cerraron no cuentan. */
-export function pendingCafes(cafes: readonly AdminCafe[]): PendingCafe[] {
-  return cafes
-    .filter((c) => c.isPublished && c.status !== "closed")
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      place: c.neighborhood ?? c.city,
-      photoUrl: c.photos[0]?.url ?? null,
-      missing: PENDING_CHECKS.filter((check) => check.fails(c)).map((check) => check.key),
-    }))
-    .filter((c) => c.missing.length > 0)
-    .sort((a, b) => b.missing.length - a.missing.length || a.name.localeCompare(b.name, "es"));
-}
+export const toListItem = (c: AdminCafe): CafeListItem => ({
+  id: c.id,
+  name: c.name,
+  place: c.neighborhood ?? c.city,
+  photoUrl: c.photos[0]?.url ?? null,
+  isPublished: c.isPublished,
+  status: c.status,
+  gaps: c.status === "closed" ? [] : c.gaps,
+});
 
-/** Las que coinciden con el filtro ("" = todas) y con lo que se escribió, sin importar acentos. */
-export function filterPending(cafes: readonly PendingCafe[], key: PendingKey | "", query: string): PendingCafe[] {
+export const CAFE_VIEWS = ["todas", "pendientes", "ocultas"] as const;
+export type CafeView = (typeof CAFE_VIEWS)[number];
+
+export const inView = (cafe: CafeListItem, view: CafeView) =>
+  view === "todas" || (view === "ocultas" ? !cafe.isPublished : cafe.gaps.length > 0);
+
+/** Las que coinciden con la vista, el dato que falta y lo que se escribió, sin importar acentos. En "pendientes", primero las que tienen más. */
+export function filterCafes(
+  cafes: readonly CafeListItem[],
+  { view, gap, query }: { view: CafeView; gap: ProfileGapKey | ""; query: string },
+): CafeListItem[] {
   const wanted = normalizeText(query);
-  return cafes.filter((c) => (!key || c.missing.includes(key)) && normalizeText(`${c.name} ${c.place}`).includes(wanted));
+  return cafes
+    .filter((c) => inView(c, view) && (!gap || c.gaps.includes(gap)) && normalizeText(`${c.name} ${c.place}`).includes(wanted))
+    .sort((a, b) => (view === "pendientes" ? b.gaps.length - a.gaps.length : 0) || a.name.localeCompare(b.name, "es"));
 }

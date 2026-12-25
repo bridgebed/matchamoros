@@ -1,6 +1,7 @@
-import type { AppSupabaseClient, Json, TablesInsert } from "@/shared/lib/supabase/types";
+import type { AppSupabaseClient, Json, TablesInsert, TablesUpdate } from "@/shared/lib/supabase/types";
 import { toLocalMoment, type Weekday } from "../domain/hours";
-import type { AttributesInput, CafeInput, HoursInput, SpecialDaysInput } from "../domain/schemas";
+import type { AttributesInput, CafeInput, CafePatch, HoursInput, SpecialDaysInput } from "../domain/schemas";
+import { slugify } from "../domain/slug";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { addDays } from "@/shared/lib/datetime";
 import { RepositoryError, toRepositoryError } from "@/shared/lib/errors";
@@ -34,6 +35,11 @@ function toRow(input: CafeInput): TablesInsert<"cafes"> {
     is_published: input.isPublished,
     location: toPoint(input.lat, input.lng),
   };
+}
+
+/** Lo que no viene en el cambio queda `undefined` y no se envía. */
+function toPatchRow({ priceLevel, lat, lng, ...same }: CafePatch): TablesUpdate<"cafes"> {
+  return { ...same, price_level: priceLevel, location: lat !== undefined && lng !== undefined ? toPoint(lat, lng) : undefined };
 }
 
 export class SupabaseCafeRepository implements CafeRepository {
@@ -147,15 +153,14 @@ export class SupabaseCafeRepository implements CafeRepository {
     return count ?? inputs.length;
   }
 
-  async update(id: string, input: CafeInput): Promise<void> {
-    // Publicar es una acción aparte, desde el interruptor de la ficha.
-    const { slug, ...row } = toRow(input);
-    delete row.is_published;
-    // Ya publicada, el enlace no cambia aunque cambie el nombre: puede estar compartido o impreso en un QR.
-    const { error: slugError } = await this.db.from("cafes").update({ slug }).eq("id", id).eq("is_published", false);
-    if (slugError?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, slugError.code);
-    if (slugError) throw toRepositoryError(slugError, "No se pudo guardar la cafetería");
-    const { data, error } = await this.db.from("cafes").update(row).eq("id", id).select("id");
+  async update(id: string, patch: CafePatch): Promise<void> {
+    if (patch.name !== undefined) {
+      // Ya publicada, el enlace no cambia aunque cambie el nombre: puede estar compartido o impreso en un QR.
+      const { error } = await this.db.from("cafes").update({ slug: slugify(patch.name) }).eq("id", id).eq("is_published", false);
+      if (error?.code === "23505") throw new RepositoryError(DUPLICATE_SLUG, error.code);
+      if (error) throw toRepositoryError(error, "No se pudo guardar la cafetería");
+    }
+    const { data, error } = await this.db.from("cafes").update(toPatchRow(patch)).eq("id", id).select("id");
     if (error) throw toRepositoryError(error, "No se pudo guardar la cafetería");
     // Sin permiso, RLS no da error: simplemente no cambia ninguna fila.
     if (data.length === 0) throw new RepositoryError("Ya no tienes permiso para editar esta cafetería.");

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { findLikelyDuplicate, normalizeInstagram, profileProgress, type ProfileFacts } from "./profile";
+import { DEFAULT_CENTER } from "@/shared/lib/config";
+import {
+  describeGaps,
+  findLikelyDuplicate,
+  findProfileGaps,
+  gapsOf,
+  normalizeInstagram,
+  profileProgress,
+  PROFILE_PARTS,
+  type ProfileFacts,
+} from "./profile";
 
 const empty: ProfileFacts = {
+  lat: null,
+  lng: null,
   address: null,
   neighborhood: null,
   priceLevel: null,
@@ -15,28 +27,53 @@ const empty: ProfileFacts = {
   photosCount: 0,
 };
 
+const complete: ProfileFacts = {
+  lat: 25.88,
+  lng: -97.5,
+  address: "Calle 6",
+  neighborhood: "Centro",
+  priceLevel: 2,
+  description: "Rica",
+  phone: null,
+  instagram: "x",
+  website: null,
+  hoursCount: 7,
+  attributesCount: 3,
+  menuCount: 1,
+  photosCount: 1,
+};
+
 describe("profileProgress", () => {
-  it("pide primero el horario", () => {
-    const p = profileProgress({ ...empty, instagram: "cafe" });
-    expect(p.done).toBe(1);
-    expect(p.total).toBe(7);
-    expect(p.hint).toMatch(/^Lo más importante es el horario/);
+  it("vacía: faltan todas las partes, en el orden de la ficha", () => {
+    const p = profileProgress(empty);
+    expect(p.done).toBe(0);
+    expect(p.missing).toEqual([...PROFILE_PARTS]);
   });
 
-  it("lista lo que falta cuando ya hay horario", () => {
-    const p = profileProgress({
-      ...empty,
-      address: "Calle 6",
-      neighborhood: "Centro",
-      priceLevel: 2,
-      description: "Rica",
-      instagram: "x",
-      hoursCount: 7,
-      attributesCount: 3,
-    });
-    expect(p.missing).toEqual(["menu", "fotos"]);
-    expect(p.hint).toBe("Le falta: menú y fotos.");
+  it("dice exactamente qué falta", () => {
+    const p = profileProgress({ ...complete, priceLevel: null, neighborhood: " ", menuCount: 0, photosCount: 0 });
+    expect(p.missing).toEqual(["ubicacion", "fotos", "menu", "basicos"]);
+    expect(p.hint).toBe("Falta: fotos, menú, colonia y precio.");
     expect(p.title).toBe("Tu ficha va a la mitad");
+    expect(describeGaps(gapsOf("basicos", p.gaps))).toBe("Falta: precio");
+    expect(describeGaps(gapsOf("contacto", p.gaps))).toBeNull();
+  });
+
+  it("completa", () => {
+    const p = profileProgress(complete);
+    expect([p.done, p.total, p.missing]).toEqual([7, 7, []]);
+  });
+});
+
+describe("findProfileGaps", () => {
+  it("0,0 y el centro que pone el importador no son un pin", () => {
+    expect(findProfileGaps({ ...complete, lat: 0, lng: 0 })).toEqual(["pin"]);
+    expect(findProfileGaps({ ...complete, ...DEFAULT_CENTER })).toEqual(["pin"]);
+  });
+
+  it("las notas de Maps no cuentan como descripción lista", () => {
+    const gaps = findProfileGaps({ ...complete, description: "4.7 en Maps (50 reseñas)", hoursCount: 0 });
+    expect(describeGaps(gaps)).toBe("Falta: horario y quitar las notas de Maps");
   });
 });
 

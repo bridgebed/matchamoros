@@ -22,12 +22,18 @@ export const useSheet = () => useContext(SheetContext);
 export function Sheet({
   open,
   title,
+  eyebrow,
+  action,
   onClose,
   onDone,
   children,
 }: {
   open: boolean;
   title: string;
+  /** Renglón chico arriba del título. */
+  eyebrow?: ReactNode;
+  /** Botón junto al de cerrar. */
+  action?: ReactNode;
   onClose: () => void;
   onDone?: (message?: string) => void;
   children: ReactNode;
@@ -73,7 +79,11 @@ export function Sheet({
           <div className="sticky top-0 z-10 -mx-5 flex flex-col bg-paper px-5 pb-3 pt-2">
             <span aria-hidden className="mb-2 h-1.5 w-11 self-center rounded-full bg-latte lg:hidden" />
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-serif text-2xl font-semibold">{title}</h2>
+              <div className="min-w-0 flex-1">
+                {eyebrow}
+                <h2 className="font-serif text-2xl font-semibold leading-tight">{title}</h2>
+              </div>
+              {action}
               <button
                 type="button"
                 onClick={onClose}

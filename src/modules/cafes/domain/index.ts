@@ -22,7 +22,7 @@ export {
   upcomingSpecialDays,
   type SpecialDaySuggestion,
 } from "./special-days";
-export { ATTRIBUTE_GROUP_LABELS, attributeGroupLabel, capitalize } from "./attributes";
+export { ATTRIBUTE_GROUP_LABELS, attributeGroupLabel, capitalize, isMarked } from "./attributes";
 export { slugify } from "./slug";
 export {
   applyPreset,
@@ -45,12 +45,18 @@ export {
   type TimeRange,
 } from "./schedule";
 export {
+  describeGaps,
   findLikelyDuplicate,
+  findProfileGaps,
+  gapsOf,
+  hasRealPin,
   normalizeInstagram,
   profileProgress,
-  PROFILE_PART_LABELS,
+  PROFILE_GAPS,
+  PROFILE_PARTS,
   type NearbyCafe,
   type ProfileFacts,
+  type ProfileGapKey,
   type ProfilePart,
   type ProfileProgress,
 } from "./profile";

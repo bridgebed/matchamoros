@@ -1,13 +1,18 @@
 /**
  * Qué tan completa está la ficha de una cafetería y qué le falta.
- * Dominio puro: la pantalla de edición lo usa para la barra de avance.
+ * Dominio puro: lo usan la ficha, la lista de cafeterías y el panel.
  */
+import { DEFAULT_CENTER } from "@/shared/lib/config";
 import { distanceKm, type LatLng } from "@/shared/lib/geo";
 import { slugify } from "./slug";
 
-export type ProfilePart = "datos" | "descripcion" | "contacto" | "horario" | "atributos" | "menu" | "fotos";
+/** Partes de la ficha: cada una es un renglón con su propia hoja, en este orden. */
+export const PROFILE_PARTS = ["ubicacion", "horario", "fotos", "menu", "basicos", "contacto", "caracteristicas"] as const;
+export type ProfilePart = (typeof PROFILE_PARTS)[number];
 
 export interface ProfileFacts {
+  lat: number | null;
+  lng: number | null;
   address: string | null;
   neighborhood: string | null;
   priceLevel: number | null;
@@ -21,52 +26,140 @@ export interface ProfileFacts {
   photosCount: number;
 }
 
-export const PROFILE_PART_LABELS: Record<ProfilePart, string> = {
-  datos: "dirección y precio",
-  descripcion: "descripción",
-  contacto: "contacto",
-  horario: "horario",
-  atributos: "cómo es",
-  menu: "menú",
-  fotos: "fotos",
-};
+export type ProfileGapKey =
+  | "pin"
+  | "notas"
+  | "horario"
+  | "foto"
+  | "menu"
+  | "direccion"
+  | "colonia"
+  | "descripcion"
+  | "precio"
+  | "contacto"
+  | "caracteristicas";
+
+export interface ProfileGap {
+  key: ProfileGapKey;
+  /** Dónde se llena. */
+  part: ProfilePart;
+  /** Etiqueta del filtro. */
+  label: string;
+  /** Cómo se dice en "Falta: horario y precio". */
+  short: string;
+  /** Nombre del pendiente en el panel. */
+  title: string;
+  hint: string;
+  /** Los que más estorban a quien usa el directorio: salen en el panel. */
+  urgent: boolean;
+}
+
+const has = (v: string | null) => v !== null && v.trim() !== "";
+/** Apuntes de Google Maps y el aviso que deja el importador cuando no viene la ubicación. */
+const hasMapsNotes = (f: ProfileFacts) => /\bmaps\b|ubicación pendiente/i.test(f.description ?? "");
+
+/** 0,0 y el centro que pone el importador significan "no se supo", no un lugar. */
+export function hasRealPin(lat: number | null, lng: number | null): boolean {
+  if (!lat || !lng) return false;
+  return Math.abs(lat - DEFAULT_CENTER.lat) > 1e-6 || Math.abs(lng - DEFAULT_CENTER.lng) > 1e-6;
+}
+
+const CHECKS: (ProfileGap & { fails: (f: ProfileFacts) => boolean })[] = [
+  {
+    key: "pin", part: "ubicacion", label: "Pin", short: "pin", title: "Sin ubicación", urgent: true,
+    hint: "No salen bien en el mapa y «Cómo llegar» falla",
+    fails: (f) => !hasRealPin(f.lat, f.lng),
+  },
+  {
+    key: "notas", part: "basicos", label: "Notas de Maps", short: "quitar las notas de Maps", title: "Descripción con notas de Maps", urgent: true,
+    hint: "El público está leyendo tus apuntes de Google Maps",
+    fails: hasMapsNotes,
+  },
+  {
+    key: "horario", part: "horario", label: "Horario", short: "horario", title: "Sin horario", urgent: true,
+    hint: "No se sabe si están abiertas",
+    fails: (f) => f.hoursCount === 0,
+  },
+  {
+    key: "foto", part: "fotos", label: "Fotos", short: "fotos", title: "Sin foto", urgent: true,
+    hint: "Salen con un dibujo en el directorio y en los posts",
+    fails: (f) => f.photosCount === 0,
+  },
+  {
+    key: "menu", part: "menu", label: "Menú", short: "menú", title: "Sin menú", urgent: true,
+    hint: "La gente no las encuentra al buscar una bebida",
+    fails: (f) => f.menuCount === 0,
+  },
+  {
+    key: "direccion", part: "ubicacion", label: "Dirección", short: "dirección", title: "Sin dirección", urgent: false,
+    hint: "Solo se ubican por el mapa",
+    fails: (f) => !has(f.address),
+  },
+  {
+    key: "colonia", part: "ubicacion", label: "Colonia", short: "colonia", title: "Sin colonia", urgent: false,
+    hint: "No salen al buscar por colonia",
+    fails: (f) => !has(f.neighborhood),
+  },
+  {
+    key: "descripcion", part: "basicos", label: "Descripción", short: "descripción", title: "Sin descripción", urgent: false,
+    hint: "No se sabe qué tienen de especial",
+    fails: (f) => !has(f.description),
+  },
+  {
+    key: "precio", part: "basicos", label: "Precio", short: "precio", title: "Sin precio", urgent: false,
+    hint: "No se sabe qué tan caras son",
+    fails: (f) => f.priceLevel === null,
+  },
+  {
+    key: "contacto", part: "contacto", label: "Contacto", short: "contacto", title: "Sin contacto", urgent: false,
+    hint: "No hay Instagram, teléfono ni sitio web",
+    fails: (f) => !has(f.phone) && !has(f.instagram) && !has(f.website),
+  },
+  {
+    key: "caracteristicas", part: "caracteristicas", label: "Características", short: "características", title: "Sin características", urgent: false,
+    hint: "No salen al filtrar por wifi, terraza y demás",
+    fails: (f) => f.attributesCount === 0,
+  },
+];
+
+/** Todo lo que se le puede pedir a una ficha, de lo más urgente a lo menos. */
+export const PROFILE_GAPS: readonly ProfileGap[] = CHECKS;
+
+/** Lo que le falta a una cafetería. Es la única definición: la usan la ficha, la lista y el panel. */
+export const findProfileGaps = (f: ProfileFacts): ProfileGapKey[] => CHECKS.filter((c) => c.fails(f)).map((c) => c.key);
+
+/** "Falta: horario, menú y precio", o `null` si no falta nada. */
+export function describeGaps(keys: readonly ProfileGapKey[]): string | null {
+  if (keys.length === 0) return null;
+  // "Quitar las notas" va al final para que la lista se lea bien.
+  const words = CHECKS.filter((c) => keys.includes(c.key)).sort((a, b) => Number(a.key === "notas") - Number(b.key === "notas"));
+  return `Falta: ${joinEs(words.map((c) => c.short))}`;
+}
 
 export interface ProfileProgress {
   done: number;
   total: number;
+  /** Partes con algo pendiente, en el orden de la ficha. */
   missing: ProfilePart[];
+  gaps: ProfileGapKey[];
   title: string;
   hint: string;
 }
 
-const has = (v: string | null) => v !== null && v.trim() !== "";
+/** Lo pendiente de una sola parte de la ficha. */
+export const gapsOf = (part: ProfilePart, gaps: readonly ProfileGapKey[]): ProfileGapKey[] =>
+  CHECKS.filter((c) => c.part === part && gaps.includes(c.key)).map((c) => c.key);
 
 export function profileProgress(f: ProfileFacts): ProfileProgress {
-  const checks: Record<ProfilePart, boolean> = {
-    datos: has(f.address) && has(f.neighborhood) && f.priceLevel !== null,
-    descripcion: has(f.description),
-    contacto: has(f.phone) || has(f.instagram) || has(f.website),
-    horario: f.hoursCount > 0,
-    atributos: f.attributesCount > 0,
-    menu: f.menuCount > 0,
-    fotos: f.photosCount > 0,
-  };
-  const parts = Object.keys(checks) as ProfilePart[];
-  const missing = parts.filter((p) => !checks[p]);
-  const total = parts.length;
+  const gaps = findProfileGaps(f);
+  const missing = PROFILE_PARTS.filter((part) => gapsOf(part, gaps).length > 0);
+  const total = PROFILE_PARTS.length;
   const done = total - missing.length;
 
   const title =
     done === total ? "Tu ficha está completa" : done >= total - 1 ? "Ya casi" : done >= 3 ? "Tu ficha va a la mitad" : "Tu ficha apenas empieza";
-
-  let hint: string;
-  if (missing.length === 0) hint = "Tiene todo lo que la gente busca en el directorio.";
-  else if (!checks.horario) {
-    const rest = missing.filter((p) => p !== "horario").slice(0, 2).map((p) => PROFILE_PART_LABELS[p]);
-    hint = `Lo más importante es el horario: sin él no sabe si está abierta.${rest.length ? ` Después: ${joinEs(rest)}.` : ""}`;
-  } else hint = `Le falta: ${joinEs(missing.map((p) => PROFILE_PART_LABELS[p]))}.`;
-
-  return { done, total, missing, title, hint };
+  const pending = describeGaps(gaps);
+  return { done, total, missing, gaps, title, hint: pending ? `${pending}.` : "Tiene todo lo que la gente busca en el directorio." };
 }
 
 function joinEs(items: string[]): string {

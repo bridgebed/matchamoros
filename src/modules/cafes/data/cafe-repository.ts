@@ -1,5 +1,5 @@
 import type { OpeningShift, SpecialDay } from "../domain/hours";
-import type { AttributesInput, CafeInput, HoursInput, SpecialDaysInput } from "../domain/schemas";
+import type { AttributesInput, CafeInput, CafePatch, HoursInput, SpecialDaysInput } from "../domain/schemas";
 
 export type CafeStatus = CafeInput["status"];
 
@@ -56,8 +56,8 @@ export interface CafeWriter {
   create(input: CafeInput): Promise<{ id: string }>;
   /** Alta en lote, todo o nada. */
   createMany(inputs: CafeInput[]): Promise<number>;
-  /** Actualiza los datos generales; no toca si está publicada (eso es `setPublished`). */
-  update(id: string, input: CafeInput): Promise<void>;
+  /** Cambia solo los datos que llegan; no toca si está publicada (eso es `setPublished`). */
+  update(id: string, patch: CafePatch): Promise<void>;
   setPublished(id: string, isPublished: boolean): Promise<void>;
   replaceHours(id: string, hours: HoursInput): Promise<void>;
   /** Reemplaza los días especiales desde `from`; los anteriores no se tocan. */

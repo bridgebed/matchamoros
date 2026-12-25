@@ -1,6 +1,5 @@
 import { BeanIcon } from "@/shared/ui/icons";
 import { hasScheduleToday, isOpenAtMoment, type LocalMoment, type OpeningShift, type SpecialDay } from "../domain/hours";
-import type { ProfileProgress } from "../domain/profile";
 import type { CafeStatus } from "../data/cafe-repository";
 
 const PRICE = ["", "$", "$$", "$$$", "$$$$"];
@@ -60,33 +59,6 @@ export function CafePreviewCard({
           </span>
         </span>
       </div>
-    </section>
-  );
-}
-
-/** Barra de avance de la ficha y lo que conviene llenar después. */
-export function ProfileProgressCard({ progress }: { progress: ProfileProgress }) {
-  return (
-    <section className="flex flex-col gap-2.5 rounded-3xl bg-card p-4 shadow-soft">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-serif text-xl font-semibold">{progress.title}</h2>
-        <p className="shrink-0 text-sm font-extrabold">
-          {progress.done} de {progress.total}
-        </p>
-      </div>
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={progress.total}
-        aria-valuenow={progress.done}
-        aria-label="Avance de la ficha"
-        className="flex gap-1.5"
-      >
-        {Array.from({ length: progress.total }, (_, i) => (
-          <span key={i} className={`h-2.5 flex-1 rounded-full ${i < progress.done ? "bg-forest" : "bg-cream"}`} />
-        ))}
-      </div>
-      <p className="text-sm">{progress.hint}</p>
     </section>
   );
 }
