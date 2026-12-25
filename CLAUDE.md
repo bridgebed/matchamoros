@@ -22,7 +22,7 @@ npm test           # Vitest; un solo archivo: npx vitest run <ruta>
 npm run build
 ```
 
-El CI corre los cuatro últimos en cada PR. `build` necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; sirven valores de ejemplo (ver `.github/workflows/ci.yml`), no se conecta a la base.
+El CI corre los cuatro últimos en cada PR, y además `npm run test:db`: aplica las migraciones en un Postgres vacío y revisa los permisos. `build` necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; sirven valores de ejemplo (ver `.github/workflows/ci.yml`), no se conecta a la base.
 
 Para iterar basta con lint, typecheck y las pruebas del módulo que tocaste; corre todo antes de abrir el PR.
 
