@@ -1,27 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffPrices, menuItemInputSchema } from "./schemas";
-
-describe("diffPrices", () => {
-  it("solo inserta precios nuevos o cambiados y detecta presentaciones quitadas", () => {
-    const current = [
-      { sizeLabel: "12 oz", priceMxn: 55 },
-      { sizeLabel: "16 oz", priceMxn: 65 },
-      { sizeLabel: "Único", priceMxn: 40 },
-    ];
-    const next = [
-      { sizeLabel: "12 oz", priceMxn: 55 },
-      { sizeLabel: "16 oz", priceMxn: 70 },
-      { sizeLabel: "20 oz", priceMxn: 80 },
-    ];
-    expect(diffPrices(current, next)).toEqual({
-      toInsert: [
-        { sizeLabel: "16 oz", priceMxn: 70 },
-        { sizeLabel: "20 oz", priceMxn: 80 },
-      ],
-      toRemove: ["Único"],
-    });
-  });
-});
+import { menuItemInputSchema } from "./schemas";
 
 describe("menuItemInputSchema", () => {
   const base = { categoryKey: "espresso", name: "Latte" };

@@ -1,6 +1,6 @@
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
-import { diffPrices, type MenuItemInput } from "../domain/schemas";
+import type { MenuItemInput } from "../domain/schemas";
 import type { MenuCategory, MenuItem, MenuRepository } from "./menu-repository";
 
 export class SupabaseMenuRepository implements MenuRepository {
@@ -49,51 +49,23 @@ export class SupabaseMenuRepository implements MenuRepository {
     }));
   }
 
-  async save(cafeId: string, input: MenuItemInput): Promise<{ id: string }> {
-    const row = {
-      cafe_id: cafeId,
-      category_key: input.categoryKey,
-      name: input.name,
-      description: input.description,
-      tags: input.tags,
-      is_available: input.isAvailable,
-      available_from: input.availableFrom,
-      available_until: input.availableUntil,
-    };
-
-    const { data, error } = input.id
-      ? await this.db.from("menu_items").update(row).eq("id", input.id).eq("cafe_id", cafeId).select("id").single()
-      : await this.db.from("menu_items").insert(row).select("id").single();
-    if (error) throw toRepositoryError(error, "No se pudo guardar el producto");
-
-    const { data: current, error: currentError } = await this.db
-      .from("menu_item_current_prices")
-      .select("size_label, price_mxn")
-      .eq("menu_item_id", data.id);
-    if (currentError) throw toRepositoryError(currentError, "No se pudieron leer los precios");
-
-    const { toInsert, toRemove } = diffPrices(
-      current.map((p) => ({ sizeLabel: p.size_label ?? "", priceMxn: Number(p.price_mxn) })),
-      input.prices,
-    );
-
-    if (toRemove.length > 0) {
-      const { error: removeError } = await this.db
-        .from("menu_item_prices")
-        .delete()
-        .eq("menu_item_id", data.id)
-        .in("size_label", toRemove);
-      if (removeError) throw toRepositoryError(removeError, "No se pudieron quitar presentaciones");
-    }
-
-    if (toInsert.length > 0) {
-      const { error: insertError } = await this.db.from("menu_item_prices").insert(
-        toInsert.map((p) => ({ menu_item_id: data.id, size_label: p.sizeLabel, price_mxn: p.priceMxn })),
-      );
-      if (insertError) throw toRepositoryError(insertError, "No se pudieron guardar los precios");
-    }
-
-    return { id: data.id };
+  async save(cafeId: string, items: MenuItemInput[]): Promise<string[]> {
+    const { data, error } = await this.db.rpc("save_menu_items", {
+      p_cafe_id: cafeId,
+      p_items: items.map((i) => ({
+        id: i.id ?? null,
+        category_key: i.categoryKey,
+        name: i.name,
+        description: i.description,
+        tags: i.tags,
+        is_available: i.isAvailable,
+        available_from: i.availableFrom,
+        available_until: i.availableUntil,
+        prices: i.prices.map((p) => ({ size_label: p.sizeLabel, price_mxn: p.priceMxn })),
+      })),
+    });
+    if (error) throw toRepositoryError(error, "No se pudo guardar el menú");
+    return data;
   }
 
   async remove(itemId: string): Promise<void> {

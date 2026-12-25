@@ -26,21 +26,15 @@ export async function importMenu(cafeId: string, text: string): Promise<ActionRe
     const [categories, items] = await Promise.all([repo.listCategories(), repo.listByCafe(parsedId.data)]);
     const plan = planMenuImport(parsed.rows, items, categories);
 
-    let created = 0;
-    let updated = 0;
-    // En orden: save() ya maneja el historial de precios de cada producto.
-    for (const p of plan) {
-      if (p.action === "skip") continue;
-      await repo.save(parsedId.data, p.input);
-      if (p.action === "create") created++;
-      else updated++;
-    }
+    const changes = plan.filter((p) => p.action !== "skip");
+    if (changes.length > 0) await repo.save(parsedId.data, changes.map((p) => p.input));
+    const created = changes.filter((p) => p.action === "create").length;
 
     refresh();
     invalidateDirectory();
     return {
       ok: true as const,
-      data: { created, updated, skipped: plan.length - created - updated },
+      data: { created, updated: changes.length - created, skipped: plan.length - changes.length },
       message: "Menú importado.",
     };
   });

@@ -114,6 +114,36 @@ select tests.denied(who, 'no crea cafeterías', $q$insert into public.cafes (slu
 from unnest(array['encargado', 'usuario', 'pendiente', 'cliente', 'público']) who;
 select tests.rows('encargado', 'no borra su cafetería', 'delete from public.cafes', 0);
 
+-- Guardar el menú: varios productos con sus precios, todos o ninguno ---------------------------
+create function tests.item(p_cafe text, p_changes jsonb) returns jsonb language sql stable security definer
+as $$
+  select jsonb_build_object('id', id, 'name', name, 'category_key', 'espresso', 'tags', '[]'::jsonb, 'is_available', true,
+    'prices', '[{"size_label":"Único","price_mxn":60}]'::jsonb) || p_changes
+  from public.menu_items where cafe_id = tests.cafe(p_cafe)
+$$;
+create function tests.save_menu(p_cafe text, variadic p_items jsonb[]) returns text language sql
+as $$ select format('select public.save_menu_items(%L, %L);', tests.cafe(p_cafe), to_jsonb(p_items)) $$;
+
+select tests.rows(who, 'guarda un producto nuevo y cambia otro', tests.save_menu('uno', tests.item('uno', '{"name":"Latte doble"}'), tests.item('uno', '{"id":null,"name":"Moka"}'))
+  || $q$select 1 from public.menu_items i join public.menu_item_prices p on p.menu_item_id = i.id where i.name in ('Latte doble', 'Moka') and price_mxn = 60$q$, 2)
+from unnest(array['admin', 'encargado', 'ayudante']) who;
+select tests.denied(who, 'no agrega productos a Uno con save_menu_items', tests.save_menu('uno', tests.item('uno', '{"id":null}')))
+from unnest(array['encargado de Dos', 'usuario', 'pendiente', 'cliente', 'público']) who;
+select tests.denied('usuario', 'no cambia productos con save_menu_items', tests.save_menu('uno', tests.item('uno', '{}')), 'P0001');
+select tests.denied('encargado', 'no cambia productos de otra cafetería', tests.save_menu('uno', tests.item('dos', '{}')), 'P0001');
+-- El bloque atrapa el error, como quien vuelve a cargar la página después de una importación fallida.
+select tests.rows('encargado', 'si un producto falla no se guarda ninguno', format('do $x$ begin %s exception when check_violation then null; end $x$;',
+    replace(tests.save_menu('uno', tests.item('uno', '{"id":null,"name":"Moka"}'), tests.item('uno', '{"id":null,"prices":[{"size_label":"Único","price_mxn":-1}]}')), 'select public', 'perform public'))
+  || $q$select 1 from public.menu_items where name = 'Moka'$q$, 0);
+select tests.rows('encargado', 'precios: ' || label, tests.save_menu('uno', tests.item('uno', jsonb_build_object('prices', prices)))
+  || 'select 1 from public.menu_item_prices p join public.menu_items i on i.id = p.menu_item_id where i.cafe_id = tests.cafe(''uno'')', wanted)
+from (values
+  ('uno igual no agrega historial', '[{"size_label":"Único","price_mxn":60}]'::jsonb, 1),
+  ('uno distinto agrega historial', '[{"size_label":"Único","price_mxn":65}]', 2),
+  ('la presentación que falta se quita', '[{"size_label":"Chico","price_mxn":50},{"size_label":"Grande","price_mxn":70}]', 2),
+  ('sin precios se quitan todas', '[]', 0)
+) v (label, prices, wanted);
+
 -- Datos de referencia, niveles e insignias: solo el administrador ---------------------------
 select tests.rows(who, 'no cambia ' || t, format('update public.%I set sort_order = 1', t), 0)
 from unnest(array['encargado', 'usuario', 'pendiente', 'cliente']) who,
