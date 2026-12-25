@@ -2,7 +2,7 @@ import type { CafeColor } from "@/modules/cafe-style/domain";
 import { DAY_NAME, describeRange, scheduleRows, type OpeningShift, type SpecialDay, type Weekday } from "@/modules/cafes/domain";
 import { describeRule, formatShortDate, type Happening } from "@/modules/happenings/domain";
 import { weekdayOf } from "@/shared/lib/datetime";
-import { formatMxn } from "@/shared/lib/money";
+import { formatMxn, priceLevelLabel } from "@/shared/lib/money";
 
 /** "diario": parecido al sitio, para el día a día. "especial": rótulo completo, para promos y fechas. */
 export type PostStyle = "diario" | "especial";
@@ -201,7 +201,7 @@ export function buildSlides(cafe: PostCafe, subject: PostSubject, format: PostFo
     kind: "facts",
     rows,
     stub: t.idealFor ? `Ideal para ${t.idealFor}` : joinList(cafe.highlights.slice(0, 3)) || "Café en Matamoros",
-    detail: cafe.priceLevel ? `Precio ${"$".repeat(cafe.priceLevel)}` : "",
+    detail: cafe.priceLevel ? `Precio ${priceLevelLabel(cafe.priceLevel)}` : "",
   };
   const slides: Slide[] = [
     { kind: "cover", eyebrow: t.cardNumber ? `Ficha cafetera No. ${t.cardNumber}` : "Ficha cafetera", title: cafe.name, tagline: t.tagline, place: place(cafe) },

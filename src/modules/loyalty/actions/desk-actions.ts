@@ -2,8 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { runAction, validationError } from "@/shared/lib/actions";
-import { invalidateDirectory } from "@/shared/lib/cache-tags";
+import { runAction, runCafeAction } from "@/shared/lib/actions";
 import type { ActionResult } from "@/shared/lib/errors";
 import { getLoyaltyRepository } from "../data";
 import { parseCode, programInputSchema, type CounterCustomer, type GivenStamp } from "../domain";
@@ -19,14 +18,8 @@ const codeSchema = z.string().transform((v, ctx) => {
 const firstError = (error: z.ZodError): ActionResult<never> => ({ ok: false, error: error.issues[0]?.message ?? "Datos inválidos." });
 
 export async function saveProgram(cafeId: string, input: unknown): Promise<ActionResult> {
-  const id = idSchema.safeParse(cafeId);
-  if (!id.success) return { ok: false, error: "Cafetería inválida." };
-  const parsed = programInputSchema.safeParse(input);
-  if (!parsed.success) return validationError(parsed.error);
-  return runAction(async () => {
-    await (await getLoyaltyRepository()).saveProgram(id.data, parsed.data);
-    refresh();
-    invalidateDirectory();
+  return runCafeAction(cafeId, programInputSchema, input, async (id, program) => {
+    await (await getLoyaltyRepository()).saveProgram(id, program);
     return { ok: true, data: undefined };
   });
 }

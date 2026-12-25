@@ -1,3 +1,4 @@
+import { toHHMM } from "@/shared/lib/datetime";
 import { toRepositoryError } from "@/shared/lib/errors";
 import type { Database } from "@/shared/lib/supabase/database.types";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
@@ -10,7 +11,6 @@ type Row = Pick<
   Tables["happenings"]["Row"],
   "id" | "title" | "description" | "starts_on" | "ends_on" | "weekdays" | "starts_at" | "ends_at" | "price_mxn" | "link"
 > & { kind: KindRow };
-const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
 
 export const HAPPENING_KIND_COLUMNS = "key, label, hint, icon, color, default_when, hook";
 
@@ -34,8 +34,8 @@ export function toHappening(r: Row): Happening {
     startsOn: r.starts_on,
     endsOn: r.ends_on,
     weekdays: r.weekdays,
-    startsAt: hhmm(r.starts_at),
-    endsAt: hhmm(r.ends_at),
+    startsAt: r.starts_at && toHHMM(r.starts_at),
+    endsAt: r.ends_at && toHHMM(r.ends_at),
     priceMxn: r.price_mxn === null ? null : Number(r.price_mxn),
     link: r.link,
   };

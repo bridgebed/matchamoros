@@ -3,7 +3,7 @@ import { toLocalMoment, type Weekday } from "../domain/hours";
 import type { AttributesInput, CafeInput, CafePatch, HoursInput, SpecialDaysInput } from "../domain/schemas";
 import { slugify } from "../domain/slug";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
-import { addDays } from "@/shared/lib/datetime";
+import { addDays, toHHMM } from "@/shared/lib/datetime";
 import { RepositoryError, toRepositoryError } from "@/shared/lib/errors";
 import type {
   AttributeDefinition,
@@ -15,7 +15,6 @@ import type {
 import { loadSpecialDays, replaceSpecialDays } from "./special-days";
 
 const toPoint = (lat: number, lng: number) => `SRID=4326;POINT(${lng} ${lat})`;
-const toHHMM = (time: string) => time.slice(0, 5);
 
 const DUPLICATE_SLUG = "Ya hay una cafetería con ese nombre. Agrega algo que la distinga, como la colonia.";
 

@@ -1,10 +1,7 @@
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
-import { toRepositoryError } from "@/shared/lib/errors";
+import { isMissingTable, toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import { cafeFolder, DEFAULT_STYLE, parseStyle, type CafeBranding, type CafeStyle } from "../domain/style";
-
-/** Tabla que aún no existe: el código se publicó antes de aplicar la migración. */
-const MISSING_TABLE = ["42P01", "PGRST205"];
 
 export interface SavedStyle {
   style: CafeStyle;
@@ -21,7 +18,7 @@ const logoUrl = (db: AppSupabaseClient, path: string | null) =>
  */
 export async function loadBranding(db: AppSupabaseClient): Promise<Map<string, CafeBranding>> {
   const { data, error } = await db.from("cafe_styles").select("cafe_id, style, logo_path");
-  if (error && MISSING_TABLE.includes(error.code)) {
+  if (error && isMissingTable(error)) {
     console.warn("Falta aplicar la migración de cafe_styles; las fichas salen con el estilo normal.");
     return new Map();
   }
@@ -40,7 +37,7 @@ export class SupabaseStyleRepository implements StyleRepository {
 
   async getByCafe(cafeId: string): Promise<SavedStyle> {
     const { data, error } = await this.db.from("cafe_styles").select("style, logo_path").eq("cafe_id", cafeId).maybeSingle();
-    if (error && !MISSING_TABLE.includes(error.code)) throw toRepositoryError(error, "No se pudo cargar el estilo");
+    if (error && !isMissingTable(error)) throw toRepositoryError(error, "No se pudo cargar el estilo");
     if (!data) return { style: { ...DEFAULT_STYLE }, logoPath: null, logoUrl: null };
     return { style: parseStyle(data.style), logoPath: data.logo_path, logoUrl: logoUrl(this.db, data.logo_path) };
   }

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
+import { isMissingFunction } from "@/shared/lib/errors";
 import { CACHE_TAGS } from "@/shared/lib/cache-tags";
 import { getPublicEnv } from "@/shared/lib/env";
 import { createPublicClient } from "@/shared/lib/supabase/public";
@@ -23,7 +24,7 @@ export async function loadLoyaltyPrograms(): Promise<PublicProgram[]> {
   const { data, error } = await createPublicClient().rpc("list_loyalty_programs");
   const programs = z.array(publicProgramSchema).safeParse(data);
   if (error || !programs.success) {
-    if (error?.code !== "PGRST202") console.error("list_loyalty_programs", error ?? programs.error);
+    if (!error || !isMissingFunction(error)) console.error("list_loyalty_programs", error ?? programs.error);
     cacheLife("seconds");
     return [];
   }

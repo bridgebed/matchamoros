@@ -1,5 +1,7 @@
 import "server-only";
-import type { z } from "zod";
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { invalidateDirectory } from "./cache-tags";
 import { RepositoryError, toRepositoryError, type ActionResult } from "./errors";
 import { createClient } from "./supabase/server";
 
@@ -48,4 +50,29 @@ export async function runAction<T>(work: () => Promise<ActionResult<T>>): Promis
     console.error(error);
     return { ok: false, error: "Algo salió mal. Intenta de nuevo." };
   }
+}
+
+/**
+ * Acción que cambia algo de una cafetería: valida su id y los datos, corre `work`
+ * y, si salió bien, actualiza la pantalla y el directorio.
+ */
+export async function runCafeAction<S extends z.ZodType, T = undefined>(
+  cafeId: unknown,
+  schema: S,
+  input: unknown,
+  work: (cafeId: string, data: z.output<S>) => Promise<ActionResult<T>>,
+): Promise<ActionResult<T>> {
+  const id = z.uuid().safeParse(cafeId);
+  if (!id.success) return { ok: false, error: "Cafetería inválida." };
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+
+  return runAction(async () => {
+    const result = await work(id.data, parsed.data);
+    if (result.ok) {
+      refresh();
+      invalidateDirectory();
+    }
+    return result;
+  });
 }

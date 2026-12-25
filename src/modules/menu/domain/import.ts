@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseJsonList } from "@/shared/lib/json-import";
+import { formatMxn } from "@/shared/lib/money";
 import { normalizeText } from "@/shared/lib/text";
 import { menuItemInputSchema, type MenuItemInput } from "./schemas";
 
@@ -129,7 +130,7 @@ export function planMenuImport(rows: unknown[], existing: ExistingMenuItem[], ca
         input: input.data,
         changes: prices.filter((p) => !current.prices.some((c) => c.sizeLabel === p.sizeLabel && c.priceMxn === p.priceMxn)).map((p) => {
           const before = current.prices.find((c) => c.sizeLabel === p.sizeLabel);
-          return before ? `${p.sizeLabel}: $${before.priceMxn} → $${p.priceMxn}` : `Nuevo ${p.sizeLabel}: $${p.priceMxn}`;
+          return before ? `${p.sizeLabel}: ${formatMxn(before.priceMxn)} → ${formatMxn(p.priceMxn)}` : `Nuevo ${p.sizeLabel}: ${formatMxn(p.priceMxn)}`;
         }),
       };
     }

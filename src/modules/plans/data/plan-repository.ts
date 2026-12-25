@@ -1,9 +1,6 @@
-import { RepositoryError, toRepositoryError } from "@/shared/lib/errors";
+import { isMissingTable, RepositoryError, toRepositoryError } from "@/shared/lib/errors";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
 import { withFeature, type PlanCatalog, type PlanFeature } from "../domain/plan";
-
-/** Tabla que aún no existe: el código se publicó antes de aplicar la migración. */
-const MISSING_TABLE = ["42P01", "PGRST205"];
 
 /** Niveles y a quién se asignaron (de todas las cafeterías visibles o de una). `null` si falta la migración. */
 export async function loadPlans(db: AppSupabaseClient, cafeId?: string): Promise<PlanCatalog | null> {
@@ -11,7 +8,7 @@ export async function loadPlans(db: AppSupabaseClient, cafeId?: string): Promise
   if (cafeId) assignments = assignments.eq("cafe_id", cafeId);
   const [plans, assigned] = await Promise.all([db.from("plans").select("key, label, features").order("sort_order"), assignments]);
   const error = plans.error ?? assigned.error;
-  if (error && MISSING_TABLE.includes(error.code)) return null;
+  if (error && isMissingTable(error)) return null;
   if (plans.error) throw toRepositoryError(plans.error, "No se pudieron cargar los niveles");
   if (assigned.error) throw toRepositoryError(assigned.error, "No se pudieron cargar los niveles");
   return { plans: plans.data, assigned: new Map(assigned.data.map((a) => [a.cafe_id, a.plan_key])) };

@@ -78,7 +78,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 
 ## Patrones que hay que seguir
 
-**Escribir datos (Server Action):** valida con zod, envuelve en `runAction` (revisa la sesión y traduce errores) y devuelve `ActionResult`. Si cambia algo visible en el directorio, llama `invalidateDirectory()`; para actualizar la pantalla actual, `refresh()`. En el cliente se usa `useActionFeedback`. Ejemplo: `src/modules/happenings/actions/happening-actions.ts`.
+**Escribir datos (Server Action):** valida con zod, envuelve en `runAction` (revisa la sesión y traduce errores) y devuelve `ActionResult`. Si cambia algo visible en el directorio, llama `invalidateDirectory()`; para actualizar la pantalla actual, `refresh()`. Si la acción cambia algo de una cafetería, `runCafeAction` ya hace todo eso. En el cliente se usa `useActionFeedback`. Ejemplo: `src/modules/happenings/actions/happening-actions.ts`.
 
 **Leer datos:** en un Server Component dentro de `<Suspense>`, con `loadOrError(...)` y `<LoadError>`. Los repositorios lanzan `RepositoryError` mediante `toRepositoryError`.
 

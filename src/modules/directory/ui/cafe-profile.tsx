@@ -3,12 +3,13 @@ import { splitHighlights, type PageBlock } from "@/modules/cafe-style/domain";
 import { DAY_NAME, describeSpecialDay, scheduleRows, specialDayLabel, upcomingSpecialDays, type LocalMoment } from "@/modules/cafes/domain";
 import { HappeningTicket } from "@/modules/happenings";
 import { scheduleHappenings, type ScheduledHappening } from "@/modules/happenings/domain";
+import { priceLevelLabel } from "@/shared/lib/money";
 import { groupBy } from "@/shared/lib/collections";
 import { StarIcon } from "@/shared/ui/icons";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { Card } from "@/shared/ui/page-shell";
 import { withMenuOn } from "../domain/menu";
-import { describeOpenState, openState, PRICE_LEVEL_LABELS } from "../domain/status";
+import { describeOpenState, openState } from "../domain/status";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "../domain/types";
 import { DirectionsButton } from "./directions-button";
 import { ProfileHero } from "./profile-hero";
@@ -57,7 +58,7 @@ export function CafeProfile({
   const place = [
     cafe.neighborhood,
     cafe.city !== "Matamoros" ? cafe.city : null,
-    cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null,
+    priceLevelLabel(cafe.priceLevel),
   ].filter(Boolean);
   const address = [cafe.address, cafe.neighborhood, cafe.city].filter(Boolean).join(", ");
 

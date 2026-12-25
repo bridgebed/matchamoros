@@ -48,4 +48,3 @@ export function describeOpenState(cafe: DirectoryCafe, now: LocalMoment): string
   return OPEN_STATE_LABELS[state];
 }
 
-export const PRICE_LEVEL_LABELS: Record<number, string> = { 1: "$", 2: "$$", 3: "$$$", 4: "$$$$" };

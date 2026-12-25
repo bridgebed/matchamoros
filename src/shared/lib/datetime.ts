@@ -92,3 +92,6 @@ export function formatRelativeDays(instant: string, today: string, timeZone: str
   const month = new Intl.DateTimeFormat("es-MX", { timeZone, month: "short" }).format(date).replace(".", "");
   return `el ${p.day} de ${month}`;
 }
+
+/** Hora de la base ("08:30:00") → "08:30". */
+export const toHHMM = (time: string) => time.slice(0, 5);

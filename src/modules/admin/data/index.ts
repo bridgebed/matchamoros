@@ -4,13 +4,13 @@ import { loadSpecialDays } from "@/modules/cafes/server";
 import { HAPPENING_COLUMNS, toHappening } from "@/modules/happenings/server";
 import { isInSeason, isSeasonal } from "@/modules/menu/domain";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
+import { toHHMM } from "@/shared/lib/datetime";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { toRepositoryError } from "@/shared/lib/errors";
 import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import { createClient } from "@/shared/lib/supabase/server";
 import type { AdminCafe } from "../domain/catalog";
 
-const hhmm = (time: string) => time.slice(0, 5);
 
 /** Todo el catálogo con la sesión de quien pregunta: RLS decide qué ve, y solo un administrador ve lo oculto. */
 export async function loadAdminCatalog(): Promise<AdminCafe[]> {
@@ -83,7 +83,7 @@ export async function loadAdminCatalog(): Promise<AdminCafe[]> {
     priceLevel: c.price_level,
     status: c.status,
     isPublished: c.is_published,
-    hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: hhmm(h.opens_at), closesAt: hhmm(h.closes_at) })),
+    hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: toHHMM(h.opens_at), closesAt: toHHMM(h.closes_at) })),
     specialDays: specialDays.get(c.id) ?? [],
     highlights: (definitions.data ?? [])
       .filter((d) => d.type === "boolean" && c.cafe_attributes.some((a) => a.attribute_key === d.key && a.value === true))

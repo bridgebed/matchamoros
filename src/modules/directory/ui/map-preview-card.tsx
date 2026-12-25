@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
+import { priceLevelLabel } from "@/shared/lib/money";
 import { directionsLinks, formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
-import { OPEN_STATE_LABELS, PRICE_LEVEL_LABELS, openState } from "../domain/status";
+import { OPEN_STATE_LABELS, openState } from "../domain/status";
 import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace } from "./return-place";
 
@@ -64,7 +65,7 @@ export function MapPreviewCard({
           >
             {OPEN_STATE_LABELS[state]}
           </span>
-          {[formatDistance(distanceKm), cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null].filter(Boolean).join(" · ")}
+          {[formatDistance(distanceKm), priceLevelLabel(cafe.priceLevel)].filter(Boolean).join(" · ")}
         </p>
         <div className="mt-auto flex gap-2">
           <Link
