@@ -13,8 +13,8 @@ import { visitInputSchema } from "../domain/schemas";
 
 const idSchema = z.uuid();
 
-/** Guarda la visita completa. Repetirla con el mismo id la actualiza, no la duplica. */
-export async function saveVisit(input: unknown, options: { redirectToVisit?: boolean } = {}): Promise<ActionResult<{ id: string }>> {
+/** Guarda la visita completa. Repetirla con el mismo id la actualiza, no la duplica. Con `isNew` abre su página con el festejo. */
+export async function saveVisit(input: unknown, options: { isNew?: boolean } = {}): Promise<ActionResult<{ id: string }>> {
   const parsed = visitInputSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
@@ -24,7 +24,7 @@ export async function saveVisit(input: unknown, options: { redirectToVisit?: boo
     refresh();
     return { ok: true as const, data: saved, message: "Visita guardada." };
   });
-  if (result.ok && options.redirectToVisit) redirect(`/diario/visitas/${result.data.id}`);
+  if (result.ok && options.isNew) redirect(`/diario/visitas/${result.data.id}?nueva=1`);
   return result;
 }
 

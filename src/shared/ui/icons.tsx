@@ -42,6 +42,13 @@ export const BookIcon = (p: IconProps) => (
   </Stroke>
 );
 
+export const UserIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20c1-4 4-6 8-6s7 2 8 6" />
+  </Stroke>
+);
+
 export const SearchIcon = (p: IconProps) => (
   <Stroke {...p}>
     <circle cx="11" cy="11" r="7" />

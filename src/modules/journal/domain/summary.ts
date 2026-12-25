@@ -67,6 +67,11 @@ export function passportStamps(visits: { cafeId: string; cafeName: string; visit
   return stamps;
 }
 
+/** Con quién has ido últimamente, sin repetir. */
+export function recentCompanions(visits: readonly { companions: string | null }[], limit = 4): string[] {
+  return [...new Set(visits.map((v) => v.companions?.trim()).filter((c): c is string => Boolean(c)))].slice(0, limit);
+}
+
 /** Separa "chocolate, nuez; caramelo" en notas limpias y sin repetir. */
 export function parseFlavorNotes(text: string): string[] {
   const seen = new Set<string>();

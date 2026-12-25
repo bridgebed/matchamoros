@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Beans } from "@/shared/ui/beans";
 import type { Visit } from "../data/visit-repository";
 import { visitScore } from "../domain/summary";
-import { formatMxn, formatVisitDate, moodLabel, visitDay } from "./format";
+import { companionsLabel, formatMxn, formatVisitDate, moodLabel, visitDay } from "./format";
 
 /** Página de la bitácora: una visita resumida, con etiqueta de fecha y la nota a mano. */
-export function VisitCard({ visit, showCafe = true }: { visit: Visit; showCafe?: boolean }) {
+export function VisitCard({ visit, showCafe = true, photoUrl }: { visit: Visit; showCafe?: boolean; photoUrl?: string }) {
   const score = visitScore(visit);
   const day = visitDay(visit.visitedAt);
   return (
@@ -26,8 +26,9 @@ export function VisitCard({ visit, showCafe = true }: { visit: Visit; showCafe?:
             {showCafe ? <p className="font-serif text-lg font-semibold leading-tight">{visit.cafeName}</p> : null}
             <p className="text-sm first-letter:uppercase text-forest">{formatVisitDate(visit.visitedAt)}</p>
           </div>
-          {score !== null ? <Beans score={score} /> : null}
+          {score !== null && !photoUrl ? <Beans score={score} /> : null}
         </div>
+        {score !== null && photoUrl ? <Beans score={score} /> : null}
         {visit.notes ? <p className="mt-1 line-clamp-2 font-hand text-xl leading-tight text-clay-deep">{visit.notes}</p> : null}
         {visit.tastings.length > 0 ? (
           <ul className="mt-2 flex flex-wrap gap-1">
@@ -41,9 +42,13 @@ export function VisitCard({ visit, showCafe = true }: { visit: Visit; showCafe?:
         <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-forest">
           {visit.mood ? <span>{moodLabel(visit.mood)}</span> : null}
           {visit.spentMxn !== null ? <span>{formatMxn(visit.spentMxn)}</span> : null}
-          {visit.companions ? <span>con {visit.companions}</span> : null}
+          {visit.companions ? <span>{companionsLabel(visit.companions)}</span> : null}
         </p>
       </div>
+      {photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- ya viene comprimida y servida por Supabase
+        <img src={photoUrl} alt="" loading="lazy" className="size-20 shrink-0 rotate-3 rounded-xl border-4 border-paper object-cover shadow-soft" />
+      ) : null}
     </Link>
   );
 }

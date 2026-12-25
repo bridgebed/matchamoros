@@ -3,13 +3,13 @@ import { Beans } from "@/shared/ui/beans";
 import type { RatingDimension, Visit } from "../data/visit-repository";
 import { TASTING_SCALES } from "../domain/schemas";
 import { visitScore } from "../domain/summary";
-import { formatMxn, formatVisitDate, moodLabel, weatherLabel } from "./format";
+import { companionsLabel, formatMxn, formatVisitDate, moodLabel, weatherLabel } from "./format";
 
 /** Vista de lectura de una visita, como ticket de cafetería con bordes perforados. */
 export function VisitDetail({ visit, dimensions }: { visit: Visit; dimensions: RatingDimension[] }) {
   const score = visitScore(visit);
   const facts = [
-    visit.companions ? `Con ${visit.companions}` : null,
+    visit.companions ? companionsLabel(visit.companions) : null,
     visit.mood ? moodLabel(visit.mood) : null,
     weatherLabel(visit.weather),
     visit.spentMxn !== null ? formatMxn(visit.spentMxn) : null,

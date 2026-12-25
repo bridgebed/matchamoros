@@ -4,113 +4,27 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { fromLocalInputValue, toLocalInputValue } from "@/shared/lib/datetime";
-import { Button, Field, Select, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
+import { Beans } from "@/shared/ui/beans";
+import { Button, Field, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
+import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { loadMenuOptions, saveVisit, type MenuOption } from "../actions/visit-actions";
 import type { Mood, RatingDimension, Visit } from "../data/visit-repository";
-import { TASTING_SCALES, WEATHERS } from "../domain/schemas";
-import { parseFlavorNotes } from "../domain/summary";
+import { visitInputSchema, WEATHERS } from "../domain/schemas";
 import { idbOutbox } from "../offline/idb-outbox";
 import { isNetworkError } from "../offline/outbox";
+import { CafePicker, type CafeOption } from "./cafe-picker";
 import { ChipPicker } from "./chip-picker";
 import { ScoreInput } from "./score-input";
-
-type Scale = (typeof TASTING_SCALES)[number]["key"];
-
-interface TastingDraft {
-  key: string;
-  menuItemId: string;
-  freeName: string;
-  score: number | null;
-  acidity: number | null;
-  body: number | null;
-  sweetness: number | null;
-  flavorNotes: string;
-  wouldOrderAgain: boolean | null;
-  notes: string;
-}
-
-interface VisitDraft {
-  id: string;
-  cafeId: string;
-  visitedAt: string;
-  companions: string;
-  mood: string;
-  weather: string;
-  spentMxn: string;
-  notes: string;
-  ratings: Record<string, number | null>;
-  tastings: TastingDraft[];
-}
-
-let tastingSeq = 0;
-const newTasting = (menuItemId = ""): TastingDraft => ({
-  key: `t${++tastingSeq}`,
-  menuItemId,
-  freeName: "",
-  score: null,
-  acidity: null,
-  body: null,
-  sweetness: null,
-  flavorNotes: "",
-  wouldOrderAgain: null,
-  notes: "",
-});
-
-function toDraft(visit: Visit, visitedAtLocal: string): VisitDraft {
-  return {
-    id: visit.id,
-    cafeId: visit.cafeId,
-    visitedAt: visitedAtLocal,
-    companions: visit.companions ?? "",
-    mood: visit.mood?.key ?? "",
-    weather: visit.weather ?? "",
-    spentMxn: visit.spentMxn === null ? "" : String(visit.spentMxn),
-    notes: visit.notes ?? "",
-    ratings: visit.ratings,
-    tastings: visit.tastings.map((t) => ({
-      key: t.id,
-      menuItemId: t.menuItemId ?? "",
-      freeName: t.freeName ?? "",
-      score: t.score,
-      acidity: t.acidity,
-      body: t.body,
-      sweetness: t.sweetness,
-      flavorNotes: t.flavorNotes.join(", "),
-      wouldOrderAgain: t.wouldOrderAgain,
-      notes: t.notes ?? "",
-    })),
-  };
-}
-
-/** Payload para la acción: quita lo que el formulario usa solo para pintar. */
-function toPayload(d: VisitDraft) {
-  return {
-    id: d.id,
-    cafeId: d.cafeId,
-    visitedAt: d.visitedAt,
-    companions: d.companions,
-    mood: d.mood,
-    weather: d.weather,
-    spentMxn: d.spentMxn,
-    notes: d.notes,
-    ratings: Object.fromEntries(Object.entries(d.ratings).filter(([, v]) => v !== null)),
-    tastings: d.tastings.map((t) => ({
-      menuItemId: t.menuItemId,
-      freeName: t.menuItemId ? "" : t.freeName,
-      score: t.score ?? 0,
-      acidity: t.acidity,
-      body: t.body,
-      sweetness: t.sweetness,
-      flavorNotes: parseFlavorNotes(t.flavorNotes),
-      wouldOrderAgain: t.wouldOrderAgain,
-      notes: t.notes,
-    })),
-  };
-}
+import { TastingFields } from "./tasting-fields";
+import { newDraft, newTasting, toDraft, toPayload, withoutBlanks, type TastingDraft, type VisitDraft } from "./visit-draft";
 
 export interface VisitFormProps {
-  cafes: { id: string; name: string }[];
+  cafes: CafeOption[];
+  /** Cafeterías que ya visitaste, de la más reciente a la más antigua. */
+  recentCafeIds?: string[];
+  /** Con quién has ido, para no volver a escribirlo. */
+  recentCompanions?: string[];
   dimensions: RatingDimension[];
   moods: Mood[];
   /** Para una visita nueva: id generado de antemano y hora local actual. */
@@ -120,32 +34,27 @@ export interface VisitFormProps {
   initialMenu?: MenuOption[];
 }
 
-export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMenu = [] }: VisitFormProps) {
+export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMenu = [], recentCafeIds = [], recentCompanions = [] }: VisitFormProps) {
   const [draft, setDraft] = useState<VisitDraft>(() =>
-    visit
-      ? toDraft(visit.data, visit.visitedAt)
-      : {
-          id: newVisit?.id ?? "",
-          cafeId: newVisit?.cafeId ?? "",
-          visitedAt: newVisit?.visitedAt ?? "",
-          companions: "",
-          mood: "",
-          weather: "",
-          spentMxn: "",
-          notes: "",
-          ratings: {},
-          tastings: [],
-        },
+    visit ? toDraft(visit.data, visit.visitedAt) : newDraft(newVisit?.id ?? "", newVisit?.visitedAt ?? "", newVisit?.cafeId),
   );
+  const [step, setStep] = useState(newVisit?.cafeId ? 1 : 0);
+  const topRef = useRef<HTMLHeadingElement>(null);
+  const sheet = useSheet();
   const [menu, setMenu] = useState<MenuOption[]>(initialMenu);
   const loadedFor = useRef(visit?.data.cafeId ?? newVisit?.cafeId ?? "");
   const save = useActionFeedback<{ id: string }>();
   const [savedOffline, setSavedOffline] = useState(false);
   const errors = save.result && !save.result.ok ? (save.result.fieldErrors ?? {}) : {};
 
-  const set = <K extends keyof VisitDraft>(key: K, value: VisitDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  // Al corregir algo, los avisos de error dejan de estorbar.
+  const update = (change: (d: VisitDraft) => VisitDraft) => {
+    if (save.result) save.reset();
+    setDraft(change);
+  };
+  const set = <K extends keyof VisitDraft>(key: K, value: VisitDraft[K]) => update((d) => ({ ...d, [key]: value }));
   const setTasting = (index: number, patch: Partial<TastingDraft>) =>
-    setDraft((d) => ({ ...d, tastings: d.tastings.map((t, i) => (i === index ? { ...t, ...patch } : t)) }));
+    update((d) => ({ ...d, tastings: d.tastings.map((t, i) => (i === index ? { ...t, ...patch } : t)) }));
 
   // Visita nueva: id y hora del celular. La página pudo venir guardada sin señal,
   // y reutilizar su id sobrescribiría otra visita.
@@ -180,11 +89,20 @@ export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMe
     };
   }, [draft.cafeId]);
 
-  async function saveOnDevice() {
+  function goTo(next: number) {
+    setStep(next);
+    // El paso nuevo empieza arriba y el lector de pantalla lee su título.
+    requestAnimationFrame(() => {
+      topRef.current?.focus({ preventScroll: true });
+      topRef.current?.scrollIntoView({ block: "center" });
+    });
+  }
+
+  async function saveOnDevice(toSave: VisitDraft) {
     await idbOutbox.put({
-      id: draft.id,
-      payload: toPayload(draft),
-      cafeName: cafes.find((c) => c.id === draft.cafeId)?.name ?? "Cafetería",
+      id: toSave.id,
+      payload: toPayload(toSave),
+      cafeName: cafes.find((c) => c.id === toSave.cafeId)?.name ?? "Cafetería",
       queuedAt: new Date().toISOString(),
       lastError: null,
     });
@@ -193,258 +111,236 @@ export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMe
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!draft.cafeId) {
-      save.run(async () => ({ ok: false, error: "Revisa los campos marcados.", fieldErrors: { cafeId: ["Elige la cafetería"] } }));
+    const toSave = withoutBlanks(draft);
+    // Se revisa aquí también: sin señal, un error no se vería hasta subirla.
+    const checked = visitInputSchema.safeParse(toPayload(toSave));
+    if (!checked.success) {
+      const fieldErrors: Record<string, string[]> = {};
+      for (const issue of checked.error.issues) (fieldErrors[issue.path.join(".")] ??= []).push(issue.message);
+      save.run(async () => ({ ok: false, error: "Revisa los campos marcados.", fieldErrors }));
+      // Los errores se numeran sin los renglones en blanco.
+      setDraft(toSave);
+      if (!visit) goTo(stepOf(Object.keys(fieldErrors)));
       return;
     }
-    save.run(async () => {
-      try {
-        if (!navigator.onLine) throw new TypeError("offline");
-        return await saveVisit(toPayload(draft), { redirectToVisit: true });
-      } catch (error) {
-        if (!isNetworkError(error)) throw error;
+    save.run(
+      async () => {
         try {
-          await saveOnDevice();
-          return { ok: true, data: { id: draft.id } };
-        } catch {
-          return { ok: false, error: "No hay señal y no se pudo guardar en el celular. Intenta de nuevo." };
+          if (!navigator.onLine) throw new TypeError("offline");
+          return await saveVisit(toPayload(toSave), { isNew: !visit });
+        } catch (error) {
+          if (!isNetworkError(error)) throw error;
+          try {
+            await saveOnDevice(toSave);
+            return { ok: true, data: { id: toSave.id } };
+          } catch {
+            return { ok: false, error: "No hay señal y no se pudo guardar en el celular. Intenta de nuevo." };
+          }
         }
-      }
-    });
+      },
+      () => {
+        if (visit && navigator.onLine) sheet?.done("Visita guardada");
+      },
+    );
   }
 
   if (savedOffline) {
     return (
-      <div className="flex flex-col gap-3">
-        <p className="font-serif text-xl">📥 Guardada en tu celular</p>
+      <div className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft">
+        <p className="font-serif text-xl font-semibold">📥 Guardada en tu celular</p>
         <p className="text-forest">No hay señal. La visita se subirá sola en cuanto vuelva la conexión.</p>
-        <Link
-          href="/diario"
-          className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper"
-        >
+        <Link href="/diario" className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper">
           Ir a mi diario
         </Link>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            const now = new Date();
-            setDraft((d) => ({
-              ...d,
-              id: crypto.randomUUID(),
-              visitedAt: toLocalInputValue(now, APP_TIME_ZONE),
-              companions: "",
-              mood: "",
-              weather: "",
-              spentMxn: "",
-              notes: "",
-              ratings: {},
-              tastings: [],
-            }));
-            save.reset();
-            setSavedOffline(false);
-          }}
-        >
-          Registrar otra
-        </Button>
+        {visit ? null : (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setDraft(newDraft(crypto.randomUUID(), toLocalInputValue(new Date(), APP_TIME_ZONE)));
+              setStep(0);
+              save.reset();
+              setSavedOffline(false);
+            }}
+          >
+            Registrar otra
+          </Button>
+        )}
       </div>
     );
   }
 
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-      <Field label="Cafetería" htmlFor="cafeId" errors={errors.cafeId}>
-        <Select id="cafeId" value={draft.cafeId} onChange={(e) => set("cafeId", e.target.value)} required>
-          <option value="">Elige una cafetería…</option>
-          {cafes.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+  const cafeName = cafes.find((c) => c.id === draft.cafeId)?.name;
 
-      <Field label="Cuándo" htmlFor="visitedAt" errors={errors.visitedAt}>
-        <TextInput id="visitedAt" type="datetime-local" value={draft.visitedAt} onChange={(e) => set("visitedAt", e.target.value)} />
-      </Field>
+  const cafeStep = (
+    <>
+      <CafePicker
+        cafes={cafes}
+        recentIds={recentCafeIds}
+        value={draft.cafeId}
+        onPick={(id) => {
+          // Lo elegido del menú de otra cafetería ya no aplica.
+          if (id !== draft.cafeId) {
+            setMenu([]);
+            update((d) => ({ ...d, cafeId: id, tastings: d.tastings.map((t) => ({ ...t, menuItemId: "" })) }));
+          }
+          if (!visit) goTo(1);
+        }}
+      />
+      {errors.cafeId ? <p className="text-sm text-red-700">Elige la cafetería.</p> : null}
+    </>
+  );
 
-      <Field label="Con quién" htmlFor="companions" hint="Opcional" errors={errors.companions}>
-        <TextInput
-          id="companions"
-          value={draft.companions}
-          onChange={(e) => set("companions", e.target.value)}
-          placeholder="Solo, con Ana…"
+  const tastingsStep = (
+    <>
+      {draft.tastings.map((t, i) => (
+        <TastingFields
+          key={t.key}
+          index={i}
+          tasting={t}
+          menu={menu}
+          errors={errors}
+          onChange={(patch) => setTasting(i, patch)}
+          onRemove={visit || draft.tastings.length > 1 ? () => set("tastings", draft.tastings.filter((_, j) => j !== i)) : undefined}
         />
-      </Field>
+      ))}
+      <Button variant="secondary" onClick={() => set("tastings", [...draft.tastings, newTasting()])}>
+        {draft.tastings.length ? "+ Pedí algo más" : "+ Agregar lo que probé"}
+      </Button>
+    </>
+  );
 
+  const ratingsStep = (
+    <>
       <ChipPicker label="¿Cómo te sentías?" options={moods} value={draft.mood} onChange={(v) => set("mood", v)} />
-      <ChipPicker label="Clima" options={WEATHERS} value={draft.weather} onChange={(v) => set("weather", v)} />
-
-      <section className="flex flex-col gap-3">
-        <h3 className="font-serif text-xl">Lo que probaste</h3>
-        {draft.tastings.length === 0 ? <p className="text-sm text-forest">Agrega cada bebida o postre que pediste.</p> : null}
-        {draft.tastings.map((t, i) => (
-          <TastingFields
-            key={t.key}
-            index={i}
-            tasting={t}
-            menu={menu}
-            errors={errors}
-            onChange={(patch) => setTasting(i, patch)}
-            onRemove={() => set("tastings", draft.tastings.filter((_, j) => j !== i))}
-          />
-        ))}
-        <Button variant="secondary" onClick={() => set("tastings", [...draft.tastings, newTasting()])}>
-          + Agregar lo que probé
-        </Button>
-      </section>
-
-      <section className="flex flex-col gap-1">
-        <h3 className="font-serif text-xl">La visita en general</h3>
-        <p className="text-sm text-forest">Cuenta para el promedio público de la cafetería, sin tu nombre. Lo demás de tu visita es privado.</p>
+      <section className="flex flex-col gap-1 rounded-3xl bg-card p-4 shadow-soft">
         {dimensions.map((d) => (
           <ScoreInput
             key={d.key}
             name={`rating-${d.key}`}
             label={d.label}
+            words
             value={draft.ratings[d.key] ?? null}
             onChange={(v) => set("ratings", { ...draft.ratings, [d.key]: v })}
           />
         ))}
       </section>
+      <p className="text-sm text-forest">Los granos cuentan para el promedio público de la cafetería, sin tu nombre. Lo demás de tu visita es privado.</p>
+    </>
+  );
 
-      <Field label="Gasto total (MXN)" htmlFor="spentMxn" hint="Opcional" errors={errors.spentMxn}>
-        <TextInput
-          id="spentMxn"
-          inputMode="decimal"
-          value={draft.spentMxn}
-          onChange={(e) => set("spentMxn", e.target.value)}
-          placeholder="0"
-        />
-      </Field>
-
+  const memoriesStep = (
+    <>
       <Field label="Notas" htmlFor="notes" errors={errors.notes}>
         <TextArea
           id="notes"
           rows={4}
           value={draft.notes}
           onChange={(e) => set("notes", e.target.value)}
-          placeholder="¿Qué te gustó? ¿Qué cambiarías?"
+          placeholder="¿Qué quieres recordar de hoy?"
+          className="font-hand text-2xl! leading-snug"
         />
       </Field>
+      <div className="flex flex-col gap-2">
+        <Field label="¿Con quién fuiste?" htmlFor="companions" errors={errors.companions}>
+          <TextInput id="companions" value={draft.companions} onChange={(e) => set("companions", e.target.value)} placeholder="Ana y Luis" />
+        </Field>
+        {recentCompanions.length > 0 && !draft.companions ? (
+          <div className="flex flex-wrap gap-2">
+            {recentCompanions.map((c) => (
+              <button key={c} type="button" onClick={() => set("companions", c)} className="min-h-11 rounded-full border border-latte bg-card px-4 text-sm font-bold text-forest">
+                {c}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <ChipPicker label="Clima" options={WEATHERS} value={draft.weather} onChange={(v) => set("weather", v)} />
+      <Field label="¿Cuánto gastaste? (MXN)" htmlFor="spentMxn" errors={errors.spentMxn}>
+        <TextInput id="spentMxn" inputMode="decimal" value={draft.spentMxn} onChange={(e) => set("spentMxn", e.target.value)} placeholder="0" />
+      </Field>
+      <Field label="¿Cuándo fue?" htmlFor="visitedAt" errors={errors.visitedAt}>
+        <TextInput id="visitedAt" type="datetime-local" value={draft.visitedAt} onChange={(e) => set("visitedAt", e.target.value)} />
+      </Field>
+    </>
+  );
 
-      {save.result && !save.result.ok ? <StatusMessage ok={false}>{save.result.error}</StatusMessage> : null}
-      <Button type="submit" disabled={save.pending}>
-        {save.pending ? "Guardando…" : visit ? "Guardar cambios" : "Guardar visita"}
-      </Button>
+  const steps = [cafeStep, tastingsStep, ratingsStep, memoriesStep];
+  const failed = save.result && !save.result.ok ? <StatusMessage ok={false}>{save.result.error}</StatusMessage> : null;
+
+  // Al editar ya sabes qué cambiar: todo junto, sin pasos.
+  if (visit) {
+    return (
+      <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
+        {[1, 2, 3].map((i) => (
+          <section key={i} className="flex flex-col gap-3">
+            <h3 className="font-serif text-xl font-semibold">{STEP_TITLES[i]}</h3>
+            {steps[i]}
+          </section>
+        ))}
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-bold text-forest">Fue en otra cafetería ({cafeName ?? visit.data.cafeName})</summary>
+          <div className="mt-2">{cafeStep}</div>
+        </details>
+        <SheetFooter>
+          <Button type="submit" disabled={save.pending}>
+            {save.pending ? "Guardando..." : "Guardar cambios"}
+          </Button>
+          {failed}
+        </SheetFooter>
+      </form>
+    );
+  }
+
+  const last = step === steps.length - 1;
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-bold text-forest">
+          Paso {step + 1} de {steps.length}
+        </span>
+        <Beans score={step + 1} max={steps.length} size={18} label={`Paso ${step + 1} de ${steps.length}`} />
+      </div>
+      <div>
+        <h2 ref={topRef} tabIndex={-1} className="font-serif text-2xl font-semibold leading-tight focus:outline-none">
+          {STEP_TITLES[step]}
+        </h2>
+        {step > 0 && cafeName ? <p className="text-forest">En {cafeName}</p> : null}
+      </div>
+      {steps[step]}
+      {failed}
+      {step > 0 ? (
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => goTo(step - 1)}>
+              Atrás
+            </Button>
+            {/* Con llave: si se reutilizara el mismo botón, el toque de "Siguiente" enviaría la visita. */}
+            {last ? (
+              <Button key="guardar" type="submit" variant="special" className="flex-[2]" disabled={save.pending}>
+                {save.pending ? "Guardando..." : "Guardar visita"}
+              </Button>
+            ) : (
+              <Button key="siguiente" className="flex-[2]" onClick={() => goTo(step + 1)}>
+                Siguiente
+              </Button>
+            )}
+          </div>
+          {last ? null : (
+            <Button type="submit" variant="ghost" disabled={save.pending}>
+              {save.pending ? "Guardando..." : "Guardar así, sin lo demás"}
+            </Button>
+          )}
+        </div>
+      ) : null}
     </form>
   );
 }
 
-function TastingFields({
-  index,
-  tasting,
-  menu,
-  errors,
-  onChange,
-  onRemove,
-}: {
-  index: number;
-  tasting: TastingDraft;
-  menu: MenuOption[];
-  errors: Record<string, string[]>;
-  onChange: (patch: Partial<TastingDraft>) => void;
-  onRemove: () => void;
-}) {
-  const prefix = `tastings.${index}`;
-  const hasDetails = TASTING_SCALES.some((s) => tasting[s.key] !== null) || tasting.flavorNotes || tasting.notes;
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-latte/70 bg-cream/40 p-3">
-      <div className="flex items-start gap-2">
-        <div className="flex flex-1 flex-col gap-2">
-          {menu.length > 0 ? (
-            <Select
-              aria-label="Producto"
-              value={tasting.menuItemId}
-              onChange={(e) => onChange({ menuItemId: e.target.value })}
-            >
-              <option value="">Otro (escribir)</option>
-              {menu.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </Select>
-          ) : null}
-          {tasting.menuItemId === "" ? (
-            <TextInput
-              aria-label="Qué probaste"
-              value={tasting.freeName}
-              onChange={(e) => onChange({ freeName: e.target.value })}
-              placeholder="Latte de avena, croissant…"
-            />
-          ) : null}
-        </div>
-        <Button variant="ghost" aria-label="Quitar" onClick={onRemove}>
-          ✕
-        </Button>
-      </div>
-      {errors[`${prefix}.freeName`]?.map((e) => (
-        <p key={e} className="text-sm text-red-700">
-          {e}
-        </p>
-      ))}
+const STEP_TITLES = ["¿En dónde estás?", "¿Qué probaste?", "¿Cómo estuvo la visita?", "Para recordar"];
 
-      <ScoreInput name={`${prefix}.score`} label="Calificación" value={tasting.score} onChange={(v) => onChange({ score: v })} />
-      {errors[`${prefix}.score`] ? <p className="text-sm text-red-700">Califícalo de 1 a 5.</p> : null}
-
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-ink">¿Lo volverías a pedir?</span>
-        <span className="flex gap-2">
-          {([true, false] as const).map((v) => (
-            <button
-              key={String(v)}
-              type="button"
-              aria-pressed={tasting.wouldOrderAgain === v}
-              onClick={() => onChange({ wouldOrderAgain: tasting.wouldOrderAgain === v ? null : v })}
-              className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${
-                tasting.wouldOrderAgain === v ? "border-forest bg-forest text-paper" : "border-latte bg-card text-forest"
-              }`}
-            >
-              {v ? "Sí" : "No"}
-            </button>
-          ))}
-        </span>
-      </div>
-
-      <details open={Boolean(hasDetails)}>
-        <summary className="min-h-10 cursor-pointer py-2 font-semibold text-forest">Notas de cata (opcional)</summary>
-        <div className="flex flex-col gap-1">
-          {TASTING_SCALES.map((s) => (
-            <ScoreInput
-              key={s.key}
-              name={`${prefix}.${s.key}`}
-              label={s.label}
-              value={tasting[s.key as Scale]}
-              onChange={(v) => onChange({ [s.key]: v } as Partial<TastingDraft>)}
-            />
-          ))}
-          <TextInput
-            aria-label="Sabores"
-            value={tasting.flavorNotes}
-            onChange={(e) => onChange({ flavorNotes: e.target.value })}
-            placeholder="Sabores: chocolate, nuez, cítrico"
-            className="mt-2"
-          />
-          <TextArea
-            aria-label="Notas de la cata"
-            rows={2}
-            value={tasting.notes}
-            onChange={(e) => onChange({ notes: e.target.value })}
-            placeholder="Notas"
-            className="mt-2"
-          />
-        </div>
-      </details>
-    </div>
-  );
+/** El primer paso que tiene algo que corregir. */
+function stepOf(paths: string[]): number {
+  if (paths.includes("cafeId")) return 0;
+  if (paths.some((p) => p.startsWith("tastings"))) return 1;
+  return paths.some((p) => p.startsWith("ratings") || p === "mood") ? 2 : 3;
 }
