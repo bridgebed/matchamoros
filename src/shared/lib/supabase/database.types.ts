@@ -648,6 +648,7 @@ export type Database = {
           is_public: boolean;
           owner_id: string;
           owner_type: Database["public"]["Enums"]["photo_owner"];
+          public_path: string | null;
           share_status: Database["public"]["Enums"]["photo_share"];
           sort_order: number;
           storage_path: string;
@@ -661,6 +662,7 @@ export type Database = {
           is_public?: boolean;
           owner_id: string;
           owner_type: Database["public"]["Enums"]["photo_owner"];
+          public_path?: string | null;
           share_status?: Database["public"]["Enums"]["photo_share"];
           sort_order?: number;
           storage_path: string;
@@ -673,6 +675,7 @@ export type Database = {
           is_public?: boolean;
           owner_id?: string;
           owner_type?: Database["public"]["Enums"]["photo_owner"];
+          public_path?: string | null;
           share_status?: Database["public"]["Enums"]["photo_share"];
           sort_order?: number;
           storage_path?: string;
@@ -948,6 +951,7 @@ export type Database = {
           cafe_name: string;
           created_at: string;
           id: string;
+          public_path: string | null;
           share_status: Database["public"]["Enums"]["photo_share"];
           storage_path: string;
         }[];
@@ -966,6 +970,10 @@ export type Database = {
           status: Database["public"]["Enums"]["access_status"];
           visit_count: number;
         }[];
+      };
+      list_visit_files_to_move: {
+        Args: Record<PropertyKey, never>;
+        Returns: { needs_public_copy: boolean; photo_id: string | null; storage_path: string }[];
       };
       loyalty_customer: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
       loyalty_desk: { Args: { p_cafe_id: string }; Returns: Json };
@@ -990,7 +998,7 @@ export type Database = {
         Returns: undefined;
       };
       requests_open: { Args: Record<PropertyKey, never>; Returns: boolean };
-      review_photo: { Args: { p_photo_id: string; p_publish: boolean }; Returns: undefined };
+      review_photo: { Args: { p_photo_id: string; p_public_path?: string; p_publish: boolean }; Returns: undefined };
       redeem_loyalty_reward: { Args: { p_cafe_id: string; p_code: string; p_reward_id: string }; Returns: undefined };
       save_loyalty_program: { Args: { p_cafe_id: string; p_program: Json }; Returns: undefined };
       save_menu_items: { Args: { p_cafe_id: string; p_items: Json }; Returns: string[] };

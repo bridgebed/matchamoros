@@ -149,7 +149,7 @@ export function PhotoManager({
           onShare={(next) =>
             act(
               next === "private" ? "Dejando de compartir..." : "Compartiendo...",
-              () => repo().setShare(selected.id, next),
+              () => repo().setShare(selected, next),
               next === "published" || selected.share === "published",
             )
           }

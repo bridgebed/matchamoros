@@ -50,7 +50,8 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
       fetchAll((from, to) =>
         this.db
           .from("photos")
-          .select("owner_type, owner_id, cafe_id, storage_path, caption", { count: "exact" })
+          // Con "*" sigue cargando si todavía no existe public_path.
+          .select("*", { count: "exact" })
           // Las del catálogo y las de visitas que un administrador publicó en la ficha.
           .or("and(owner_type.eq.cafe,is_public.eq.true),and(owner_type.eq.visit,share_status.eq.published)")
           .order("sort_order")
@@ -123,7 +124,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
             .filter((p) => (p.owner_type === "cafe" ? p.owner_id : p.cafe_id) === c.id)
             // Primero las del catálogo, para que la portada siga siendo la que eligió el administrador.
             .sort((a, b) => Number(a.owner_type === "visit") - Number(b.owner_type === "visit"))
-            .map((p) => ({ url: publicUrl(p.storage_path), caption: p.caption })),
+            .map((p) => ({ url: publicUrl(p.public_path ?? p.storage_path), caption: p.caption })),
           happenings: (happenings.data ?? []).filter((h) => h.cafe_id === c.id).map(toHappening),
           rating: ratings.get(c.id) ?? null,
         })),
