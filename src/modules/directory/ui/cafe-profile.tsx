@@ -7,6 +7,7 @@ import { groupBy } from "@/shared/lib/collections";
 import { StarIcon } from "@/shared/ui/icons";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { Card } from "@/shared/ui/page-shell";
+import { withMenuOn } from "../domain/menu";
 import { describeOpenState, openState, PRICE_LEVEL_LABELS } from "../domain/status";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "../domain/types";
 import { DirectionsButton } from "./directions-button";
@@ -40,6 +41,7 @@ export function CafeProfile({
   journal?: ReactNode;
 }) {
   const state = openState(cafe, now);
+  const groups = menuGroups(withMenuOn(cafe, now.date), categories);
   const happenings = scheduleHappenings(cafe.happenings, now);
   const today = happenings.filter((h) => h.status.state !== "upcoming");
   const upcoming = happenings.filter((h) => h.status.state === "upcoming");
@@ -134,10 +136,10 @@ export function CafeProfile({
         </ul>
       </Card>
     ) : null,
-    menu: cafe.menu.length > 0 ? (
+    menu: groups.length > 0 ? (
       <Card>
         <SectionTitle>Menú</SectionTitle>
-        <ProfileMenu groups={menuGroups(cafe, categories)} />
+        <ProfileMenu groups={groups} />
       </Card>
     ) : null,
     story: page.storyText ? (

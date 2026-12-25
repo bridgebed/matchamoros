@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isSeasonal } from "@/modules/menu/domain";
 import { formatMxn } from "@/shared/lib/money";
 import type { DirectoryMenuItem } from "../domain/types";
 
@@ -69,7 +70,7 @@ function MenuList({ items }: { items: DirectoryMenuItem[] }) {
         <li key={item.name} className="flex justify-between gap-3 border-b border-dashed border-latte py-2.5 last:border-b-0">
           <span className="min-w-0">
             {item.name}
-            {item.seasonal ? <span className="ml-2 inline-block rounded-full bg-season px-2 py-0.5 text-xs font-extrabold text-ink">temporada</span> : null}
+            {isSeasonal(item) ? <span className="ml-2 inline-block rounded-full bg-season px-2 py-0.5 text-xs font-extrabold text-ink">temporada</span> : null}
           </span>
           <span className="shrink-0 text-right font-bold">{priceText(item)}</span>
         </li>

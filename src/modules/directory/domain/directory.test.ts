@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BRANDING } from "@/modules/cafe-style/domain";
-import type { LocalMoment } from "@/modules/cafes/domain";
+import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { buildFilters, passesFilters } from "./filters";
 import { directionsLinks, distanceKm, formatDistance } from "./geo";
 import { pickLucky } from "./lucky";
@@ -48,7 +48,7 @@ const pilea = cafe({
   lng: -97.489,
   priceLevel: 2,
   attributes: { wifi: true, board_games: true },
-  menu: [{ name: "V60 Chiapas", categoryKey: "filtrado", tags: [], seasonal: false, prices: [] }],
+  menu: [{ name: "V60 Chiapas", categoryKey: "filtrado", tags: [], availableFrom: null, availableUntil: null, prices: [] }],
 });
 const risato = cafe({
   slug: "risato",
@@ -58,7 +58,7 @@ const risato = cafe({
   lng: -97.53,
   priceLevel: 3,
   attributes: { wifi: true },
-  menu: [{ name: "Matcha latte", categoryKey: "te_matcha", tags: ["avena"], seasonal: false, prices: [] }],
+  menu: [{ name: "Matcha latte", categoryKey: "te_matcha", tags: ["avena"], availableFrom: null, availableUntil: null, prices: [] }],
 });
 const nativo = cafe({ slug: "nativo", name: "Nativo Café", status: "temporarily_closed", lat: 25.8679, lng: -97.5127 });
 const luna = cafe({ slug: "luna", name: "Luna 83", status: "closed" });
@@ -231,5 +231,23 @@ describe("estado del directorio en la dirección", () => {
       maxKm: 5,
       view: "mapa",
     });
+  });
+});
+
+describe("productos de temporada", () => {
+  const ponche = { name: "Ponche navideño", categoryKey: "te_matcha", tags: [], prices: [], availableFrom: "2026-12-16", availableUntil: "2026-12-24" };
+  const cafes = [cafe({ slug: "a", menu: [ponche] })];
+  const find = (now: LocalMoment) => runDirectoryQuery(cafes, { text: "ponche", filters: [], origin: CENTER, maxKm: null, now });
+
+  it("sigue hasta las 11:59 p.m. de su último día, aunque en UTC ya sea mañana", () => {
+    // 24 dic, 11:59 p.m. en Matamoros = 25 dic, 5:59 a.m. UTC.
+    const lastMinute = toLocalMoment(new Date("2026-12-25T05:59:00Z"), "America/Matamoros");
+    expect(find(lastMinute)).toHaveLength(1);
+    expect(find(toLocalMoment(new Date("2026-12-25T06:00:00Z"), "America/Matamoros"))).toHaveLength(0);
+  });
+
+  it("no se adelanta la tarde anterior", () => {
+    expect(find(toLocalMoment(new Date("2026-12-16T02:00:00Z"), "America/Matamoros"))).toHaveLength(0);
+    expect(find(toLocalMoment(new Date("2026-12-16T06:00:00Z"), "America/Matamoros"))).toHaveLength(1);
   });
 });
