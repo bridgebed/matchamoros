@@ -1,0 +1,23 @@
+---
+paths:
+  - "supabase/**"
+  - "src/modules/*/data/**"
+  - "src/shared/lib/supabase/**"
+---
+
+# Base de datos
+
+- No edites una migración que ya está en `main`: crea otra `AAAAMMDDHHMMSS_nombre.sql` en `supabase/migrations/`, con fecha posterior a la última.
+- Cada tabla nueva lleva RLS, políticas y `grant` explícitos para `anon`/`authenticated`. Sin grants, Postgres responde 42501 antes de llegar a RLS.
+- Quién puede qué, en las políticas:
+  - `is_admin()`: escribe el catálogo.
+  - `manages_cafe(id)`: el encargado escribe lo de su cafetería. Una tabla nueva ligada a una cafetería necesita también esta política.
+  - `has_access()`: la cuenta está aprobada. `authenticated` incluye cuentas sin aprobar y clientes con tarjeta: una política nueva no debe confiar solo en ese rol.
+  - `cafe_has_feature(id, clave)`: el nivel de la cafetería lo incluye.
+- Una función nueva nace ejecutable por `anon` y `authenticated` (permisos por defecto de `20261216120000_grant_api_roles.sql`). Si no es pública, la migración lleva su `revoke execute` explícito de `public`, `anon` y, si aplica, `authenticated`.
+- Un guardado que toca varias tablas va en una función de la base, como `save_visit()`, para que no quede a medias.
+- Supabase corta en 1,000 filas por consulta sin dar error: una lectura de tabla completa que pueda crecer se pagina con `range()` y un orden estable.
+- Los datos de referencia van en la migración, de forma idempotente.
+- `cafes.lat` y `cafes.lng` son columnas generadas; se escribe `location`.
+- Actualiza también `src/shared/lib/supabase/database.types.ts` (`npm run db:types`, requiere el proyecto enlazado).
+- Si falta la migración, lee sin tumbar la página: `isMissingTable` e `isMissingFunction` (`src/shared/lib/errors.ts`), sin repetir los códigos de error. Ejemplo: `src/modules/cafes/data/special-days.ts`.
