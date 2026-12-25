@@ -12,13 +12,14 @@ import { toLocalInputValue } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
+import { SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Nueva visita" };
 
 export default function NewVisitPage({ searchParams }: PageProps<"/diario/visitas/nueva">) {
   return (
     <PageShell title="Nueva visita" back={{ href: "/diario", label: "Mi diario" }}>
-      <Suspense fallback={<p className="text-forest">Preparando la página...</p>}>
+      <Suspense fallback={<SkeletonList label="Preparando la página..." itemClassName="h-36" count={3} />}>
         <NewVisit searchParams={searchParams} />
       </Suspense>
     </PageShell>

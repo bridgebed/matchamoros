@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { describeWhen, scheduleHappenings } from "@/modules/happenings/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { BeanIcon, ChevronIcon, DiceIcon, SearchIcon } from "@/shared/ui/icons";
+import { Photo } from "@/shared/ui/photo";
 import { buildFilters, isOpenNow, type FilterSpec } from "../domain/filters";
 import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
 import { NoPhoto } from "./no-photo";
+import { useNow } from "./use-now";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
 const TILE_TINTS = ["bg-leaf", "bg-sky/60", "bg-[#f2d3c4]", "bg-cream"];
@@ -24,17 +26,12 @@ const MAX_COLLECTIONS = 6;
  * Portada para antojarse: "Voy a tener suerte" como protagonista, las abiertas más
  * cerca, lo que pasa esta semana y colecciones que abren el directorio ya filtrado.
  */
-export function Discover({ data, initialNow }: { data: DirectoryData; initialNow: LocalMoment }) {
+export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: Promise<LocalMoment> }) {
   const router = useRouter();
   const { origin, source, locating, message: geoMessage, locate } = useOrigin();
-  const [now, setNow] = useState(initialNow);
+  const now = useNow(serverNow);
   const [query, setQuery] = useState("");
   const [luckMessage, setLuckMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(toLocalMoment(new Date(), APP_TIME_ZONE)), 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   const filters = useMemo(() => buildFilters(data.categories, data.attributes), [data]);
   const all = useMemo(
@@ -190,8 +187,7 @@ export function Discover({ data, initialNow }: { data: DirectoryData; initialNow
                 <li key={cafe.id} className="w-38 shrink-0 snap-start lg:w-auto">
                   <Link href={`/c/${cafe.slug}`} className="flex flex-col gap-1.5">
                     {photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo.url} alt="" loading="lazy" className="h-28 w-full rounded-2xl object-cover lg:h-32" />
+                      <Photo src={photo.url} sizes="(min-width: 1024px) 200px, 152px" className="h-28 w-full rounded-2xl object-cover lg:h-32" />
                     ) : (
                       <NoPhoto cafe={cafe} className="h-28 w-full lg:h-32" />
                     )}

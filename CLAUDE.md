@@ -62,7 +62,7 @@ Módulos en `src/modules/`:
 - `catalogs`: edición de los datos de referencia.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
 
-Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Section`, `Sheet`, `SheetRow`, `SheetFlow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `ShowMoreList`, `MoveButton`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
+Compartido: `src/shared/lib/` (Supabase, errores, acciones, fechas, geo, mapa) y `src/shared/ui/` (`PageShell`, `Card`, `Section`, `Sheet`, `SheetRow`, `SheetFlow`, `ToastProvider`, `Segmented`, `Switch`, `PanelLink`, `Photo`, `Skeleton`, `ShowMoreList`, `MoveButton`, campos en `form.tsx`, íconos; `NamedIcon` pinta los que se eligen en Catálogos).
 
 ## Anatomía de un módulo
 
@@ -84,6 +84,7 @@ Desde fuera se importa solo `@/modules/<m>`, `@/modules/<m>/server` o `@/modules
 
 **Caché (Cache Components activo en `next.config.ts`):**
 - Lo que depende de la petición (cookies, hora actual) va dentro de `<Suspense>`; antes de `new Date()` en el servidor, `await connection()`.
+- Para que una pestaña abra al instante, su contenido debe salir de la caché: si solo falta la hora, pasa la promesa sin `await` (`serverNow()`) y léela en el cliente con `useNow`, como en `src/app/directorio/page.tsx`.
 - No lances errores esperados dentro de `"use cache"`: pierden su clase y tumban la página en producción. Devuélvelos como dato y relánzalos afuera, como en `src/modules/directory/data/index.ts`.
 - Dentro de `"use cache"` usa `createPublicClient()` (sin cookies), nunca el cliente de sesión.
 - Tras un cambio, la primera visita al directorio puede ver todavía lo anterior: es a propósito (`revalidateTag(..., "max")`).

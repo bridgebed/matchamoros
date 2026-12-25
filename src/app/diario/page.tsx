@@ -16,6 +16,7 @@ import { loadOrError } from "@/shared/lib/errors";
 import { ListIcon, SlidersIcon, UserIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
+import { Skeleton, SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Mi diario" };
 
@@ -31,7 +32,7 @@ export default function JournalPage({ searchParams }: PageProps<"/diario">) {
       }
     >
       <PendingVisits />
-      <Suspense fallback={<p className="text-forest">Abriendo tu diario...</p>}>
+      <Suspense fallback={<SkeletonList label="Abriendo tu diario..." />}>
         <JournalHome searchParams={searchParams} />
       </Suspense>
     </PageShell>
@@ -73,7 +74,7 @@ async function JournalHome({ searchParams }: Pick<PageProps<"/diario">, "searchP
           </Link>
         </nav>
       ) : null}
-      <Suspense fallback={<div aria-hidden className="h-80 animate-pulse rounded-3xl bg-leaf motion-reduce:animate-none" />}>
+      <Suspense fallback={<Skeleton className="h-80" />}>
         <Logbook searchParams={searchParams} />
       </Suspense>
     </>

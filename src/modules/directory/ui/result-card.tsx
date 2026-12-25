@@ -4,6 +4,7 @@ import { scheduleHappenings } from "@/modules/happenings/domain";
 import { priceLevelLabel } from "@/shared/lib/money";
 import { PinIcon } from "@/shared/ui/icons";
 import { NamedIcon } from "@/shared/ui/named-icon";
+import { Photo } from "@/shared/ui/photo";
 import { formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, openState } from "../domain/status";
@@ -34,8 +35,7 @@ export function ResultCard({
         className={`flex gap-3 ${photo ? "flex-col" : "items-center"} rounded-2xl focus-visible:outline-2 focus-visible:outline-forest`}
       >
         {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.url} alt="" loading="lazy" className="h-36 w-full rounded-2xl object-cover" />
+          <Photo src={photo.url} sizes="(min-width: 1024px) 416px, 60vw" className="h-36 w-full rounded-2xl object-cover" />
         ) : (
           <NoPhoto cafe={cafe} className="size-18" />
         )}

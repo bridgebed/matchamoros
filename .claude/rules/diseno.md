@@ -12,3 +12,4 @@ paths:
 - Verde `forest` para la acción principal; terracota `clay` solo para la acción especial.
 - Primero celular: áreas táctiles de 44 px o más. El diseño de escritorio empieza en `lg` (1024 px).
 - La edición se hace en hojas (`SheetRow` abre un `Sheet`) y el resultado se avisa con un toast. Lo que falta va en `gap` ("Falta: precio") y pone el botón; un renglón opcional vacío lleva solo la flecha. `SheetFlow` abre renglones desde otra parte o varios de corrido.
+- Mientras algo carga va su silueta (`Skeleton`, `SkeletonList`), no un texto. Las fotos públicas de Supabase van con `Photo`, que baja el tamaño que se ve; las de visitas son privadas y siguen con `<img>`.

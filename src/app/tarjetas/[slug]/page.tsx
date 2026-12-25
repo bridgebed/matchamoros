@@ -12,6 +12,7 @@ import { GiftIcon, QrIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 const BACK = { href: "/tarjetas", label: "Tarjetas" };
 
@@ -29,7 +30,7 @@ export default function CardPage({ params }: PageProps<"/tarjetas/[slug]">) {
       <Suspense
         fallback={
           <PageShell title="Tu tarjeta" back={BACK}>
-            <div aria-hidden className="h-64 animate-pulse rounded-[1.75rem] bg-leaf" />
+            <Skeleton className="h-64" />
           </PageShell>
         }
       >

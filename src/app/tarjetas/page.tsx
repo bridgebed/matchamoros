@@ -7,13 +7,14 @@ import { loadOrError } from "@/shared/lib/errors";
 import { createClient } from "@/shared/lib/supabase/server";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Tus tarjetas", description: "Tarjetas de cliente frecuente de las cafeterías de Matamoros." };
 
 export default function CardsPage({ searchParams }: PageProps<"/tarjetas">) {
   return (
     <PageShell title="Tus tarjetas" eyebrow="Cliente frecuente">
-      <Suspense fallback={<div aria-hidden className="h-28 animate-pulse rounded-3xl bg-leaf" />}>
+      <Suspense fallback={<Skeleton className="h-28" />}>
         <Cards searchParams={searchParams} />
       </Suspense>
     </PageShell>

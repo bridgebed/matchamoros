@@ -51,6 +51,7 @@ import { PanelLink } from "@/shared/ui/panel-link";
 import { SheetFlow } from "@/shared/ui/sheet-flow";
 import { SheetRow } from "@/shared/ui/sheet-row";
 import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { loadCafeForEditing } from "./load-cafe";
 
 export const metadata: Metadata = { title: "Ficha de cafetería" };
@@ -60,7 +61,7 @@ export default function EditCafePage({ params, searchParams }: PageProps<"/diari
     <Suspense
       fallback={
         <PageShell title="Cargando..." back={{ href: JOURNAL_HOME, label: "Mi diario" }}>
-          <div aria-hidden className="h-28 animate-pulse rounded-3xl bg-leaf" />
+          <Skeleton className="h-28" />
         </PageShell>
       }
     >

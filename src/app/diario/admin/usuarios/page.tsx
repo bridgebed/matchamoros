@@ -11,6 +11,7 @@ import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
 import { ToastProvider } from "@/shared/ui/toast";
+import { SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Usuarios" };
 
@@ -18,7 +19,7 @@ export default function UsersPage() {
   return (
     <ToastProvider>
       <PageShell title="Usuarios" back={{ href: "/diario/admin", label: "Administración" }}>
-        <Suspense fallback={<p className="text-forest">Cargando usuarios...</p>}>
+        <Suspense fallback={<SkeletonList label="Cargando usuarios..." />}>
           <Users />
         </Suspense>
       </PageShell>

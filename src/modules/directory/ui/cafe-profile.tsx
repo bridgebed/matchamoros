@@ -8,6 +8,7 @@ import { groupBy } from "@/shared/lib/collections";
 import { StarIcon } from "@/shared/ui/icons";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { Card } from "@/shared/ui/page-shell";
+import { Photo } from "@/shared/ui/photo";
 import { withMenuOn } from "../domain/menu";
 import { describeOpenState, openState } from "../domain/status";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "../domain/types";
@@ -208,11 +209,10 @@ function Gallery({ photos, name }: { photos: DirectoryCafe["photos"]; name: stri
       <ul className="grid grid-cols-2 gap-2.5">
         {photos.slice(0, MAX_GALLERY).map((p, i) => (
           <li key={p.url} className={i === 0 ? "col-span-2" : ""}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- ya viene comprimida y servida por Supabase */}
-            <img
+            <Photo
               src={p.url}
               alt={p.caption ?? `${name}, foto ${i + 1}`}
-              loading="lazy"
+              sizes={i === 0 ? "(min-width: 1024px) 672px, 100vw" : "(min-width: 1024px) 336px, 50vw"}
               className={`w-full rounded-3xl object-cover ${i === 0 ? "h-56 lg:h-72" : "h-40 lg:h-52"}`}
             />
           </li>

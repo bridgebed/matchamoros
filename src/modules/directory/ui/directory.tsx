@@ -17,6 +17,7 @@ import { MapCarousel } from "./map-carousel";
 import { MapPreviewCard } from "./map-preview-card";
 import { ResultCard } from "./result-card";
 import { rememberDirectoryPlace, takeScrollFor } from "./return-place";
+import { useNow } from "./use-now";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
 /**
@@ -25,7 +26,7 @@ import { ORIGIN_LABELS, useOrigin } from "./use-origin";
  * En pantallas grandes, lista y mapa van lado a lado. El dado de "Voy a tener suerte"
  * siempre está a la mano.
  */
-export function Directory({ data, initialNow }: { data: DirectoryData; initialNow: LocalMoment }) {
+export function Directory({ data, serverNow }: { data: DirectoryData; serverNow: Promise<LocalMoment> }) {
   const router = useRouter();
   // Al llegar (o regresar de una ficha con Atrás) la dirección trae tus filtros y la vista.
   const searchParams = useSearchParams();
@@ -41,7 +42,7 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
   );
   const { origin, source, locating, message: geoMessage, locate, pick } = useOrigin();
   const [picking, setPicking] = useState(false);
-  const [now, setNow] = useState(initialNow);
+  const now = useNow(serverNow);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [luckMessage, setLuckMessage] = useState<string | null>(null);
 
@@ -57,12 +58,6 @@ export function Directory({ data, initialNow }: { data: DirectoryData; initialNo
     if (y === null) return;
     const frame = requestAnimationFrame(() => window.scrollTo(0, y));
     return () => cancelAnimationFrame(frame);
-  }, []);
-
-  // "Abierto ahora" se mantiene al día mientras la página está abierta.
-  useEffect(() => {
-    const id = setInterval(() => setNow(toLocalMoment(new Date(), APP_TIME_ZONE)), 60_000);
-    return () => clearInterval(id);
   }, []);
 
   // El aviso de la suerte se va solo.
