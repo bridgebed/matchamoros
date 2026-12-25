@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { loadMyBadges } from "@/modules/badges/server";
 import { getCafeRepository } from "@/modules/cafes/server";
-import { DeleteVisitButton, VisitCelebration, VisitDetail, VisitForm, visitRewards } from "@/modules/journal";
+import { DeleteVisitButton, toBadgeVisits, VisitCelebration, VisitDetail, VisitForm } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { getMenuRepository } from "@/modules/menu/server";
 import { PhotoManager } from "@/modules/photos";
@@ -41,7 +42,7 @@ async function VisitView({ params, searchParams }: PageProps<"/diario/visitas/[i
     const visit = await visits.getById(id);
     if (!visit) return null;
     const [cafes, menu, photos] = await Promise.all([getCafeRepository(), getMenuRepository(), getPhotoRepository()]);
-    const [dimensions, moods, cafeList, menuItems, visitPhotos, admin, all] = await Promise.all([
+    const [dimensions, moods, cafeList, menuItems, visitPhotos, admin, all, visitCovers] = await Promise.all([
       visits.listRatingDimensions(),
       visits.listMoods(),
       cafes.listForAdmin(),
@@ -49,8 +50,15 @@ async function VisitView({ params, searchParams }: PageProps<"/diario/visitas/[i
       photos.listForOwner("visit", visit.id),
       isAdmin(),
       nueva === "1" ? visits.listRecent(1000) : null,
+      nueva === "1" ? photos.listVisitCovers() : {},
     ]);
-    return { visit, dimensions, moods, cafeList, menuItems, visitPhotos, admin, rewards: all ? visitRewards(all, visit.id, APP_TIME_ZONE) : null };
+    const rewards = all
+      ? {
+          newStamp: !all.some((v) => v.id !== visit.id && v.cafeId === visit.cafeId),
+          badges: (await loadMyBadges(toBadgeVisits(all, visitCovers), new Date(), visit.id))?.won ?? [],
+        }
+      : null;
+    return { visit, dimensions, moods, cafeList, menuItems, visitPhotos, admin, rewards };
   });
   if (result.error !== null) return <LoadError message={result.error} />;
   if (!result.data) notFound();

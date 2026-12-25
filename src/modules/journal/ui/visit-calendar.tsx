@@ -1,7 +1,7 @@
 "use client";
 
 import { BeanIcon, ChevronIcon } from "@/shared/ui/icons";
-import { monthGrid, shiftMonth } from "../domain/badges";
+import { monthGrid, shiftMonth } from "../domain/calendar";
 import { formatMonthKey } from "./format";
 
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];

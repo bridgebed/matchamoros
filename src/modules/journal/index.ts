@@ -6,6 +6,7 @@ export {
   passportStamps,
   recentCompanions,
   summarizeVisits,
+  toBadgeVisits,
   visitScore,
   type CafeJournalSummary,
   type CafeRating,
@@ -20,6 +21,5 @@ export { CafeJournalStrip } from "./ui/cafe-journal-strip";
 export { CafeJournal } from "./ui/cafe-journal";
 export { JournalBook } from "./ui/journal-book";
 export { VisitCelebration } from "./ui/visit-celebration";
-export { visitRewards } from "./domain/badges";
 export { OutboxAutoSync, PendingVisits } from "./ui/pending-visits";
 export type { PendingVisit, VisitOutbox } from "./offline/outbox";

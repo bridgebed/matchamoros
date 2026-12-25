@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BadgeList, type BadgeView } from "@/modules/badges";
+import { localDay, topCafe, weekStreak } from "@/modules/badges/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { Card } from "@/shared/ui/page-shell";
 import { Segmented } from "@/shared/ui/segmented";
 import type { Visit } from "../data/visit-repository";
-import { journalBadges, localDay, topCafe, weekStreak } from "../domain/badges";
 import { favoriteTasting, passportStamps } from "../domain/summary";
-import { BadgeList } from "./badge-list";
 import { formatMxn } from "./format";
 import { Passport, type PassportCafe } from "./passport";
 import { VisitCalendar } from "./visit-calendar";
@@ -25,6 +25,7 @@ export function JournalBook({
   visits,
   covers,
   cafes,
+  badges,
   today,
   initialTab,
 }: {
@@ -33,6 +34,8 @@ export function JournalBook({
   /** Primera foto de cada visita, por id. */
   covers: Record<string, string>;
   cafes: PassportCafe[];
+  /** `null` si aún no se pueden cargar. */
+  badges: BadgeView[] | null;
   /** Fecha local "AAAA-MM-DD". */
   today: string;
   initialTab?: string;
@@ -80,7 +83,7 @@ export function JournalBook({
       {tab === "visitas" ? (
         <VisitsTab visits={visits} days={days} covers={covers} today={today} />
       ) : (
-        <PassportTab visits={visits} days={days} cafes={cafes} today={today} />
+        <PassportTab visits={visits} days={days} cafes={cafes} badges={badges} today={today} />
       )}
     </>
   );
@@ -138,7 +141,19 @@ function VisitsTab({ visits, days, covers, today }: { visits: Visit[]; days: str
   );
 }
 
-function PassportTab({ visits, days, cafes, today }: { visits: Visit[]; days: string[]; cafes: PassportCafe[]; today: string }) {
+function PassportTab({
+  visits,
+  days,
+  cafes,
+  badges,
+  today,
+}: {
+  visits: Visit[];
+  days: string[];
+  cafes: PassportCafe[];
+  badges: BadgeView[] | null;
+  today: string;
+}) {
   const visited = new Set(visits.map((v) => v.cafeId));
   const unknown = cafes.filter((c) => !visited.has(c.id));
   // Cambia cada día, pero no con cada visita a la pantalla.
@@ -165,7 +180,7 @@ function PassportTab({ visits, days, cafes, today }: { visits: Visit[]; days: st
           ))}
         </dl>
       ) : null}
-      <BadgeList badges={journalBadges(visits, APP_TIME_ZONE)} />
+      {badges ? <BadgeList badges={badges} /> : null}
     </>
   );
 }

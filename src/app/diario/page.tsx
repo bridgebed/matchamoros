@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { loadMyBadges } from "@/modules/badges/server";
 import { toLocalMoment } from "@/modules/cafes/domain";
 import { getCafeRepository } from "@/modules/cafes/server";
-import { JournalBook, PendingVisits } from "@/modules/journal";
+import { JournalBook, PendingVisits, toBadgeVisits } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { getPhotoRepository } from "@/modules/photos/server";
 import { AccessPending } from "@/modules/users";
@@ -94,15 +95,17 @@ async function Logbook({ searchParams }: Pick<PageProps<"/diario">, "searchParam
   const { ver } = await searchParams;
   const { data, error } = await loadOrError(async () => {
     const [visits, cafes, photos] = await Promise.all([getVisitRepository(), getCafeRepository(), getPhotoRepository()]);
-    return Promise.all([visits.listRecent(1000), cafes.listForAdmin(), photos.listVisitCovers()]);
+    const [list, cafeList, covers] = await Promise.all([visits.listRecent(1000), cafes.listForAdmin(), photos.listVisitCovers()]);
+    return { visits: list, cafes: cafeList, covers, badges: (await loadMyBadges(toBadgeVisits(list, covers), new Date()))?.badges ?? null };
   });
   if (error !== null) return <LoadError message={error} />;
-  const [visits, cafes, covers] = data;
+  const { visits, cafes, covers, badges } = data;
   return (
     <JournalBook
       visits={visits}
       covers={covers}
       cafes={cafes.filter((c) => c.isPublished && c.status === "active").map(({ id, slug, name }) => ({ id, slug, name }))}
+      badges={badges}
       today={toLocalMoment(new Date(), APP_TIME_ZONE).date}
       initialTab={typeof ver === "string" ? ver : undefined}
     />
