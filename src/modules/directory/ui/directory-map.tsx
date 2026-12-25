@@ -17,11 +17,12 @@ function pinElement(selected: boolean, label: string) {
   const el = document.createElement("button");
   el.type = "button";
   el.setAttribute("aria-label", label);
-  el.className = `flex items-center justify-center drop-shadow-md transition-transform ${selected ? "h-14 w-11 scale-110" : "h-11 w-9"}`;
+  el.className = `flex items-center justify-center drop-shadow-md ${selected ? "h-14 w-11" : "h-11 w-9"}`;
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 34 44");
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "h-full w-full");
+  // MapLibre coloca el botón con `transform`: una escala ahí lo sacaría de su lugar, por eso va en el dibujo.
+  svg.setAttribute("class", `h-full w-full ${selected ? "scale-110 motion-safe:animate-pop" : ""}`);
   const bean = document.createElementNS(SVG_NS, "ellipse");
   for (const [k, v] of Object.entries({ cx: "17", cy: "22", rx: "14", ry: "19", "stroke-width": "3" })) bean.setAttribute(k, v);
   bean.setAttribute("class", `stroke-card ${selected ? "fill-forest" : "fill-bean"}`);

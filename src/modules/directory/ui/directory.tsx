@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -17,6 +17,7 @@ import { MapCarousel } from "./map-carousel";
 import { MapPreviewCard } from "./map-preview-card";
 import { ResultCard } from "./result-card";
 import { rememberDirectoryPlace, takeScrollFor } from "./return-place";
+import { useLuckyRoll } from "./use-lucky-roll";
 import { useNow } from "./use-now";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
 
@@ -27,7 +28,7 @@ import { ORIGIN_LABELS, useOrigin } from "./use-origin";
  * siempre está a la mano.
  */
 export function Directory({ data, serverNow }: { data: DirectoryData; serverNow: Promise<LocalMoment> }) {
-  const router = useRouter();
+  const { rolling, rollTo } = useLuckyRoll();
   // Al llegar (o regresar de una ficha con Atrás) la dirección trae tus filtros y la vista.
   const searchParams = useSearchParams();
   const [initialState] = useState(() => parseDirectoryParams(Object.fromEntries(searchParams)));
@@ -117,7 +118,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
     if (pick.ok) {
       setLuckMessage(null);
       rememberDirectoryPlace(pick.result.cafe.slug);
-      router.push(`/c/${pick.result.cafe.slug}?suerte=1`);
+      rollTo(pick.result.cafe.slug);
       return;
     }
     setLuckMessage(
@@ -143,6 +144,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
       showFilters={showFilters}
       onToggleFilters={() => setShowFilters((v) => !v)}
       onLucky={feelingLucky}
+      rolling={rolling}
     />
   );
   const panel = showFilters ? (
@@ -295,7 +297,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
           onClick={feelingLucky}
           className="pointer-events-auto absolute right-5 flex size-15 items-center justify-center rounded-full bg-clay text-clay-ink shadow-[0_5px_0_#b8694d,0_12px_22px_rgb(58_34_25/0.25)] active:translate-y-0.5"
         >
-          <DiceIcon size={28} />
+          <DiceIcon size={28} className={rolling ? "animate-roll" : undefined} />
         </button>
       </div>
 

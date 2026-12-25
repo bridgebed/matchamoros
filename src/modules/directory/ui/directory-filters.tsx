@@ -19,7 +19,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${
+      className={`min-h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition ${
         active ? "bg-forest text-paper" : "bg-card text-ink shadow-soft"
       }`}
     >
@@ -39,6 +39,7 @@ export function SearchControls({
   showFilters,
   onToggleFilters,
   onLucky,
+  rolling,
 }: {
   text: string;
   onText: (v: string) => void;
@@ -49,6 +50,8 @@ export function SearchControls({
   showFilters: boolean;
   onToggleFilters: () => void;
   onLucky: () => void;
+  /** El dado está girando. */
+  rolling: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -81,7 +84,7 @@ export function SearchControls({
           ) : null}
         </button>
         <Button variant="special" onClick={onLucky} className="hidden shrink-0 items-center gap-2 rounded-full lg:flex">
-          <DiceIcon size={20} />
+          <DiceIcon size={20} className={rolling ? "animate-roll" : undefined} />
           Suerte
         </Button>
       </div>
