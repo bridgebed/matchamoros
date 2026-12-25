@@ -38,7 +38,7 @@ select tests.expect('funciones security definer abiertas solo con sesión', (
   where p.pronamespace = 'public'::regnamespace and p.prosecdef
     and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
 ), 'add_cafe_member cafe_team claim_loyalty_transfer delete_requests give_loyalty_stamp is_shared_visit_file join_loyalty leads_cafe'
-  ' list_shared_photos list_users list_visit_files_to_move loyalty_customer loyalty_desk my_loyalty my_loyalty_code'
+  ' list_shared_photos list_users loyalty_customer loyalty_desk my_loyalty my_loyalty_code'
   ' owns_public_copy redeem_loyalty_reward remove_cafe_member review_photo save_loyalty_program set_cafe_manager set_user_access start_loyalty_transfer undo_loyalty_stamp');
 
 -- Personas y datos --------------------------------------------------------------------
@@ -210,12 +210,7 @@ update public.photos set share_status = 'private' where storage_path = tests.vis
 select tests.expect('al dejar de compartir se olvida la ruta pública', (select public_path from public.photos where storage_path = tests.visit_file('usuario')), null);
 delete from storage.objects where name = 'shared/x.webp';
 
--- Temporal: fotos por mover del almacén público.
-insert into storage.objects (bucket_id, name) values ('cafe-photos', 'visit/x/viejo.webp');
-select tests.rows('admin', 'fotos por mover', 'select * from public.list_visit_files_to_move()', 1);
-select tests.denied(who, 'no ve las fotos por mover', 'select * from public.list_visit_files_to_move()')
-from unnest(array['usuario', 'encargado', 'cliente', 'público']) who;
-delete from storage.objects where name = 'visit/x/viejo.webp';
+select tests.denied('admin', 'no guarda fotos en visitas ajenas', $q$insert into storage.objects (bucket_id, name) values ('visit-photos', tests.visit_file('usuario') || 'x')$q$);
 select tests.denied('encargado', 'no sube ilustraciones de insignias', $q$insert into storage.objects (bucket_id, name) values ('badges', 'x.webp')$q$);
 
 -- Cuentas ------------------------------------------------------------------------------------

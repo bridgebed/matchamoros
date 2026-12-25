@@ -971,10 +971,6 @@ export type Database = {
           visit_count: number;
         }[];
       };
-      list_visit_files_to_move: {
-        Args: Record<PropertyKey, never>;
-        Returns: { needs_public_copy: boolean; photo_id: string | null; storage_path: string }[];
-      };
       loyalty_customer: { Args: { p_cafe_id: string; p_code: string }; Returns: Json };
       loyalty_desk: { Args: { p_cafe_id: string }; Returns: Json };
       manages_cafe: { Args: { p_cafe_id: string }; Returns: boolean };

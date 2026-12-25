@@ -1,4 +1,4 @@
-import { isMissingFunction, RepositoryError, toRepositoryError } from "@/shared/lib/errors";
+import { RepositoryError, toRepositoryError } from "@/shared/lib/errors";
 import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import type { Database } from "@/shared/lib/supabase/database.types";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
@@ -19,18 +19,12 @@ export interface PhotoRepository {
   review(photoId: string, publish: boolean): Promise<void>;
   /** El archivo de la foto de una visita, o null si no existe o esta sesión no puede verla. */
   readPrivate(path: string): Promise<Blob | null>;
-  /** Temporal: fotos de visitas que siguen en el almacén público. Solo responde a administradores. */
-  countToMove(): Promise<number>;
-  /** Temporal: mueve unas cuantas al almacén privado y dice cuántas faltan. */
-  moveSome(limit: number): Promise<number>;
 }
 
 type PhotoRow = Database["public"]["Tables"]["photos"]["Row"];
 
 /** Una hora: lo que tarda, a lo más, en dejar de abrir una foto que ya no se comparte. */
 const SHORT_CACHE = "3600";
-
-const isDuplicate = (error: { message: string }) => /already exists/i.test(error.message);
 
 const bucketOf = (ownerType: PhotoOwnerType) => (ownerType === "visit" ? VISIT_PHOTOS_BUCKET : CAFE_PHOTOS_BUCKET);
 
@@ -113,8 +107,6 @@ export class SupabasePhotoRepository implements PhotoRepository {
     const { error } = await this.db.from("photos").delete().eq("id", photo.id);
     if (error) throw toRepositoryError(error, "No se pudo borrar la foto");
     await this.db.storage.from(bucketOf(photo.ownerType)).remove([photo.storagePath]);
-    // Temporal: puede ser una foto que todavía no se mueve al almacén privado.
-    if (photo.ownerType === "visit") await this.db.storage.from(CAFE_PHOTOS_BUCKET).remove([photo.storagePath]);
   }
 
   async makeCover(photo: Pick<Photo, "id" | "ownerType" | "ownerId">): Promise<void> {
@@ -167,40 +159,7 @@ export class SupabasePhotoRepository implements PhotoRepository {
   }
 
   async readPrivate(path: string): Promise<Blob | null> {
-    const { data } = await this.db.storage.from(VISIT_PHOTOS_BUCKET).download(path);
-    if (data) return data;
-    // Temporal: las fotos que todavía no se mueven siguen en el almacén público.
-    return (await this.db.storage.from(CAFE_PHOTOS_BUCKET).download(path)).data;
-  }
-
-  async countToMove(): Promise<number> {
-    const { data, error } = await this.db.rpc("list_visit_files_to_move");
-    if (error && isMissingFunction(error)) return 0;
-    if (error) throw toRepositoryError(error, "No se pudieron revisar las fotos por mover");
-    return data.length;
-  }
-
-  async moveSome(limit: number): Promise<number> {
-    const { data, error } = await this.db.rpc("list_visit_files_to_move");
-    if (error) throw toRepositoryError(error, "No se pudieron mover las fotos");
-    const batch = data.slice(0, limit);
-    for (const file of batch) await this.moveToPrivate(file);
-    return data.length - batch.length;
-  }
-
-  private async moveToPrivate(file: { storage_path: string; photo_id: string | null; needs_public_copy: boolean }) {
-    const path = file.storage_path;
-    if (file.needs_public_copy && file.photo_id) await this.review(file.photo_id, true);
-    const old = this.db.storage.from(CAFE_PHOTOS_BUCKET);
-    const { data: image, error: readError } = await old.download(path);
-    if (readError) throw toRepositoryError({ message: readError.message }, "No se pudo leer una foto");
-    const { error: saveError } = await this.db.storage
-      .from(VISIT_PHOTOS_BUCKET)
-      .upload(path, image, { contentType: image.type, cacheControl: SHORT_CACHE, upsert: false });
-    // Si un intento anterior ya la había guardado, solo falta borrar la vieja.
-    if (saveError && !isDuplicate(saveError)) throw toRepositoryError({ message: saveError.message }, "No se pudo guardar una foto");
-    const { error: removeError } = await old.remove([path]);
-    if (removeError) throw toRepositoryError({ message: removeError.message }, "No se pudo borrar la foto anterior");
+    return (await this.db.storage.from(VISIT_PHOTOS_BUCKET).download(path)).data;
   }
 
   /** Copia la foto al almacén público y guarda su ruta; si no se puede guardar, borra la copia. */
