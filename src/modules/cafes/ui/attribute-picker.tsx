@@ -9,7 +9,7 @@ import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveCafeAttributes } from "../actions/cafe-actions";
 import type { AttributeDefinition } from "../data/cafe-repository";
-import { attributeGroupLabel, capitalize } from "../domain/attributes";
+import { attributeGroupLabel, capitalize, isMarked } from "../domain/attributes";
 import type { AttributesInput } from "../domain/schemas";
 
 /**
@@ -30,10 +30,7 @@ export function AttributePicker({
   const sheet = useSheet();
   const set = (key: string, value: AttributesInput[string]) => setValues((v) => ({ ...v, [key]: value }));
 
-  const marked = definitions.filter((d) => {
-    const v = values[d.key];
-    return v !== null && v !== undefined && v !== false && v !== "";
-  }).length;
+  const marked = definitions.filter((d) => isMarked(values[d.key])).length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -74,7 +71,7 @@ export function AttributePicker({
         );
       })}
       <SheetFooter>
-        <Button disabled={pending} onClick={() => run(() => saveCafeAttributes(cafeId, values), () => sheet?.done("Atributos guardados"))}>
+        <Button disabled={pending} onClick={() => run(() => saveCafeAttributes(cafeId, values), () => sheet?.done("Características guardadas"))}>
           {pending ? "Guardando..." : marked ? `Guardar (${marked} ${marked === 1 ? "marcado" : "marcados"})` : "Guardar"}
         </Button>
         {result && !result.ok ? <StatusMessage ok={false}>{result.error}</StatusMessage> : null}

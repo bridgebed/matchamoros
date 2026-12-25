@@ -12,10 +12,11 @@ export {
 export { slugify } from "./domain/slug";
 export { CAFE_STATUS_LABELS, type CafeInput } from "./domain/schemas";
 export type { AttributeDefinition, CafeDetail, CafeReader, CafeSchedule, CafeSummary, CafeWriter } from "./data/cafe-repository";
-export { CafeForm } from "./ui/cafe-form";
+export { CafeBasicsForm, CafeContactForm, CafeLocationForm } from "./ui/cafe-form";
 export { QuickCafeForm } from "./ui/quick-cafe-form";
 export { PublishSwitch } from "./ui/publish-switch";
-export { CafePreviewCard, ProfileProgressCard } from "./ui/cafe-overview";
+export { CafePreviewCard } from "./ui/cafe-preview-card";
+export { ProfileProgressCard } from "./ui/profile-progress-card";
 export { HoursEditor } from "./ui/hours-editor";
 export { SpecialDaysEditor } from "./ui/special-days-editor";
 export { AttributePicker } from "./ui/attribute-picker";

@@ -10,7 +10,7 @@ import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { formatShortDate } from "@/shared/lib/datetime";
 import { getCafeRepository } from "../data";
 import { toLocalMoment } from "../domain/hours";
-import { attributesInputSchema, cafeInputSchema, hoursInputSchema, specialDaysInputSchema } from "../domain/schemas";
+import { attributesInputSchema, cafeInputSchema, cafeSectionSchemas, hoursInputSchema, specialDaysInputSchema, type CafeSection } from "../domain/schemas";
 
 const idSchema = z.uuid();
 
@@ -19,27 +19,34 @@ function formToObject(formData: FormData) {
   return { ...raw, isPublished: formData.get("isPublished") === "on" };
 }
 
-/** Crea o actualiza los datos generales de una cafetería. */
-export async function saveCafe(_prev: ActionResult<{ id: string }> | null, formData: FormData) {
-  const id = formData.get("id");
+/** Da de alta una cafetería y abre su ficha para seguir llenándola. */
+export async function createCafe(formData: FormData) {
   const parsed = cafeInputSchema.safeParse(formToObject(formData));
   if (!parsed.success) return validationError(parsed.error);
 
   const result = await runAction<{ id: string }>(async () => {
-    const repo = await getCafeRepository();
-    if (typeof id === "string" && idSchema.safeParse(id).success) {
-      await repo.update(id, parsed.data);
-      refresh();
-      invalidateDirectory();
-      return { ok: true, data: { id }, message: "Datos guardados." };
-    }
-    const created = await repo.create(parsed.data);
+    const created = await (await getCafeRepository()).create(parsed.data);
     invalidateDirectory();
     return { ok: true, data: created };
   });
 
-  if (result.ok && !id) redirect(`/diario/cafeterias/${result.data.id}?nueva=1`);
+  if (result.ok) redirect(`/diario/cafeterias/${result.data.id}?nueva=1`);
   return result;
+}
+
+/** Guarda una hoja de la ficha (datos básicos, ubicación o contacto) sin tocar las demás. */
+export async function saveCafeSection(cafeId: string, section: CafeSection, formData: FormData): Promise<ActionResult> {
+  const parsedId = idSchema.safeParse(cafeId);
+  if (!parsedId.success || !Object.hasOwn(cafeSectionSchemas, section)) return { ok: false, error: "Cafetería inválida." };
+  const parsed = cafeSectionSchemas[section].safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return validationError(parsed.error);
+
+  return runAction(async () => {
+    await (await getCafeRepository()).update(parsedId.data, parsed.data);
+    refresh();
+    invalidateDirectory();
+    return { ok: true, data: undefined, message: "Datos guardados." };
+  });
 }
 
 export async function saveCafeHours(cafeId: string, hours: unknown): Promise<ActionResult> {
@@ -84,7 +91,7 @@ export async function saveCafeAttributes(cafeId: string, attributes: unknown): P
     await (await getCafeRepository()).replaceAttributes(parsedId.data, parsed.data);
     refresh();
     invalidateDirectory();
-    return { ok: true, data: undefined, message: "Atributos guardados." };
+    return { ok: true, data: undefined, message: "Características guardadas." };
   });
 }
 

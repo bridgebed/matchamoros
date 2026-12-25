@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { isValidElement, Suspense, type ReactElement, type ReactNode } from "react";
+import { isValidElement, Suspense, useId, type ReactElement, type ReactNode } from "react";
 import { APP_NAME } from "@/shared/lib/config";
 import { BackLink } from "./back-link";
 import { BottomNav, NavBar } from "./bottom-nav";
@@ -70,4 +70,17 @@ export function PageFrame({ wide = false, bleed = false, children }: { wide?: bo
 /** Tarjeta tipo página de diario. */
 export function Card({ children }: { children: ReactNode }) {
   return <section className="rounded-3xl bg-card p-5 shadow-soft">{children}</section>;
+}
+
+/** Grupo de renglones o tarjetas con su título. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="mt-2 font-serif text-xl font-semibold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
 }

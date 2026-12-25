@@ -8,14 +8,29 @@ import { CAFE_COLORS, limitToPlan, PAGE_TEMPLATES } from "@/modules/cafe-style/d
 import { getStyleRepository } from "@/modules/cafe-style/server";
 import {
   AttributePicker,
-  CafeForm,
+  CAFE_STATUS_LABELS,
+  CafeBasicsForm,
+  CafeContactForm,
+  CafeLocationForm,
   CafePreviewCard,
   HoursEditor,
   ProfileProgressCard,
   PublishSwitch,
   SpecialDaysEditor,
 } from "@/modules/cafes";
-import { describeSchedule, describeSpecialDay, profileProgress, specialDayLabel, toLocalMoment, upcomingSpecialDays } from "@/modules/cafes/domain";
+import {
+  describeGaps,
+  describeSchedule,
+  describeSpecialDay,
+  gapsOf,
+  isMarked,
+  PROFILE_GAPS,
+  profileProgress,
+  specialDayLabel,
+  toLocalMoment,
+  upcomingSpecialDays,
+  type ProfilePart,
+} from "@/modules/cafes/domain";
 import { getCafeRepository } from "@/modules/cafes/server";
 import { happeningStatus } from "@/modules/happenings/domain";
 import { HappeningEditor } from "@/modules/happenings";
@@ -42,17 +57,20 @@ import { formatRelativeDays } from "@/shared/lib/datetime";
 import { BackLink } from "@/shared/ui/back-link";
 import { LoadError } from "@/shared/ui/load-error";
 import { NamedIcon } from "@/shared/ui/named-icon";
-import { PageShell } from "@/shared/ui/page-shell";
+import { PageShell, Section } from "@/shared/ui/page-shell";
 import { PanelLink } from "@/shared/ui/panel-link";
+import { SheetFlow } from "@/shared/ui/sheet-flow";
 import { SheetRow } from "@/shared/ui/sheet-row";
 import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
 
 export const metadata: Metadata = { title: "Ficha de cafetería" };
 
 const PRICE = ["", "$", "$$", "$$$", "$$$$"];
+/** Las primeras palabras, para el resumen de un renglón. */
+const excerpt = (text: string | null) => (text && text.length > 80 ? `${text.slice(0, 80).trimEnd()}...` : text);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export default function EditCafePage({ params }: PageProps<"/diario/cafeterias/[id]">) {
+export default function EditCafePage({ params, searchParams }: PageProps<"/diario/cafeterias/[id]">) {
   return (
     <Suspense
       fallback={
@@ -61,24 +79,26 @@ export default function EditCafePage({ params }: PageProps<"/diario/cafeterias/[
         </PageShell>
       }
     >
-      <CafeEditor params={params} />
+      <CafeEditor params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 /**
  * Ficha viva: cómo se verá en el directorio, cuánto le falta y un renglón por cada parte.
- * Cada renglón resume lo capturado y abre su editor en una hoja.
+ * Cada renglón resume lo capturado, dice qué le falta y abre su editor en una hoja.
+ * `?falta=horario` (desde la lista filtrada) abre esa hoja al llegar y regresa a la misma lista.
  * La usan el administrador y los encargados de la cafetería; estos no ven lo que es del administrador.
  */
-async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">, "params">) {
-  const { id } = await params;
+async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeterias/[id]">) {
+  const [{ id }, { falta }] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
 
   const permission = await loadOrError(() => getCafeRole(id));
   if (permission.error === null && !permission.data) redirect(JOURNAL_HOME);
   const admin = permission.data === "admin";
-  const back = admin ? { href: "/diario/cafeterias", label: "Mis cafeterías" } : { href: JOURNAL_HOME, label: "Mi diario" };
+  const wanted = PROFILE_GAPS.find((g) => g.key === falta);
+  const back = admin ? { href: `/diario/cafeterias${wanted ? `?falta=${wanted.key}` : ""}`, label: "Mis cafeterías" } : { href: JOURNAL_HOME, label: "Mi diario" };
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
   const today = now.date;
@@ -118,10 +138,7 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const [cafe, definitions, schedules, categories, items, cafePhotos, cafeVisits, cafeHappenings, happeningKinds, savedStyle, plans, dailyStats, team] = result.data;
   if (!cafe) notFound();
 
-  const markedAttributes = definitions.filter((d) => {
-    const v = cafe.attributes[d.key];
-    return v !== null && v !== undefined && v !== false && v !== "";
-  });
+  const markedAttributes = definitions.filter((d) => isMarked(cafe.attributes[d.key]));
   const progress = profileProgress({
     ...cafe,
     hoursCount: cafe.hours.length,
@@ -132,7 +149,19 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
   const schedule = describeSchedule(cafe.hours);
   const specialDays = upcomingSpecialDays(cafe.specialDays, now.date);
   const contact = [cafe.instagram ? `@${cafe.instagram}` : null, cafe.phone, cafe.website?.replace(/^https?:\/\/(www\.)?/, "")].filter(Boolean);
-  const dataSummary = [cafe.address, cafe.neighborhood, cafe.priceLevel ? PRICE[cafe.priceLevel] : null, ...contact].filter(Boolean).join(" · ");
+  const basicsSummary = [
+    cafe.priceLevel ? PRICE[cafe.priceLevel] : null,
+    cafe.status === "active" ? null : CAFE_STATUS_LABELS[cafe.status],
+    excerpt(cafe.description),
+  ].filter(Boolean).join(" · ");
+  /** Lo que comparten los renglones que cuentan para el avance. */
+  const info = (part: ProfilePart) => {
+    // Una parte de un solo dato no repite su nombre: "Horario", "Sin capturar".
+    const single = PROFILE_GAPS.filter((g) => g.part === part).length === 1;
+    const missing = describeGaps(gapsOf(part, progress.gaps));
+    const gap = missing && single ? "Sin capturar" : missing;
+    return { id: part, gap, state: gap ? "neutral" : "done" } as const;
+  };
   const seasonal = items.filter((i) => i.availableFrom || i.availableUntil).length;
   const currentHappenings = cafeHappenings.filter((h) => happeningStatus(h, now) !== null);
   // Se pueden destacar las mismas que la ficha pública muestra.
@@ -158,199 +187,179 @@ async function CafeEditor({ params }: Pick<PageProps<"/diario/cafeterias/[id]">,
         back={<BackLink href={back.href} label={back.label} />}
         aside={admin ? <PublishSwitch cafeId={cafe.id} isPublished={cafe.isPublished} /> : null}
       >
-        <CafePreviewCard
-          name={cafe.name}
-          neighborhood={cafe.neighborhood}
-          priceLevel={cafe.priceLevel}
-          status={cafe.status}
-          hours={cafe.hours}
-          specialDays={cafe.specialDays}
-          photoUrl={cafePhotos[0]?.url ?? null}
-          now={now}
-        />
-        {cafe.isPublished ? (
-          <Link href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
-            Ver ficha pública
-          </Link>
-        ) : admin ? null : (
-          <p className="-mt-2 text-sm text-forest">Todavía no aparece en el directorio. Llena tu ficha y la publicamos.</p>
-        )}
-        <ProfileProgressCard progress={progress} />
-
-        {admin ? (
-          <Suspense fallback={null}>
-            <CafeManagersLink cafeId={cafe.id} />
-          </Suspense>
-        ) : null}
-        {admin ? (
-          <Link
-            href={`/diario/admin/posts?cafe=${cafe.id}`}
-            className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 shadow-soft"
-          >
-            <span className="flex-1">
-              <span className="block font-extrabold">Instagram</span>
-              <span className="text-sm text-forest">Carrusel o historia con los datos de esta ficha</span>
-            </span>
-            <span className="shrink-0 rounded-full bg-forest px-3.5 py-2 text-sm font-extrabold text-paper">Crear post</span>
-          </Link>
-        ) : null}
-
-        {stats ? (
-          <SheetRow
-            title="Estadísticas"
-            summary={`${plural(stats.totals.view.current, "visita", "visitas")} a la ficha en 30 días · ${stats.totals.directions.current} en «Cómo llegar»`}
-          >
-            <StatsPanel summary={stats} />
-          </SheetRow>
-        ) : null}
-        {!admin && includes(plan, "branded_posts") ? (
-          <PanelLink href={`/diario/cafeterias/${cafe.id}/posts`} title="Instagram" summary="Crea posts e historias con tu logotipo y tu color" />
-        ) : null}
-
-        <h2 className="mt-2 font-serif text-xl font-semibold">{admin ? "Lo que sabes de ella" : "Tu ficha"}</h2>
-
-        <SheetRow
-          title="Datos y contacto"
-          summary={dataSummary || "Dirección, precio y cómo contactarla"}
-          state={progress.missing.some((p) => p === "datos" || p === "contacto" || p === "descripcion") ? "neutral" : "done"}
-        >
-          <CafeForm cafe={cafe} />
-        </SheetRow>
-
-        <SheetRow
-          title="Horario"
-          summary={schedule.length ? schedule.join(" · ") : "Sin capturar · se necesita para «Abierto ahora»"}
-          state={schedule.length ? "done" : "missing"}
-          actionLabel={schedule.length ? undefined : "Agregar"}
-        >
-          <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={admin ? schedules : []} />
-        </SheetRow>
-
-        <SheetRow
-          title="Días especiales"
-          state={specialDays.length ? "done" : "neutral"}
-          actionLabel={specialDays.length ? undefined : "Agregar"}
-          summary={
-            specialDays.length
-              ? specialDays.map((d) => `${specialDayLabel(d.date, now.date)}: ${describeSpecialDay(d)}`).join(" · ")
-              : "Festivos y días que cierra o cambia de horario"
-          }
-        >
-          <SpecialDaysEditor cafeId={cafe.id} initial={specialDays} hours={cafe.hours} today={now.date} />
-        </SheetRow>
-
-        <SheetRow
-          title="Cómo es"
-          state={markedAttributes.length ? "done" : "neutral"}
-          actionLabel={markedAttributes.length ? undefined : "Agregar"}
-          summary={
-            markedAttributes.length ? (
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {markedAttributes.slice(0, 4).map((d) => (
-                  <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">
-                    <NamedIcon icon={d.icon} size={14} />
-                    {d.type === "boolean" ? d.label : String(cafe.attributes[d.key])}
-                  </span>
-                ))}
-                {markedAttributes.length > 4 ? (
-                  <span className="rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">+{markedAttributes.length - 4}</span>
-                ) : null}
-              </span>
-            ) : (
-              "Wifi, enchufes, terraza, ruido..."
-            )
-          }
-        >
-          <AttributePicker cafeId={cafe.id} definitions={definitions} initial={cafe.attributes} />
-        </SheetRow>
-
-        <SheetRow
-          title="Menú"
-          state={items.length ? "done" : "neutral"}
-          actionLabel={items.length ? undefined : "Agregar"}
-          summary={items.length ? `${plural(items.length, "producto", "productos")}${seasonal ? ` · ${seasonal} de temporada` : ""}` : admin ? "Captúralo a mano o impórtalo" : "Productos y precios"}
-        >
-          <MenuEditor cafeId={cafe.id} categories={categories} items={items} />
-          {admin ? (
-            <details className="rounded-2xl bg-card p-4 shadow-soft">
-              <summary className="cursor-pointer font-extrabold text-forest">Importar menú (JSON)</summary>
-              <div className="mt-3">
-                <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
-              </div>
-            </details>
-          ) : null}
-        </SheetRow>
-
-        <SheetRow
-          title="Eventos y promos"
-          actionLabel={currentHappenings.length ? undefined : "+ Agregar"}
-          summary={
-            currentHappenings.length
-              ? `${plural(currentHappenings.length, "vigente", "vigentes")}: ${currentHappenings.map((h) => h.title).join(", ")}`
-              : "Nada por ahora"
-          }
-        >
-          <HappeningEditor cafeId={cafe.id} items={cafeHappenings} kinds={happeningKinds} now={now} />
-        </SheetRow>
-
-        <PanelLink
-          href={`/diario/cafeterias/${cafe.id}/cliente-frecuente`}
-          title="Cliente frecuente"
-          summary="Su tarjeta, los sellos y los premios"
-        />
-
-        <section className="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-soft">
-          <h3 className="text-base font-extrabold">Fotos</h3>
-          <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} max={admin ? undefined : MAX_CAFE_PHOTOS} />
-        </section>
-
-        <SheetRow title="Estilo de la ficha" summary={styleSummary}>
-          <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
-        </SheetRow>
-
-        {team.length > 0 ? (
-          <SheetRow title="Equipo" summary={team.length === 1 ? "Agrega a quien te ayude con la ficha" : `${team.length} personas editan esta ficha`}>
-            <CafeTeamEditor cafeId={cafe.id} team={team} />
-          </SheetRow>
-        ) : null}
-
-        {includes(plan, "custom_page") ? (
-          <SheetRow
-            title="Página personalizada"
-            summary={`Plantilla ${PAGE_TEMPLATES.find((t) => t.key === savedStyle.style.page.template)?.label} · ${plural(savedStyle.style.page.blocks.length, "bloque", "bloques")}`}
-          >
-            <PageEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} saved={savedStyle} />
-          </SheetRow>
-        ) : null}
-
-        {admin && plans && plans.plans.length > 1 ? (
-          <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
-            <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />
-            <Link href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
-              Ver qué incluye cada nivel
+        <SheetFlow initialId={wanted && progress.gaps.includes(wanted.key) ? wanted.part : null}>
+          <CafePreviewCard
+            name={cafe.name}
+            neighborhood={cafe.neighborhood}
+            priceLevel={cafe.priceLevel}
+            status={cafe.status}
+            hours={cafe.hours}
+            specialDays={cafe.specialDays}
+            photoUrl={cafePhotos[0]?.url ?? null}
+            now={now}
+          />
+          {cafe.isPublished ? (
+            <Link href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
+              Ver ficha pública
             </Link>
-          </section>
-        ) : null}
+          ) : admin ? null : (
+            <p className="-mt-2 text-sm text-forest">Todavía no aparece en el directorio. Llena tu ficha y la publicamos.</p>
+          )}
+          <ProfileProgressCard progress={progress} />
 
-        {cafe.isPublished ? (
-          <SheetRow title="Código QR" summary="Un letrero para imprimir que abre la ficha">
-            <QrSign name={cafe.name} slug={cafe.slug} />
-          </SheetRow>
-        ) : null}
-
-        {admin ? (
-          <SheetRow
-            title="Mis visitas"
-            actionLabel={cafeVisits.length ? undefined : "Registrar"}
-            summary={
-              cafeVisits.length
-                ? `${plural(cafeVisits.length, "visita", "visitas")}${lastVisit ? ` · la última ${formatRelativeDays(lastVisit, now.date, APP_TIME_ZONE)}` : ""}`
-                : "Aún no la visitas"
-            }
-          >
-            <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
-          </SheetRow>
-        ) : null}
+          <Section title="Información">
+            <SheetRow title="Ubicación" summary={[cafe.address, cafe.neighborhood].filter(Boolean).join(", ")} {...info("ubicacion")}>
+              <CafeLocationForm cafe={cafe} />
+            </SheetRow>
+            <SheetRow title="Horario" summary={schedule.join(" · ")} {...info("horario")}>
+              <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={admin ? schedules : []} />
+            </SheetRow>
+            <SheetRow
+              title="Días especiales"
+              summary={
+                specialDays.length
+                  ? specialDays.map((d) => `${specialDayLabel(d.date, now.date)}: ${describeSpecialDay(d)}`).join(" · ")
+                  : "Festivos y días que cierra o cambia de horario"
+              }
+            >
+              <SpecialDaysEditor cafeId={cafe.id} initial={specialDays} hours={cafe.hours} today={now.date} />
+            </SheetRow>
+            <SheetRow title="Fotos" summary={cafePhotos.length ? plural(cafePhotos.length, "foto", "fotos") : null} {...info("fotos")}>
+              <PhotoManager ownerType="cafe" ownerId={cafe.id} photos={cafePhotos} max={admin ? undefined : MAX_CAFE_PHOTOS} />
+            </SheetRow>
+            <SheetRow
+              title="Menú"
+              {...info("menu")}
+              summary={items.length ? `${plural(items.length, "producto", "productos")}${seasonal ? ` · ${seasonal} de temporada` : ""}` : null}
+            >
+              <MenuEditor cafeId={cafe.id} categories={categories} items={items} />
+              {admin ? (
+                <details className="rounded-2xl bg-card p-4 shadow-soft">
+                  <summary className="cursor-pointer font-extrabold text-forest">Importar menú (JSON)</summary>
+                  <div className="mt-3">
+                    <MenuImporter cafeId={cafe.id} categories={categories} items={items} />
+                  </div>
+                </details>
+              ) : null}
+            </SheetRow>
+            <SheetRow
+              title="Datos básicos"
+              summary={basicsSummary}
+              {...info("basicos")}
+            >
+              <CafeBasicsForm cafe={cafe} />
+            </SheetRow>
+            <SheetRow title="Contacto" summary={contact.join(" · ")} {...info("contacto")}>
+              <CafeContactForm cafe={cafe} />
+            </SheetRow>
+            <SheetRow
+              title="Características"
+              {...info("caracteristicas")}
+              summary={
+                markedAttributes.length ? (
+                  <span className="mt-1 flex flex-wrap gap-1.5">
+                    {markedAttributes.slice(0, 4).map((d) => (
+                      <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">
+                        <NamedIcon icon={d.icon} size={14} />
+                        {d.type === "boolean" ? d.label : String(cafe.attributes[d.key])}
+                      </span>
+                    ))}
+                    {markedAttributes.length > 4 ? (
+                      <span className="rounded-full bg-leaf px-2.5 py-0.5 text-xs font-bold text-ink">+{markedAttributes.length - 4}</span>
+                    ) : null}
+                  </span>
+                ) : null
+              }
+            >
+              <AttributePicker cafeId={cafe.id} definitions={definitions} initial={cafe.attributes} />
+            </SheetRow>
+          </Section>
+          <Section title="Para anunciar">
+            <SheetRow
+              title="Eventos y promos"
+              summary={
+                currentHappenings.length
+                  ? `${plural(currentHappenings.length, "vigente", "vigentes")}: ${currentHappenings.map((h) => h.title).join(", ")}`
+                  : "Una promo, un evento o algo de temporada"
+              }
+            >
+              <HappeningEditor cafeId={cafe.id} items={cafeHappenings} kinds={happeningKinds} now={now} />
+            </SheetRow>
+            {admin ? (
+              <PanelLink href={`/diario/admin/posts?cafe=${cafe.id}`} title="Instagram" summary="Crea un carrusel o una historia con esta ficha" />
+            ) : null}
+            {!admin && includes(plan, "branded_posts") ? (
+              <PanelLink href={`/diario/cafeterias/${cafe.id}/posts`} title="Instagram" summary="Crea posts e historias con tu logotipo y tu color" />
+            ) : null}
+          </Section>
+          <Section title={admin ? "Su página" : "Tu página"}>
+            <SheetRow title="Estilo de la ficha" summary={styleSummary}>
+              <StyleEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} options={highlightOptions} saved={savedStyle} plan={plan} />
+            </SheetRow>
+            {includes(plan, "custom_page") ? (
+              <SheetRow
+                title="Página personalizada"
+                summary={`Plantilla ${PAGE_TEMPLATES.find((t) => t.key === savedStyle.style.page.template)?.label} · ${plural(savedStyle.style.page.blocks.length, "bloque", "bloques")}`}
+              >
+                <PageEditor cafeId={cafe.id} name={cafe.name} coverUrl={cafePhotos[0]?.url ?? null} saved={savedStyle} />
+              </SheetRow>
+            ) : null}
+            {cafe.isPublished ? (
+              <SheetRow title="Código QR" summary="Un letrero para imprimir que abre la ficha">
+                <QrSign name={cafe.name} slug={cafe.slug} />
+              </SheetRow>
+            ) : null}
+          </Section>
+          <Section title="Clientes y visitas">
+            <PanelLink
+              href={`/diario/cafeterias/${cafe.id}/cliente-frecuente`}
+              title="Cliente frecuente"
+              summary="Su tarjeta, los sellos y los premios"
+            />
+            {stats ? (
+              <SheetRow
+                title="Estadísticas"
+                summary={`${plural(stats.totals.view.current, "visita", "visitas")} a la ficha en 30 días · ${stats.totals.directions.current} en «Cómo llegar»`}
+              >
+                <StatsPanel summary={stats} />
+              </SheetRow>
+            ) : null}
+            {admin ? (
+              <SheetRow
+                title="Mis visitas"
+                summary={
+                  cafeVisits.length
+                    ? `${plural(cafeVisits.length, "visita", "visitas")}${lastVisit ? ` · la última ${formatRelativeDays(lastVisit, now.date, APP_TIME_ZONE)}` : ""}`
+                    : "Aún no la visitas"
+                }
+              >
+                <CafeJournal cafeId={cafe.id} visits={cafeVisits} />
+              </SheetRow>
+            ) : null}
+          </Section>
+          {admin ? (
+            <Section title="Administración">
+              <Suspense fallback={null}>
+                <CafeManagersLink cafeId={cafe.id} />
+              </Suspense>
+              {plans && plans.plans.length > 1 ? (
+                <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
+                  <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />
+                  <Link href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
+                    Ver qué incluye cada nivel
+                  </Link>
+                </section>
+              ) : null}
+            </Section>
+          ) : null}
+          {team.length > 0 ? (
+            <Section title="Tu equipo">
+              <SheetRow title="Equipo" summary={team.length === 1 ? "Agrega a quien te ayude con la ficha" : `${team.length} personas editan esta ficha`}>
+                <CafeTeamEditor cafeId={cafe.id} team={team} />
+              </SheetRow>
+            </Section>
+          ) : null}
+        </SheetFlow>
       </PageShell>
     </ToastProvider>
   );
