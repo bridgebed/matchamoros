@@ -12,13 +12,14 @@ import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
 import { PanelLink } from "@/shared/ui/panel-link";
+import { SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Administración" };
 
 export default function AdminPage() {
   return (
     <PageShell title="Administración" back={{ href: "/diario", label: "Mi diario" }}>
-      <Suspense fallback={<p className="text-forest">Abriendo el panel...</p>}>
+      <Suspense fallback={<SkeletonList label="Abriendo el panel..." />}>
         <Panel />
       </Suspense>
     </PageShell>

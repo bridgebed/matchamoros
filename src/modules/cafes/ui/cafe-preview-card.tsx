@@ -1,5 +1,6 @@
 import { priceLevelLabel } from "@/shared/lib/money";
 import { BeanIcon } from "@/shared/ui/icons";
+import { Photo } from "@/shared/ui/photo";
 import { hasScheduleToday, isOpenAtMoment, type LocalMoment, type OpeningShift, type SpecialDay } from "../domain/hours";
 import type { CafeStatus } from "../data/cafe-repository";
 
@@ -42,8 +43,7 @@ export function CafePreviewCard({
       <p className="mb-2.5 text-sm font-extrabold">Así se verá en el directorio</p>
       <div className="flex items-center gap-3 rounded-2xl bg-card p-2.5">
         {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- ya viene comprimida y servida por Supabase
-          <img src={photoUrl} alt="" className="size-16 shrink-0 rounded-2xl object-cover" />
+          <Photo src={photoUrl} sizes="85px" className="size-16 shrink-0 rounded-2xl object-cover" />
         ) : (
           <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-leaf">
             <BeanIcon size={18} />

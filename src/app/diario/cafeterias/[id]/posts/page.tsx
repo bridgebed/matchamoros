@@ -16,6 +16,7 @@ import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
 import { ToastProvider } from "@/shared/ui/toast";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Posts con tu marca" };
 
@@ -25,7 +26,7 @@ export default function BrandedPostsPage({ params }: PageProps<"/diario/cafeteri
       <Suspense
         fallback={
           <PageShell title="Posts con tu marca" back={{ href: JOURNAL_HOME, label: "Mi diario" }}>
-            <div aria-hidden className="h-80 animate-pulse rounded-3xl bg-leaf motion-reduce:animate-none" />
+            <Skeleton className="h-80" />
           </PageShell>
         }
       >

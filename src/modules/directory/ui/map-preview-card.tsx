@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { priceLevelLabel } from "@/shared/lib/money";
+import { Photo } from "@/shared/ui/photo";
 import { directionsLinks, formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, openState } from "../domain/status";
@@ -42,8 +43,7 @@ export function MapPreviewCard({
       className="absolute inset-x-2 bottom-2 flex gap-3 rounded-3xl bg-card p-2.5 shadow-soft ring-1 ring-forest/10"
     >
       {photo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.url} alt="" className="size-20 shrink-0 rounded-2xl object-cover" />
+        <Photo src={photo.url} sizes="107px" className="size-20 shrink-0 rounded-2xl object-cover" />
       ) : (
         <NoPhoto cafe={cafe} className="size-20" />
       )}

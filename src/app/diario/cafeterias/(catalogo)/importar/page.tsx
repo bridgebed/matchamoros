@@ -5,6 +5,7 @@ import { getCafeRepository } from "@/modules/cafes/server";
 import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
+import { SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Importar cafeterías" };
 
@@ -15,7 +16,7 @@ export default function ImportCafesPage() {
         Pega la lista en JSON. Antes de guardar verás cuáles se crean y cuáles se saltan (por ejemplo, las que ya tienes).
       </p>
       <Card>
-        <Suspense fallback={<p className="text-forest">Cargando tu catálogo...</p>}>
+        <Suspense fallback={<SkeletonList label="Cargando tu catálogo..." itemClassName="h-48" count={2} />}>
           <Importer />
         </Suspense>
       </Card>

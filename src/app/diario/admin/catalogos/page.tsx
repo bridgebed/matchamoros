@@ -8,6 +8,7 @@ import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
 import { ToastProvider } from "@/shared/ui/toast";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Catálogos" };
 
@@ -15,7 +16,7 @@ export default function CatalogsPage() {
   return (
     <ToastProvider>
       <PageShell title="Catálogos" back={{ href: "/diario/admin", label: "Administración" }}>
-        <Suspense fallback={<div aria-hidden className="h-80 animate-pulse rounded-3xl bg-leaf motion-reduce:animate-none" />}>
+        <Suspense fallback={<Skeleton className="h-80" />}>
           <Desk />
         </Suspense>
       </PageShell>

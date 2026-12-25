@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { priceLevelLabel } from "@/shared/lib/money";
+import { Photo } from "@/shared/ui/photo";
 import { formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, openState } from "../domain/status";
@@ -103,8 +104,7 @@ export function MapCarousel({
               }`}
             >
               {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo.url} alt="" className="h-full w-18 shrink-0 rounded-2xl object-cover" />
+                <Photo src={photo.url} sizes="150px" className="h-full w-18 shrink-0 rounded-2xl object-cover" />
               ) : (
                 <NoPhoto cafe={cafe} className="h-full w-18" />
               )}

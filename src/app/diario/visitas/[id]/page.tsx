@@ -19,13 +19,14 @@ import { PageShell } from "@/shared/ui/page-shell";
 import { PanelLink } from "@/shared/ui/panel-link";
 import { SheetRow } from "@/shared/ui/sheet-row";
 import { ToastProvider } from "@/shared/ui/toast";
+import { SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Visita" };
 
 export default function VisitPage({ params, searchParams }: PageProps<"/diario/visitas/[id]">) {
   return (
     <PageShell title="Mi visita" back={{ href: "/diario", label: "Mi diario" }}>
-      <Suspense fallback={<p className="text-forest">Abriendo la página...</p>}>
+      <Suspense fallback={<SkeletonList label="Abriendo la página..." itemClassName="h-36" count={3} />}>
         <VisitView params={params} searchParams={searchParams} />
       </Suspense>
     </PageShell>

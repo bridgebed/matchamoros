@@ -4,6 +4,7 @@ import { QuickCafeForm } from "@/modules/cafes";
 import { getCafeRepository } from "@/modules/cafes/server";
 import { loadOrError } from "@/shared/lib/errors";
 import { PageShell } from "@/shared/ui/page-shell";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Nueva cafetería" };
 
@@ -11,7 +12,7 @@ export default function NewCafePage() {
   return (
     <PageShell title="¿Dónde la encontraste?" eyebrow="Nueva cafetería" back={{ href: "/diario/cafeterias", label: "Mis cafeterías" }}>
       <p className="-mt-3">Solo dos cosas: el pin y el nombre. Lo demás lo llenas cuando quieras.</p>
-      <Suspense fallback={<div aria-hidden className="h-72 animate-pulse rounded-[1.75rem] bg-leaf" />}>
+      <Suspense fallback={<Skeleton className="h-72" />}>
         <QuickCafeFormWithExisting />
       </Suspense>
     </PageShell>

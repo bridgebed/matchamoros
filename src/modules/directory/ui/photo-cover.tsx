@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Photo } from "@/shared/ui/photo";
 import type { DirectoryCafe } from "../domain/types";
 
 /** Portada: las fotos se deslizan de lado y un contador dice en cuál vas. */
@@ -18,12 +19,12 @@ export function PhotoCover({ photos, name }: { photos: DirectoryCafe["photos"]; 
         className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
       >
         {photos.map((p, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Photo
             key={p.url}
             src={p.url}
             alt={p.caption ?? `${name}, foto ${i + 1}`}
-            loading={i === 0 ? "eager" : "lazy"}
+            sizes="(min-width: 1024px) 672px, 100vw"
+            eager={i === 0}
             className="size-full shrink-0 snap-center object-cover"
           />
         ))}

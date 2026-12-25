@@ -8,6 +8,7 @@ import { TextInput } from "@/shared/ui/form";
 import { BeanIcon, ChevronIcon } from "@/shared/ui/icons";
 import { Segmented } from "@/shared/ui/segmented";
 import { ShowMoreList } from "@/shared/ui/show-more-list";
+import { Photo } from "@/shared/ui/photo";
 import { CAFE_VIEWS, filterCafes, inView, type CafeListItem, type CafeView } from "../domain/catalog";
 
 const VIEW_LABELS: Record<CafeView, string> = { todas: "Todas", pendientes: "Incompletas", ocultas: "Ocultas" };
@@ -93,8 +94,7 @@ function CafeRow({ cafe, gap }: { cafe: CafeListItem; gap: ProfileGapKey | "" })
       className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-soft"
     >
       {cafe.photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={cafe.photoUrl} alt="" loading="lazy" className="size-14 shrink-0 rounded-2xl object-cover" />
+        <Photo src={cafe.photoUrl} sizes="75px" className="size-14 shrink-0 rounded-2xl object-cover" />
       ) : (
         <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-leaf">
           <BeanIcon size={18} />

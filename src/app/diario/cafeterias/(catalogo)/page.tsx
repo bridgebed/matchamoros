@@ -9,6 +9,7 @@ import { isAdmin } from "@/shared/lib/actions";
 import { loadOrError } from "@/shared/lib/errors";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
+import { SkeletonList } from "@/shared/ui/skeleton";
 
 export const metadata: Metadata = { title: "Mis cafeterías" };
 
@@ -26,7 +27,7 @@ export default function CafesPage({ searchParams }: PageProps<"/diario/cafeteria
           Importar
         </Link>
       </div>
-      <Suspense fallback={<p className="text-forest">Cargando cafeterías...</p>}>
+      <Suspense fallback={<SkeletonList label="Cargando cafeterías..." />}>
         <Cafes searchParams={searchParams} />
       </Suspense>
     </PageShell>
