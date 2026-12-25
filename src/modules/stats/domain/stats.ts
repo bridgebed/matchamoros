@@ -1,4 +1,5 @@
 import { addDays } from "@/shared/lib/datetime";
+import { plural } from "@/shared/lib/text";
 
 /** Lo que se cuenta en la ficha pública; la base acepta los mismos (track_cafe_event). */
 export const CAFE_EVENTS = [
@@ -40,3 +41,7 @@ export function summarizeStats(stats: readonly DailyStat[], today: string): Stat
     days: Array.from({ length: STATS_DAYS }, (_, i) => addDays(start, i)).map((date) => ({ date, views: views.get(date) ?? 0 })),
   };
 }
+
+/** "12 visitas a la ficha en 30 días · 3 en «Cómo llegar»" */
+export const describeStats = ({ totals }: StatsSummary) =>
+  `${plural(totals.view.current, "visita", "visitas")} a la ficha en ${STATS_DAYS} días · ${totals.directions.current} en «Cómo llegar»`;

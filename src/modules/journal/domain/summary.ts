@@ -1,5 +1,8 @@
 /** Cálculos puros sobre visitas (sin base de datos), reutilizables en diario y directorio. */
 import type { BadgeVisit } from "@/modules/badges/domain";
+import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { formatRelativeDays } from "@/shared/lib/datetime";
+import { plural } from "@/shared/lib/text";
 
 export interface RatedVisit {
   visitedAt: string;
@@ -95,4 +98,10 @@ export function parseFlavorNotes(text: string): string[] {
     .map((n) => n.trim().toLowerCase())
     .filter((n) => n.length > 0 && !seen.has(n) && seen.add(n))
     .slice(0, 12);
+}
+
+/** "3 visitas · la última hace 5 días", visto desde la fecha local `today`; `null` si no hay. */
+export function describeVisits(visits: readonly { visitedAt: string }[], today: string): string | null {
+  const last = visits.map((v) => v.visitedAt).sort().at(-1);
+  return last ? `${plural(visits.length, "visita", "visitas")} · la última ${formatRelativeDays(last, today, APP_TIME_ZONE)}` : null;
 }

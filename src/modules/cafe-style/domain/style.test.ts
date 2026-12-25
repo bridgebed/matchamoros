@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { placeLogo, suggestLogoFit } from "./logo";
 import { DEFAULT_PAGE } from "./page";
-import { cafeStyleSchema, DEFAULT_STYLE, isLogoPathOf, limitToPlan, parseStyle, splitHighlights, toggleHighlight } from "./style";
+import { cafeStyleSchema, DEFAULT_STYLE, describeStyle, isLogoPathOf, limitToPlan, parseStyle, splitHighlights, toggleHighlight } from "./style";
 
 describe("parseStyle", () => {
   it("conserva lo válido y usa lo normal en lo demás", () => {
@@ -68,5 +68,12 @@ describe("logotipo", () => {
     const p = placeLogo(300, 400, "fit", 100);
     expect(Math.hypot(p.width, p.height)).toBeCloseTo(92);
     expect(p.x * 2 + p.width).toBeCloseTo(100);
+  });
+});
+
+describe("describeStyle", () => {
+  it("resume logotipo, color y frase", () => {
+    expect(describeStyle({ logoUrl: null, color: "bosque", tagline: "" })).toBe("Sin logotipo · Bosque");
+    expect(describeStyle({ logoUrl: "x", color: "matcha", tagline: "Sin prisa" })).toBe("Con logotipo · Matcha · «Sin prisa»");
   });
 });

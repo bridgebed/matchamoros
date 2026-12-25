@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalMoment } from "@/modules/cafes/domain";
-import { addDays, appliesOn, describeRule, describeWhen, happeningPhase, happeningStatus, scheduleHappenings, whenLabel } from "./schedule";
+import { addDays, appliesOn, describeCurrent, describeRule, describeWhen, happeningPhase, happeningStatus, scheduleHappenings, whenLabel } from "./schedule";
 import { happeningInputSchema, type Happening } from "./schemas";
 import { EVENTO, PROMO, TEMPORADA } from "./test-kinds";
 
@@ -123,5 +123,13 @@ describe("happeningInputSchema", () => {
     const bad = happeningInputSchema.safeParse({ kind: "evento", title: "x", startsOn: "2026-12-16", endsOn: "2026-12-01", startsAt: "20:00", endsAt: "19:00" });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues.map((i) => i.path.join("."))).toEqual(["endsOn", "endsAt"]);
+  });
+});
+
+describe("describeCurrent", () => {
+  it("nombra lo vigente y lo que viene, no lo que ya pasó", () => {
+    const past = { ...base, title: "Posada", startsOn: "2026-12-01", endsOn: "2026-12-01" };
+    expect(describeCurrent([past, base], at("12:00"))).toBe("1 vigente: Noche de jazz");
+    expect(describeCurrent([past], at("12:00"))).toBeNull();
   });
 });

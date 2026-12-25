@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CENTER } from "@/shared/lib/config";
 import {
+  partStatus,
   describeGaps,
   findLikelyDuplicate,
   findProfileGaps,
@@ -106,5 +107,14 @@ describe("findLikelyDuplicate", () => {
     expect(findLikelyDuplicate("Café del Río", { lat: 25.95, lng: -97.6 }, cafes)).toBeNull();
     expect(findLikelyDuplicate("Panadería", { lat: 25.881, lng: -97.506 }, cafes)).toBeNull();
     expect(findLikelyDuplicate("Café", null, cafes)).toBeNull();
+  });
+});
+
+describe("partStatus", () => {
+  it("dice qué falta, o que ya está", () => {
+    const gaps = ["horario", "direccion", "colonia"] as const;
+    expect(partStatus("horario", gaps)).toEqual({ gap: "Sin capturar", state: "neutral" });
+    expect(partStatus("ubicacion", gaps)).toEqual({ gap: "Falta: dirección y colonia", state: "neutral" });
+    expect(partStatus("menu", gaps)).toEqual({ gap: null, state: "done" });
   });
 });

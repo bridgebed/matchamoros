@@ -1,5 +1,6 @@
 import { describeDays, formatTime, parseTime, type LocalMoment, type Weekday } from "@/modules/cafes/domain";
 import { addDays, daysBetween, formatShortDate, weekdayOf } from "@/shared/lib/datetime";
+import { plural } from "@/shared/lib/text";
 import type { Happening } from "./schemas";
 
 export { addDays, formatShortDate, weekdayOf };
@@ -134,4 +135,10 @@ export type HappeningPhase = "current" | "upcoming" | "past";
 export function happeningPhase(h: Happening, now: LocalMoment): HappeningPhase {
   if (happeningStatus(h, now) === null) return "past";
   return h.startsOn > now.date ? "upcoming" : "current";
+}
+
+/** "2 vigentes: 2x1 en latte, Noche de jazz", o `null` si no hay nada vigente ni por venir. */
+export function describeCurrent(items: readonly Happening[], now: LocalMoment): string | null {
+  const current = items.filter((h) => happeningStatus(h, now) !== null);
+  return current.length ? `${plural(current.length, "vigente", "vigentes")}: ${current.map((h) => h.title).join(", ")}` : null;
 }

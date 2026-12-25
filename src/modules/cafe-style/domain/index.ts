@@ -1,10 +1,11 @@
 // Dominio puro del estilo de las fichas (sin UI ni servidor).
-export { PAGE_TEMPLATES, type CafePage, type PageBlock } from "./page";
+export { describePage, PAGE_TEMPLATES, type CafePage, type PageBlock } from "./page";
 export {
   CAFE_COLORS,
   CAFE_SEALS,
   DEFAULT_BRANDING,
   DEFAULT_STYLE,
+  describeStyle,
   limitToPlan,
   parseStyle,
   splitHighlights,

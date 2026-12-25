@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { plural } from "@/shared/lib/text";
 
 /** Cómo empieza la página: el resto se arma con bloques. */
 export const PAGE_TEMPLATES = [
@@ -95,3 +96,7 @@ export const allBlocks = (visible: readonly PageBlock[]): PageBlock[] => [
   ...visible,
   ...PAGE_BLOCKS.map((b) => b.key).filter((k) => !visible.includes(k)),
 ];
+
+/** "Plantilla Clásica · 5 bloques" */
+export const describePage = (page: Pick<CafePage, "template" | "blocks">) =>
+  `Plantilla ${PAGE_TEMPLATES.find((t) => t.key === page.template)?.label} · ${plural(page.blocks.length, "bloque", "bloques")}`;

@@ -150,6 +150,15 @@ export interface ProfileProgress {
 export const gapsOf = (part: ProfilePart, gaps: readonly ProfileGapKey[]): ProfileGapKey[] =>
   CHECKS.filter((c) => c.part === part && gaps.includes(c.key)).map((c) => c.key);
 
+/** Cómo va una parte: qué le falta (`null` si nada) y si ya está lista. Es lo que pinta su renglón. */
+export function partStatus(part: ProfilePart, gaps: readonly ProfileGapKey[]) {
+  // Una parte de un solo dato no repite su nombre: "Horario", "Sin capturar".
+  const single = CHECKS.filter((c) => c.part === part).length === 1;
+  const missing = describeGaps(gapsOf(part, gaps));
+  const gap = missing && single ? "Sin capturar" : missing;
+  return { gap, state: gap ? "neutral" : "done" } as const;
+}
+
 export function profileProgress(f: ProfileFacts): ProfileProgress {
   const gaps = findProfileGaps(f);
   const missing = PROFILE_PARTS.filter((part) => gapsOf(part, gaps).length > 0);

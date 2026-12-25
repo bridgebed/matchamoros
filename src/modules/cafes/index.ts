@@ -19,5 +19,6 @@ export { CafePreviewCard } from "./ui/cafe-preview-card";
 export { ProfileProgressCard } from "./ui/profile-progress-card";
 export { HoursEditor } from "./ui/hours-editor";
 export { SpecialDaysEditor } from "./ui/special-days-editor";
+export { AttributeChips } from "./ui/attribute-chips";
 export { AttributePicker } from "./ui/attribute-picker";
 export { CafeImporter } from "./ui/cafe-importer";

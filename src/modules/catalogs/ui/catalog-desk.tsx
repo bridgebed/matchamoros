@@ -4,6 +4,7 @@ import { useState } from "react";
 import { KIND_COLORS } from "@/modules/happenings";
 import { attributeGroupLabel } from "@/modules/cafes/domain";
 import { groupBy } from "@/shared/lib/collections";
+import { plural } from "@/shared/lib/text";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import type { CatalogKind, Catalogs } from "../domain/catalogs";
 import { AttributeForm, CategoryForm, DimensionForm, HappeningKindForm, MoodForm } from "./catalog-forms";
@@ -17,7 +18,7 @@ const TABS: { value: CatalogKind; label: string }[] = [
   { value: "moods", label: "Estados de ánimo" },
 ];
 
-const count = (n: number, one: string, many: string) => (n === 0 ? "Sin usar" : `${n} ${n === 1 ? one : many}`);
+const count = (n: number, one: string, many: string) => (n === 0 ? "Sin usar" : plural(n, one, many));
 const ownVisits = (n: number) => (n === 0 ? "Sin usar en tus visitas" : `En ${count(n, "visita tuya", "visitas tuyas")}`);
 
 /** Los catálogos que antes solo se cambiaban con SQL, uno por pestaña. */
