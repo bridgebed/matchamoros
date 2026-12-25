@@ -1,8 +1,8 @@
+import { priceLevelLabel } from "@/shared/lib/money";
 import { BeanIcon } from "@/shared/ui/icons";
 import { hasScheduleToday, isOpenAtMoment, type LocalMoment, type OpeningShift, type SpecialDay } from "../domain/hours";
 import type { CafeStatus } from "../data/cafe-repository";
 
-const PRICE = ["", "$", "$$", "$$$", "$$$$"];
 
 /** Tarjeta igual a la del directorio, para ver cómo la verá la gente. */
 export function CafePreviewCard({
@@ -35,7 +35,7 @@ export function CafePreviewCard({
             ? "Cerrado ahora"
             : "Sin horario";
   const open = badge === "Abierto ahora";
-  const meta = [neighborhood, priceLevel ? PRICE[priceLevel] : null].filter(Boolean).join(" · ");
+  const meta = [neighborhood, priceLevelLabel(priceLevel)].filter(Boolean).join(" · ");
 
   return (
     <section aria-label="Así se verá en el directorio" className="rounded-3xl bg-leaf p-3.5">

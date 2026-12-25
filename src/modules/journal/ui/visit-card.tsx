@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { formatMxn } from "@/shared/lib/money";
 import { Beans } from "@/shared/ui/beans";
 import type { Visit } from "../data/visit-repository";
 import { visitScore } from "../domain/summary";
-import { companionsLabel, formatMxn, formatVisitDate, moodLabel, visitDay } from "./format";
+import { companionsLabel, formatVisitDate, moodLabel, visitDay } from "./format";
 
 /** Página de la bitácora: una visita resumida, con etiqueta de fecha y la nota a mano. */
 export function VisitCard({ visit, showCafe = true, photoUrl }: { visit: Visit; showCafe?: boolean; photoUrl?: string }) {

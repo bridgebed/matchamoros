@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { scheduleHappenings } from "@/modules/happenings/domain";
+import { priceLevelLabel } from "@/shared/lib/money";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { NamedIcon } from "@/shared/ui/named-icon";
 import { Button } from "@/shared/ui/form";
@@ -13,7 +14,7 @@ import { buildFilters, type FilterSpec } from "../domain/filters";
 import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery, type DirectoryResult } from "../domain/query";
-import { OPEN_STATE_LABELS, PRICE_LEVEL_LABELS, openState } from "../domain/status";
+import { OPEN_STATE_LABELS, openState } from "../domain/status";
 import type { DirectoryData, LatLng } from "../domain/types";
 import { DISTANCE_OPTIONS_KM, parseDirectoryParams, serializeDirectoryParams, type DirectoryView } from "../domain/url-state";
 import { DirectoryMap } from "./directory-map";
@@ -515,7 +516,7 @@ function ResultCard({
   const state = openState(cafe, now);
   const photo = cafe.photos[0];
   const today = scheduleHappenings(cafe.happenings, now, 0)[0];
-  const meta = [cafe.neighborhood, cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null].filter(Boolean).join(" · ");
+  const meta = [cafe.neighborhood, priceLevelLabel(cafe.priceLevel)].filter(Boolean).join(" · ");
   return (
     <li className={`relative rounded-3xl bg-card p-2 shadow-soft transition-shadow ${selected ? "ring-2 ring-forest" : ""}`}>
       <Link
@@ -663,7 +664,7 @@ function MapCarousel({
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate font-serif text-lg font-semibold leading-tight">{cafe.name}</span>
                 <span className="truncate text-sm text-forest">
-                  {[cafe.neighborhood, cafe.priceLevel ? PRICE_LEVEL_LABELS[cafe.priceLevel] : null].filter(Boolean).join(" · ")}
+                  {[cafe.neighborhood, priceLevelLabel(cafe.priceLevel)].filter(Boolean).join(" · ")}
                 </span>
                 <span className="flex items-center justify-between gap-2">
                   <span

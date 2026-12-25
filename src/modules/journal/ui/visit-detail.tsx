@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { formatMxn } from "@/shared/lib/money";
 import { Beans } from "@/shared/ui/beans";
 import type { RatingDimension, Visit } from "../data/visit-repository";
 import { TASTING_SCALES } from "../domain/schemas";
 import { visitScore } from "../domain/summary";
-import { companionsLabel, formatMxn, formatVisitDate, moodLabel, weatherLabel } from "./format";
+import { companionsLabel, formatVisitDate, moodLabel, weatherLabel } from "./format";
 
 /** Vista de lectura de una visita, como ticket de cafetería con bordes perforados. */
 export function VisitDetail({ visit, dimensions }: { visit: Visit; dimensions: RatingDimension[] }) {

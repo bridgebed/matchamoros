@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { formatMxn } from "@/shared/lib/money";
 import { Button, StatusMessage, TextArea } from "@/shared/ui/form";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { importMenu, type MenuImportResult } from "../actions/import-menu-actions";
 import { menuImportPrompt, parseMenuImportText, planMenuImport, type MenuPlanItem } from "../domain/import";
 import type { MenuCategory, MenuItem } from "../data/menu-repository";
 
-const money = (n: number) => `$${n.toLocaleString("es-MX")}`;
 
 /** Pegar JSON del menú → vista previa → importar. Usa la misma lógica que el servidor (DRY). */
 export function MenuImporter({ cafeId, categories, items }: { cafeId: string; categories: MenuCategory[]; items: MenuItem[] }) {
@@ -87,7 +87,7 @@ export function MenuImporter({ cafeId, categories, items }: { cafeId: string; ca
                   <p className="flex justify-between gap-2">
                     <span className="font-semibold">{p.name}</span>
                     <span className="shrink-0 text-sm text-forest">
-                      {p.input.prices.map((x) => (x.sizeLabel === "Único" ? money(x.priceMxn) : `${x.sizeLabel} ${money(x.priceMxn)}`)).join(" · ")}
+                      {p.input.prices.map((x) => (x.sizeLabel === "Único" ? formatMxn(x.priceMxn) : `${x.sizeLabel} ${formatMxn(x.priceMxn)}`)).join(" · ")}
                     </span>
                   </p>
                   <p className="text-sm text-forest">{labelOf(p.input.categoryKey)}</p>

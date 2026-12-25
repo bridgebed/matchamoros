@@ -51,6 +51,7 @@ import { summarizeStats } from "@/modules/stats/domain";
 import { loadStats } from "@/modules/stats/server";
 import { CafeTeamEditor } from "@/modules/users";
 import { CafeManagersLink, getCafeRole, getUserRepository } from "@/modules/users/server";
+import { priceLevelLabel } from "@/shared/lib/money";
 import { APP_TIME_ZONE, JOURNAL_HOME } from "@/shared/lib/config";
 import { loadOrError, RepositoryError } from "@/shared/lib/errors";
 import { formatRelativeDays } from "@/shared/lib/datetime";
@@ -65,7 +66,6 @@ import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
 
 export const metadata: Metadata = { title: "Ficha de cafetería" };
 
-const PRICE = ["", "$", "$$", "$$$", "$$$$"];
 /** Las primeras palabras, para el resumen de un renglón. */
 const excerpt = (text: string | null) => (text && text.length > 80 ? `${text.slice(0, 80).trimEnd()}...` : text);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -150,7 +150,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
   const specialDays = upcomingSpecialDays(cafe.specialDays, now.date);
   const contact = [cafe.instagram ? `@${cafe.instagram}` : null, cafe.phone, cafe.website?.replace(/^https?:\/\/(www\.)?/, "")].filter(Boolean);
   const basicsSummary = [
-    cafe.priceLevel ? PRICE[cafe.priceLevel] : null,
+    priceLevelLabel(cafe.priceLevel),
     cafe.status === "active" ? null : CAFE_STATUS_LABELS[cafe.status],
     excerpt(cafe.description),
   ].filter(Boolean).join(" · ");

@@ -6,7 +6,7 @@ import { loadCafeRatings } from "@/modules/journal/server";
 import { CAFE_PHOTOS_BUCKET } from "@/modules/photos/domain";
 import { isFeatured, planOf } from "@/modules/plans/domain";
 import { loadPlans } from "@/modules/plans/server";
-import { addDays } from "@/shared/lib/datetime";
+import { addDays, toHHMM } from "@/shared/lib/datetime";
 import { toRepositoryError } from "@/shared/lib/errors";
 import { fetchAll } from "@/shared/lib/supabase/fetch-all";
 import type { AppSupabaseClient } from "@/shared/lib/supabase/types";
@@ -14,7 +14,6 @@ import type { Weekday } from "@/modules/cafes/domain";
 import type { AttributeValue, DirectoryData } from "../domain/types";
 import type { DirectoryReader } from "./directory-repository";
 
-const hhmm = (t: string) => t.slice(0, 5);
 
 export class SupabaseDirectoryRepository implements DirectoryReader {
   constructor(private readonly db: AppSupabaseClient) {}
@@ -102,7 +101,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
           status: c.status,
           lat: c.lat as number,
           lng: c.lng as number,
-          hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: hhmm(h.opens_at), closesAt: hhmm(h.closes_at) })),
+          hours: c.cafe_hours.map((h) => ({ weekday: h.weekday as Weekday, opensAt: toHHMM(h.opens_at), closesAt: toHHMM(h.closes_at) })),
           specialDays: specialDays.get(c.id) ?? [],
           attributes: Object.fromEntries(c.cafe_attributes.map((a) => [a.attribute_key, a.value as AttributeValue])),
           menu: (items.data ?? [])

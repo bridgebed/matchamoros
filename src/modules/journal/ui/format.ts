@@ -28,9 +28,6 @@ export function visitDay(iso: string) {
 /** "2026-12" → "diciembre de 2026" */
 export const formatMonthKey = (key: string) => monthFormat.format(new Date(`${key}-15T12:00:00Z`));
 
-export const formatMxn = (n: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 2 }).format(n);
-
 /** "Solo" se guarda como cualquier compañía, pero no se lee "con Solo". */
 export const companionsLabel = (companions: string) => (isAlone(companions) ? "Por tu cuenta" : `Con ${companions}`);
 

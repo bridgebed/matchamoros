@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatMxn } from "@/shared/lib/money";
 import { groupBy } from "@/shared/lib/collections";
 import { Button, Field, Select, StatusMessage, TextInput } from "@/shared/ui/form";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
@@ -41,9 +42,6 @@ const emptyDraft = (categoryKey: string): Draft => ({
   availableUntil: "",
   prices: [{ sizeLabel: "Único", priceMxn: "" }],
 });
-
-const formatMxn = (n: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
 
 export function MenuEditor({
   cafeId,
