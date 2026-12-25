@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { OutboxAutoSync } from "@/modules/journal";
 import { APP_NAME } from "@/shared/lib/config";
 import { BottomNav, NavBar } from "@/shared/ui/bottom-nav";
+import { PressFeedback } from "@/shared/ui/press-feedback";
 import { ServiceWorker } from "@/shared/ui/service-worker";
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<NavBar pathname={null} />}>
           <BottomNav />
         </Suspense>
+        <PressFeedback />
         <ServiceWorker warmPaths={OFFLINE_PAGES} />
         <OutboxAutoSync />
       </body>

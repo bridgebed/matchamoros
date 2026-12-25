@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { Collapse } from "@/shared/ui/collapse";
 import { CrosshairIcon, DiceIcon, ListIcon, MapIcon } from "@/shared/ui/icons";
 import { buildFilters } from "../domain/filters";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
@@ -147,7 +148,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
       rolling={rolling}
     />
   );
-  const panel = showFilters ? (
+  const panel = (
     <FilterPanel
       moreFilters={moreFilters}
       active={active}
@@ -159,14 +160,16 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
         setMaxKm(null);
       }}
     />
-  ) : null;
+  );
 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
       {/* Columna de lista: en el celular se oculta en la vista de mapa. */}
       <div className={`${onMap ? "hidden lg:flex" : "flex"} min-w-0 flex-col gap-4`}>
         <div className="sticky top-0 z-10 -mx-5 bg-paper/95 px-5 pb-3 pt-2 backdrop-blur lg:top-16 lg:mx-0 lg:px-0">{controls}</div>
-        {panel}
+        <Collapse open={showFilters} className={showFilters ? "" : "-mb-4"}>
+          {panel}
+        </Collapse>
 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="font-serif text-xl font-semibold" aria-live="polite">
@@ -246,7 +249,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
                 {geoMessage}
               </p>
             ) : null}
-            {panel ? <div className="pointer-events-auto max-h-[55dvh] overflow-y-auto rounded-3xl">{panel}</div> : null}
+            {showFilters ? <div className="pointer-events-auto max-h-[55dvh] overflow-y-auto rounded-3xl motion-safe:animate-drop-in">{panel}</div> : null}
             <div className="pointer-events-auto flex justify-end">
               <button
                 type="button"

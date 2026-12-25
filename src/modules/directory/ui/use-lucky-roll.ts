@@ -25,7 +25,7 @@ export function useLuckyRoll() {
     if (timer.current) return;
     const href = `/c/${slug}?suerte=1`;
     if (prefersReducedMotion()) return router.push(href);
-    router.prefetch(href);
+    router.prefetch(href, { kind: "full" });
     setRolling(true);
     timer.current = setTimeout(() => {
       timer.current = null;

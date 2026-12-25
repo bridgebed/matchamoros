@@ -14,6 +14,7 @@ import { formatDistance } from "../domain/geo";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
+import { CafeLink } from "./cafe-link";
 import { NoPhoto } from "./no-photo";
 import { useLuckyRoll } from "./use-lucky-roll";
 import { useNow } from "./use-now";
@@ -138,7 +139,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
                 <li key={filter.id}>
                   <Link
                     href={`/directorio?f=${encodeURIComponent(filter.id)}`}
-                    className={`flex h-24 flex-col justify-between rounded-3xl p-3.5 transition active:scale-[0.98] ${TILE_TINTS[i % TILE_TINTS.length]}`}
+                    className={`flex h-24 flex-col justify-between rounded-3xl p-3.5 transition active:scale-[0.97] ${TILE_TINTS[i % TILE_TINTS.length]}`}
                   >
                     <BeanIcon size={16} />
                     <span className="flex items-baseline justify-between gap-2">
@@ -187,7 +188,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
               const open = isOpenNow(cafe, now);
               return (
                 <li key={cafe.id} className="w-38 shrink-0 snap-start lg:w-auto">
-                  <Link href={`/c/${cafe.slug}`} className="flex flex-col gap-1.5">
+                  <CafeLink cafe={cafe} className="flex flex-col gap-1.5">
                     {photo ? (
                       <Photo src={photo.url} sizes="(min-width: 1024px) 200px, 152px" className="h-28 w-full rounded-2xl object-cover lg:h-32" />
                     ) : (
@@ -197,7 +198,7 @@ export function Discover({ data, serverNow }: { data: DirectoryData; serverNow: 
                     <span className="text-sm text-forest">
                       {open ? <b className="text-matcha">Abierto</b> : "Cerrado"} · {formatDistance(distanceKm)}
                     </span>
-                  </Link>
+                  </CafeLink>
                 </li>
               );
             })}

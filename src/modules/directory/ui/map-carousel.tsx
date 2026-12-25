@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import { priceLevelLabel } from "@/shared/lib/money";
@@ -7,6 +6,7 @@ import { formatDistance } from "../domain/geo";
 import type { DirectoryResult } from "../domain/query";
 import { OPEN_STATE_LABELS, openState } from "../domain/status";
 import type { LatLng } from "../domain/types";
+import { CafeLink } from "./cafe-link";
 import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace } from "./return-place";
 
@@ -96,8 +96,8 @@ export function MapCarousel({
         const isSelected = cafe.id === selectedId;
         return (
           <li key={cafe.id} data-id={cafe.id} className="w-[84%] shrink-0 snap-center">
-            <Link
-              href={`/c/${cafe.slug}`}
+            <CafeLink
+              cafe={cafe}
               onClick={() => rememberDirectoryPlace(cafe.slug)}
               className={`flex h-28 items-center gap-3 rounded-3xl bg-card p-2.5 shadow-[0_10px_24px_rgb(47_69_53/0.18)] ${
                 isSelected ? "ring-3 ring-forest" : ""
@@ -122,7 +122,7 @@ export function MapCarousel({
                   <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-forest">{formatDistance(distanceKm)}</span>
                 </span>
               </span>
-            </Link>
+            </CafeLink>
           </li>
         );
       })}

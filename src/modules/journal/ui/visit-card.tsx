@@ -12,7 +12,7 @@ export function VisitCard({ visit, showCafe = true, photoUrl }: { visit: Visit; 
   return (
     <Link
       href={`/diario/visitas/${visit.id}`}
-      className="flex gap-3.5 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.99]"
+      className="flex gap-3.5 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.97]"
     >
       <span
         aria-hidden

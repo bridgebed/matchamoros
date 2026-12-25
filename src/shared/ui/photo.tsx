@@ -8,7 +8,22 @@ import { useState } from "react";
  * `sizes` es el ancho al que se ve, p. ej. "160px" o "100vw"; el alto y el recorte van en `className`.
  * Si Vercel no puede reducirla (p. ej. se acabó la cuota gratis del mes), muestra la original.
  */
-export function Photo({ src, alt = "", sizes, className, eager = false }: { src: string; alt?: string; sizes: string; className: string; eager?: boolean }) {
+export function Photo({
+  src,
+  alt = "",
+  sizes,
+  className,
+  eager = false,
+  placeholderSrc = null,
+}: {
+  src: string;
+  alt?: string;
+  sizes: string;
+  className: string;
+  eager?: boolean;
+  /** Una versión que ya está descargada, para mostrarla mientras llega esta. */
+  placeholderSrc?: string | null;
+}) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   return (
     <Image
@@ -21,6 +36,7 @@ export function Photo({ src, alt = "", sizes, className, eager = false }: { src:
       loading={eager ? "eager" : "lazy"}
       unoptimized={failedSrc === src}
       onError={() => setFailedSrc(src)}
+      style={placeholderSrc ? { background: `center / cover url("${placeholderSrc}")` } : undefined}
       className={className}
     />
   );
