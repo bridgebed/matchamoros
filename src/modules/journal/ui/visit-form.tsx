@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { fromLocalInputValue, toLocalInputValue } from "@/shared/lib/datetime";
+import { AppLink } from "@/shared/ui/app-link";
 import { Beans } from "@/shared/ui/beans";
 import { Button, Field, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
 import { SheetFooter, useSheet } from "@/shared/ui/sheet";
@@ -149,9 +149,9 @@ export function VisitForm({ cafes, dimensions, moods, newVisit, visit, initialMe
       <div className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft">
         <p className="font-serif text-xl font-semibold">📥 Guardada en tu celular</p>
         <p className="text-forest">No hay señal. La visita se subirá sola en cuanto vuelva la conexión.</p>
-        <Link href="/diario" className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper">
+        <AppLink href="/diario" className="flex min-h-12 items-center justify-center rounded-2xl bg-forest font-semibold text-paper">
           Ir a mi diario
-        </Link>
+        </AppLink>
         {visit ? null : (
           <Button
             variant="secondary"

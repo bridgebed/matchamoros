@@ -22,11 +22,10 @@ export function CafeLink({ cafe, onClick, className, children }: { cafe: Directo
       data-cafe={cafe.slug}
       onClick={onClick}
       onNavigate={(event) => {
-        const image = ref.current?.querySelector("img");
-        if (!hasCover || !image) return;
         event.preventDefault();
-        rememberLoadedPhoto(cafe.slug, image);
-        morphPhoto(image, () => router.push(href), () => findVisible("[data-cafe-cover]"));
+        const image = (hasCover && ref.current?.querySelector("img")) || null;
+        if (image) rememberLoadedPhoto(cafe.slug, image);
+        morphPhoto(image, () => router.push(href), { findTarget: () => findVisible("[data-cafe-cover]"), fallback: "next" });
       }}
       className={className}
     >

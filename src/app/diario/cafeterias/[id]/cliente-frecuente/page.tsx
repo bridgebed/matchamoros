@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -7,6 +6,7 @@ import { CounterSign, DeskSummary, LoyaltyCard, ProgramEditor } from "@/modules/
 import { getLoyaltyRepository } from "@/modules/loyalty/server";
 import { JOURNAL_HOME } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
+import { AppLink } from "@/shared/ui/app-link";
 import { ContactCard } from "@/shared/ui/contact-card";
 import { QrIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
@@ -59,13 +59,13 @@ async function Desk({ params }: Pick<PageProps<"/diario/cafeterias/[id]/cliente-
       )}
       {program ? (
         <>
-          <Link
+          <AppLink
             href={`/diario/cafeterias/${id}/cliente-frecuente/sellar`}
             className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-forest text-lg font-extrabold text-paper"
           >
             <QrIcon />
             {desk.allowed ? "Dar un sello" : "Entregar un premio"}
-          </Link>
+          </AppLink>
           {desk.allowed && !cafe.isVisible ? <p className="text-clay-deep">Los clientes la verán cuando la cafetería esté publicada en el directorio.</p> : null}
           <DeskSummary desk={desk} />
           {desk.allowed ? (

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { formatMxn } from "@/shared/lib/money";
+import { AppLink } from "@/shared/ui/app-link";
 import { Beans } from "@/shared/ui/beans";
 import type { Visit } from "../data/visit-repository";
 import { visitScore } from "../domain/summary";
@@ -10,7 +10,7 @@ export function VisitCard({ visit, showCafe = true, photoUrl }: { visit: Visit; 
   const score = visitScore(visit);
   const day = visitDay(visit.visitedAt);
   return (
-    <Link
+    <AppLink
       href={`/diario/visitas/${visit.id}`}
       className="flex gap-3.5 rounded-3xl bg-card p-4 shadow-soft transition active:scale-[0.97]"
     >
@@ -50,6 +50,6 @@ export function VisitCard({ visit, showCafe = true, photoUrl }: { visit: Visit; 
         // eslint-disable-next-line @next/next/no-img-element -- ya viene comprimida y servida por Supabase
         <img src={photoUrl} alt="" loading="lazy" className="size-20 shrink-0 rotate-3 rounded-xl border-4 border-paper object-cover shadow-soft" />
       ) : null}
-    </Link>
+    </AppLink>
   );
 }

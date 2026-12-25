@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -44,6 +43,7 @@ import { CafeManagersLink, getCafeRole } from "@/modules/users/server";
 import { APP_TIME_ZONE, JOURNAL_HOME } from "@/shared/lib/config";
 import { loadOrError, RepositoryError } from "@/shared/lib/errors";
 import { plural } from "@/shared/lib/text";
+import { AppLink } from "@/shared/ui/app-link";
 import { BackLink } from "@/shared/ui/back-link";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell, Section } from "@/shared/ui/page-shell";
@@ -142,9 +142,9 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
             now={now}
           />
           {cafe.isPublished ? (
-            <Link href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
+            <AppLink href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
               Ver ficha pública
-            </Link>
+            </AppLink>
           ) : admin ? null : (
             <p className="-mt-2 text-sm text-forest">Todavía no aparece en el directorio. Llena tu ficha y la publicamos.</p>
           )}
@@ -239,9 +239,9 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
               {plans && plans.plans.length > 1 ? (
                 <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
                   <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />
-                  <Link href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
+                  <AppLink href="/diario/admin/niveles" className="inline-flex min-h-11 items-center self-start text-sm font-extrabold text-forest underline">
                     Ver qué incluye cada nivel
-                  </Link>
+                  </AppLink>
                 </section>
               ) : null}
             </Section>

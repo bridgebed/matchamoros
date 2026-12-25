@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/shared/ui/app-link";
 import { cardSlots, describeProgram, type CustomerCard, type PublicProgram } from "../domain";
 import { COLOR_STYLES, StampIcon } from "./loyalty-card";
 
@@ -11,7 +11,7 @@ export function MyCards({ cards }: { cards: CustomerCard[] }) {
     <ul className="flex flex-col gap-3">
       {sorted.map((card) => (
         <li key={card.cafeId}>
-          <Link href={`/tarjetas/${card.slug}`} className={`${rowClass} ${COLOR_STYLES[card.color].card}`}>
+          <AppLink href={`/tarjetas/${card.slug}`} className={`${rowClass} ${COLOR_STYLES[card.color].card}`}>
             <span className="flex items-center gap-3">
               <StampIcon stamp={card.stamp} size={34} className="shrink-0" />
               <span className="min-w-0 flex-1">
@@ -27,7 +27,7 @@ export function MyCards({ cards }: { cards: CustomerCard[] }) {
                 <span key={s.number} className={`size-4 rounded-full border-2 border-current ${s.filled ? "bg-current" : ""}`} />
               ))}
             </span>
-          </Link>
+          </AppLink>
         </li>
       ))}
     </ul>
@@ -40,7 +40,7 @@ export function ProgramList({ programs }: { programs: PublicProgram[] }) {
     <ul className="flex flex-col gap-2">
       {programs.map((p) => (
         <li key={p.cafeId}>
-          <Link href={`/tarjetas/${p.slug}`} className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
+          <AppLink href={`/tarjetas/${p.slug}`} className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
             <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${COLOR_STYLES[p.color].card}`}>
               <StampIcon stamp={p.stamp} size={24} />
             </span>
@@ -48,7 +48,7 @@ export function ProgramList({ programs }: { programs: PublicProgram[] }) {
               <span className="block font-extrabold">{p.name}</span>
               <span className="block text-sm text-forest">{describeProgram(p)}</span>
             </span>
-          </Link>
+          </AppLink>
         </li>
       ))}
     </ul>

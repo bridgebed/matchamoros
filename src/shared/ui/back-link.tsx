@@ -1,11 +1,12 @@
-import Link from "next/link";
 import type { ComponentProps } from "react";
+import { AppLink } from "./app-link";
 import { BackIcon } from "./icons";
 
 /** Botón "← Algo" arriba del encabezado; `iconOnly` lo deja redondo, para flotar sobre una foto. */
-export function BackLink({ label, iconOnly = false, ...props }: ComponentProps<typeof Link> & { label: string; iconOnly?: boolean }) {
+export function BackLink({ label, iconOnly = false, ...props }: ComponentProps<typeof AppLink> & { label: string; iconOnly?: boolean }) {
   return (
-    <Link
+    <AppLink
+      slide="prev"
       {...props}
       className={
         iconOnly
@@ -15,6 +16,6 @@ export function BackLink({ label, iconOnly = false, ...props }: ComponentProps<t
     >
       <BackIcon size={20} />
       <span className={iconOnly ? "sr-only" : undefined}>{label}</span>
-    </Link>
+    </AppLink>
   );
 }

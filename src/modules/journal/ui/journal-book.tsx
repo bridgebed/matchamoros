@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { BadgeList, type BadgeView } from "@/modules/badges";
 import { localDay, topCafe, weekStreak } from "@/modules/badges/domain";
 import { formatMxn } from "@/shared/lib/money";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
+import { AppLink } from "@/shared/ui/app-link";
 import { Card } from "@/shared/ui/page-shell";
 import { Segmented } from "@/shared/ui/segmented";
 import type { Visit } from "../data/visit-repository";
@@ -58,23 +58,23 @@ export function JournalBook({
           <h2 className="font-serif text-2xl font-semibold leading-tight">¿Dónde es el café hoy?</h2>
           {streak > 1 ? <p className="mt-1 text-sm font-bold">🔥 Llevas {streak} semanas seguidas con café</p> : null}
         </div>
-        <Link
+        <AppLink
           href="/diario/visitas/nueva"
           className="flex min-h-13 items-center justify-center rounded-2xl bg-clay px-4 text-lg font-extrabold text-clay-ink shadow-[0_5px_0_#b8694d] active:translate-y-0.5 active:shadow-[0_3px_0_#b8694d]"
         >
           Registrar visita
-        </Link>
+        </AppLink>
         {recent.length > 0 ? (
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold">Otra vez en</span>
             {recent.map((c) => (
-              <Link
+              <AppLink
                 key={c.cafeId}
                 href={`/diario/visitas/nueva?cafe=${c.cafeId}`}
                 className="flex min-h-11 items-center rounded-full border border-paper/60 px-4 text-sm font-extrabold"
               >
                 {c.cafeName}
-              </Link>
+              </AppLink>
             ))}
           </div>
         ) : null}

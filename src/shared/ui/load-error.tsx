@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { AppLink } from "./app-link";
+
 
 /** Aviso amable cuando no se pudieron cargar datos. */
 export function LoadError({ message }: { message: string }) {
@@ -6,9 +7,9 @@ export function LoadError({ message }: { message: string }) {
     <section role="alert" className="rounded-3xl border border-red-300 bg-red-50 p-4 text-red-800">
       <p className="font-semibold">No se pudo cargar esta pantalla.</p>
       <p className="mt-1">{message}</p>
-      <Link href="/diario" className="mt-2 inline-block underline">
+      <AppLink href="/diario" className="mt-2 inline-block underline">
         Volver al diario
-      </Link>
+      </AppLink>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/shared/ui/app-link";
 import type { Visit } from "../data/visit-repository";
 import { summarizeVisits } from "../domain/summary";
 import { VisitCard } from "./visit-card";
@@ -20,12 +20,12 @@ export function CafeJournal({ cafeId, visits }: { cafeId: string; visits: Visit[
       {visits.map((v) => (
         <VisitCard key={v.id} visit={v} showCafe={false} />
       ))}
-      <Link
+      <AppLink
         href={`/diario/visitas/nueva?cafe=${cafeId}`}
         className="flex min-h-12 items-center justify-center rounded-2xl border border-forest font-semibold text-forest"
       >
         + Registrar visita aquí
-      </Link>
+      </AppLink>
     </div>
   );
 }

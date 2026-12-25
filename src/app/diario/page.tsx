@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { loadMyBadges } from "@/modules/badges/server";
@@ -13,6 +12,7 @@ import { getUserRepository, ManagedCafeLinks } from "@/modules/users/server";
 import { getAccess } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
+import { AppLink } from "@/shared/ui/app-link";
 import { ListIcon, SlidersIcon, UserIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
 import { PageShell } from "@/shared/ui/page-shell";
@@ -26,9 +26,9 @@ export default function JournalPage({ searchParams }: PageProps<"/diario">) {
       title="Mi diario de café"
       eyebrow="Solo para ti"
       aside={
-        <Link href="/diario/cuenta" aria-label="Mi cuenta" className="flex size-12 items-center justify-center rounded-full bg-card text-forest shadow-soft">
+        <AppLink href="/diario/cuenta" aria-label="Mi cuenta" className="flex size-12 items-center justify-center rounded-full bg-card text-forest shadow-soft">
           <UserIcon size={22} />
-        </Link>
+        </AppLink>
       }
     >
       <PendingVisits />
@@ -59,11 +59,11 @@ async function JournalHome({ searchParams }: Pick<PageProps<"/diario">, "searchP
       ) : null}
       {access === "admin" ? (
         <nav aria-label="Administrar" className="grid grid-cols-2 gap-2">
-          <Link href="/diario/cafeterias" className={shortcutClass}>
+          <AppLink href="/diario/cafeterias" className={shortcutClass}>
             <ListIcon size={20} className="shrink-0" />
             Cafeterías
-          </Link>
-          <Link href="/diario/admin" className={shortcutClass}>
+          </AppLink>
+          <AppLink href="/diario/admin" className={shortcutClass}>
             <SlidersIcon size={20} className="shrink-0" />
             <span>
               Administrar
@@ -71,7 +71,7 @@ async function JournalHome({ searchParams }: Pick<PageProps<"/diario">, "searchP
                 <RequestsBadge />
               </Suspense>
             </span>
-          </Link>
+          </AppLink>
         </nav>
       ) : null}
       <Suspense fallback={<Skeleton className="h-80" />}>

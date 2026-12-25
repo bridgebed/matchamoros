@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { APP_NAME } from "@/shared/lib/config";
-import { canTransition, findVisible, transitionTo } from "@/shared/lib/view-transition";
+import { AppLink } from "./app-link";
 import { BookIcon, CompassIcon, PinIcon, TicketIcon } from "./icons";
 
 const NAV_ITEMS = [
@@ -14,9 +13,11 @@ const NAV_ITEMS = [
   { href: "/diario", label: "Diario", Icon: BookIcon },
 ] as const;
 
-/** Las fichas públicas son parte del directorio. */
+/** Pantallas que son parte de una sección aunque su dirección empiece distinto: las fichas públicas y entrar al diario. */
+const ALSO_IN: Record<string, readonly string[]> = { "/directorio": ["/c"], "/diario": ["/login", "/auth"] };
+
 const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : `${pathname}/`.startsWith(`${href}/`) || (href === "/directorio" && pathname.startsWith("/c/"));
+  href === "/" ? pathname === "/" : [href, ...(ALSO_IN[href] ?? [])].some((base) => `${pathname}/`.startsWith(`${base}/`));
 
 /**
  * Navegación principal: barra inferior en el celular y barra superior en pantallas grandes.
@@ -33,19 +34,8 @@ export function BottomNav() {
 export function NavBar({ pathname }: { pathname: string | null }) {
   const items = NAV_ITEMS.map((item) => ({ ...item, active: pathname !== null && isActive(pathname, item.href) }));
   const activeIndex = items.findIndex((item) => item.active);
-  const router = useRouter();
-
   /** El contenido entra del lado de la sección elegida, igual que la pastilla. */
-  function slideTo(event: { preventDefault: () => void }, index: number) {
-    if (activeIndex < 0 || index === activeIndex || !canTransition()) return;
-    event.preventDefault();
-    const { href } = NAV_ITEMS[index];
-    transitionTo(
-      () => router.push(href),
-      () => findVisible(`nav a[href="${href}"][aria-current="page"]`) !== null,
-      { slide: index > activeIndex ? "next" : "prev" },
-    );
-  }
+  const slideFor = (index: number) => (index < activeIndex ? "prev" : "next");
   return (
     <>
       <nav
@@ -61,37 +51,37 @@ export function NavBar({ pathname }: { pathname: string | null }) {
           />
           {items.map(({ href, label, Icon, active }, index) => (
             <li key={href} className="relative">
-              <Link
+              <AppLink
                 href={href}
-                onNavigate={(event) => slideTo(event, index)}
+                slide={slideFor(index)}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-12 flex-col items-center justify-center rounded-full text-xs font-extrabold transition duration-300 ${active ? "text-ink" : "text-leaf"}`}
               >
                 <Icon size={22} />
                 {label}
-              </Link>
+              </AppLink>
             </li>
           ))}
         </ul>
       </nav>
       <header className="vt-encabezado fixed inset-x-0 top-0 z-30 hidden h-16 border-b border-latte/60 bg-paper/95 backdrop-blur lg:block">
         <div className="mx-auto flex h-full max-w-7xl items-center gap-3 px-6">
-          <Link href="/" className="flex flex-1 items-center gap-3">
+          <AppLink href="/" className="flex flex-1 items-center gap-3">
             <Image src="/brand/logo.png" alt="" width={40} height={40} className="rounded-full" />
             <span className="font-serif text-xl font-semibold">{APP_NAME}</span>
-          </Link>
+          </AppLink>
           <nav aria-label="Principal">
             <ul className="flex gap-1">
               {items.map(({ href, label, active }, index) => (
                 <li key={href}>
-                  <Link
+                  <AppLink
                     href={href}
-                onNavigate={(event) => slideTo(event, index)}
+                slide={slideFor(index)}
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-11 items-center rounded-full px-4 font-bold transition ${active ? "bg-forest text-paper" : "text-ink hover:bg-cream"}`}
                   >
                     {label}
-                  </Link>
+                  </AppLink>
                 </li>
               ))}
             </ul>

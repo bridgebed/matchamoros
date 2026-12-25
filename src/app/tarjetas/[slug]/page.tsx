@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleButton, JoinForm, LoyaltyCard } from "@/modules/loyalty";
 import { describeProgram, programTerms, visits, type CustomerCard } from "@/modules/loyalty/domain";
@@ -8,6 +7,7 @@ import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { formatShortDate, toLocalInputValue } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
 import { createClient } from "@/shared/lib/supabase/server";
+import { AppLink } from "@/shared/ui/app-link";
 import { GiftIcon, QrIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
@@ -62,9 +62,9 @@ async function CustomerCardScreen({ params }: Pick<PageProps<"/tarjetas/[slug]">
       <PageShell title="Sin tarjeta por ahora" back={BACK}>
         <Card>
           <p>Esta cafetería no tiene tarjeta de cliente frecuente en este momento.</p>
-          <Link href={`/c/${slug}`} className="mt-3 inline-block font-bold text-forest underline">
+          <AppLink href={`/c/${slug}`} className="mt-3 inline-block font-bold text-forest underline">
             Ver la cafetería
-          </Link>
+          </AppLink>
         </Card>
       </PageShell>
     );
@@ -100,13 +100,13 @@ function OwnCard({ card, canSave }: { card: CustomerCard; canSave: boolean }) {
       ))}
       <LoyaltyCard card={card} />
       {card.isOpen || card.rewards.length > 0 ? (
-        <Link
+        <AppLink
           href={`/tarjetas/${card.slug}/codigo`}
           className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-forest text-lg font-extrabold text-paper"
         >
           <QrIcon />
           Mostrar mi código
-        </Link>
+        </AppLink>
       ) : null}
       {card.isOpen ? (
         <Card>
@@ -134,9 +134,9 @@ function OwnCard({ card, canSave }: { card: CustomerCard; canSave: boolean }) {
           <GoogleButton mode="save" label="Guardar con Google" />
         </section>
       ) : null}
-      <Link href={`/c/${card.slug}`} className="self-center py-2 font-bold text-forest underline">
+      <AppLink href={`/c/${card.slug}`} className="self-center py-2 font-bold text-forest underline">
         Ver la cafetería
-      </Link>
+      </AppLink>
     </PageShell>
   );
 }

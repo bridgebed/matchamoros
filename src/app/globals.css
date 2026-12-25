@@ -213,7 +213,8 @@ body {
  * Entre la lista y la ficha (directory/ui/photo-morph): la foto crece hasta ser la portada y
  * lo demás se funde. Los demás nombres dejan esas partes por encima de la foto mientras se mueve.
  */
-.vt-ficha {
+/* Al deslizar la pantalla completa, la tarjeta va con ella. */
+:root:not([data-slide]) .vt-ficha {
   view-transition-name: ficha;
 }
 .vt-barra {
@@ -231,7 +232,7 @@ body {
 ::view-transition-new(encabezado) {
   animation: none;
 }
-/* Cambio de sección (shared/ui/bottom-nav): lo nuevo entra del lado al que se mueve la pastilla. */
+/* Entre pantallas (shared/ui/app-link): la nueva entra de lado, al avanzar o al regresar. */
 [data-slide]::view-transition-old(root) {
   animation: fade-out 0.12s ease-in both;
 }

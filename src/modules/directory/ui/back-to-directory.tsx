@@ -27,15 +27,14 @@ export function BackToDirectory({ iconOnly = false }: { iconOnly?: boolean }) {
           event.preventDefault();
           const y = savedScroll();
           // La portada regresa a la foto de su tarjeta, ya con la lista a la misma altura.
-          morphPhoto(
-            findVisible("[data-cafe-cover]"),
-            () => router.back(),
-            () => {
+          morphPhoto(findVisible("[data-cafe-cover]"), () => router.back(), {
+            findTarget: () => {
               const photo = findVisible(`[data-cafe="${CSS.escape(slug)}"] img`);
               if (photo) window.scrollTo(0, y);
               return photo;
             },
-          );
+            fallback: "prev",
+          });
         }
       }}
     />

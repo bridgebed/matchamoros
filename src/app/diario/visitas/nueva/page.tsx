@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import { getMenuRepository } from "@/modules/menu/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { toLocalInputValue } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
+import { AppLink } from "@/shared/ui/app-link";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 import { SkeletonList } from "@/shared/ui/skeleton";
@@ -47,9 +47,9 @@ async function NewVisit({ searchParams }: Pick<PageProps<"/diario/visitas/nueva"
     return (
       <Card>
         <p>Todavía no hay cafeterías en el directorio.</p>
-        <Link href="/diario" className="mt-2 inline-block font-semibold text-forest underline">
+        <AppLink href="/diario" className="mt-2 inline-block font-semibold text-forest underline">
           Volver a mi diario
-        </Link>
+        </AppLink>
       </Card>
     );
   }

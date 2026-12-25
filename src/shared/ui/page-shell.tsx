@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { isValidElement, useId, type ReactElement, type ReactNode } from "react";
 import { APP_NAME } from "@/shared/lib/config";
+import { AppLink } from "./app-link";
 import { BackLink } from "./back-link";
 
 /**
@@ -33,9 +33,9 @@ export function PageShell({
       {back ? isValidElement(back) ? back : <BackLink href={back.href} label={back.label} /> : null}
       <header className="mb-6 flex items-center gap-3">
         {back ? null : (
-          <Link href="/" className="shrink-0 lg:hidden" aria-label={`${APP_NAME}, inicio`}>
+          <AppLink href="/" className="shrink-0 lg:hidden" aria-label={`${APP_NAME}, inicio`}>
             <Image src="/brand/logo.png" alt="" width={48} height={48} className="rounded-full" priority />
-          </Link>
+          </AppLink>
         )}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-matcha">{eyebrow ?? APP_NAME}</p>

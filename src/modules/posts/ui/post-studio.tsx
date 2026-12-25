@@ -1,12 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- vistas previas locales (blob:), next/image no aplica */
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEFAULT_STYLE, type CafeColor } from "@/modules/cafe-style/domain";
 import { SpecialDaysEditor } from "@/modules/cafes";
 import { describeSpecialDay, specialDayLabel } from "@/modules/cafes/domain";
 import type { Photo } from "@/modules/photos";
+import { AppLink } from "@/shared/ui/app-link";
 import { Field, Select, TextArea, TextInput } from "@/shared/ui/form";
 import { PlusIcon } from "@/shared/ui/icons";
 import { formatMxn } from "@/shared/lib/money";
@@ -202,9 +202,9 @@ export function PostStudio({
           ) : (
             <p className="text-sm text-forest">
               Esta cafetería no tiene menú capturado.{" "}
-              <Link href={`/diario/cafeterias/${cafe.id}`} className="font-bold underline">
+              <AppLink href={`/diario/cafeterias/${cafe.id}`} className="font-bold underline">
                 Agrégalo en su ficha
-              </Link>{" "}
+              </AppLink>{" "}
               o escribe los productos aquí.
             </p>
           )}
