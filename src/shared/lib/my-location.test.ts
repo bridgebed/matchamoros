@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getMyLocation } from "./my-location";
+import { getMyLocation, refineMyLocation } from "./my-location";
 
 type Answer = { code: number } | { latitude: number; longitude: number; accuracy: number };
 
@@ -43,5 +43,32 @@ describe("getMyLocation", () => {
   it("avisa si el navegador no comparte ubicación", async () => {
     vi.stubGlobal("navigator", {});
     expect(await getMyLocation()).toEqual({ ok: false, reason: "unsupported" });
+  });
+});
+
+describe("refineMyLocation", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("solo avisa cuando mejora y termina con buena precisión", async () => {
+    const clearWatch = vi.fn();
+    let emit: (accuracy: number) => void = () => undefined;
+    const watchPosition = vi.fn((ok: (p: unknown) => void) => {
+      emit = (accuracy) => ok({ coords: { ...HERE, accuracy } });
+      return 7;
+    });
+    vi.stubGlobal("navigator", { geolocation: { watchPosition, clearWatch } });
+    const seen: number[] = [];
+    const done = refineMyLocation(40, (_, accuracy) => seen.push(accuracy), new AbortController().signal);
+    [60, 20, 25, 6].forEach((a) => emit(a));
+    await done;
+    expect(seen).toEqual([20, 6]);
+    expect(clearWatch).toHaveBeenCalledWith(7);
+  });
+
+  it("si ya era precisa no enciende el GPS", async () => {
+    const watchPosition = vi.fn();
+    vi.stubGlobal("navigator", { geolocation: { watchPosition } });
+    await refineMyLocation(5, () => undefined, new AbortController().signal);
+    expect(watchPosition).not.toHaveBeenCalled();
   });
 });

@@ -3,14 +3,13 @@
 import { useState, type FormEvent } from "react";
 import type { LatLng } from "@/shared/lib/geo";
 import { Button, Field, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
-import { PinIcon } from "@/shared/ui/icons";
 import { Segmented } from "@/shared/ui/segmented";
 import { SheetFooter, useSheet } from "@/shared/ui/sheet";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveCafe } from "../actions/cafe-actions";
 import type { CafeDetail } from "../data/cafe-repository";
 import { CAFE_STATUSES } from "../domain/schemas";
-import { LocationPicker } from "./location-picker";
+import { LocationField } from "./location-field";
 import { useAddressSuggestion } from "./use-address-suggestion";
 
 const PRICE_LEVELS = [
@@ -43,7 +42,6 @@ export function CafeForm({ cafe }: { cafe: CafeDetail }) {
     neighborhood: cafe.neighborhood ?? "",
     city: cafe.city ?? "Matamoros",
   });
-  const [movingPin, setMovingPin] = useState(false);
   const [movedTo, setMovedTo] = useState<LatLng | null>(null);
   const { suggestion } = useAddressSuggestion(movedTo);
   // (0, 0) es una cafetería que se guardó sin pin: el mapa abre en Matamoros, no en el mar.
@@ -71,19 +69,7 @@ export function CafeForm({ cafe }: { cafe: CafeDetail }) {
       </Field>
 
       <Field label="Ubicación" errors={errors.lat ?? errors.lng}>
-        {movingPin ? (
-          <LocationPicker initial={coords} onChange={setMovedTo} className="h-64" />
-        ) : (
-          <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
-            <PinIcon size={20} className="shrink-0 text-forest" />
-            <span className="flex-1 text-sm">{coords ? "Pin puesto en el mapa" : "Falta el pin"}</span>
-            <Button variant="ghost" className="min-h-10 px-0" onClick={() => setMovingPin(true)}>
-              {coords ? "Mover el pin" : "Poner el pin"}
-            </Button>
-            <input type="hidden" name="lat" value={coords?.lat ?? ""} />
-            <input type="hidden" name="lng" value={coords?.lng ?? ""} />
-          </div>
-        )}
+        <LocationField initial={coords} onChange={setMovedTo} />
       </Field>
       {offer ? (
         <button
@@ -101,7 +87,7 @@ export function CafeForm({ cafe }: { cafe: CafeDetail }) {
         </button>
       ) : null}
 
-      <Field label="Dirección" htmlFor="address" errors={errors.address}>
+      <Field label="Dirección" htmlFor="address" hint="Calle y número. Si ayuda, agrega entre qué calles está." errors={errors.address}>
         <TextInput
           id="address"
           name="address"
