@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { GoogleButton, JoinForm, LoyaltyCard } from "@/modules/loyalty";
+import { GoogleButton, JoinForm, LoyaltyCard, RewardTicket } from "@/modules/loyalty";
 import { describeProgram, programTerms, visits, type CustomerCard } from "@/modules/loyalty/domain";
 import { getLoyaltyRepository, isGoogleEnabled, loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -8,7 +8,7 @@ import { formatShortDate, toLocalInputValue } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
 import { createClient } from "@/shared/lib/supabase/server";
 import { AppLink } from "@/shared/ui/app-link";
-import { GiftIcon, QrIcon } from "@/shared/ui/icons";
+import { QrIcon } from "@/shared/ui/icons";
 import { LoadError } from "@/shared/ui/load-error";
 import { Card, PageShell } from "@/shared/ui/page-shell";
 import { NotifyFromUrl, ToastProvider } from "@/shared/ui/toast";
@@ -54,7 +54,7 @@ async function CustomerCardScreen({ params }: Pick<PageProps<"/tarjetas/[slug]">
   }
 
   const card = mine?.cards.find((c) => c.slug === slug);
-  if (card) return <OwnCard card={card} canSave={google && auth?.claims.is_anonymous === true} />;
+  if (card) return <OwnCard card={card} owner={mine?.name ?? ""} canSave={google && auth?.claims.is_anonymous === true} />;
 
   const program = programs.find((p) => p.slug === slug);
   if (!program) {
@@ -80,7 +80,7 @@ async function CustomerCardScreen({ params }: Pick<PageProps<"/tarjetas/[slug]">
   );
 }
 
-function OwnCard({ card, canSave }: { card: CustomerCard; canSave: boolean }) {
+function OwnCard({ card, owner, canSave }: { card: CustomerCard; owner: string; canSave: boolean }) {
   const left = (n: number) => `${n === 1 ? "Falta" : "Faltan"} ${n}`;
   const goals = [
     ...(card.midAt !== null && card.midReward ? [{ at: card.midAt, label: card.midReward }] : []),
@@ -89,16 +89,16 @@ function OwnCard({ card, canSave }: { card: CustomerCard; canSave: boolean }) {
   return (
     <PageShell title={card.name} eyebrow="Tu tarjeta" back={BACK}>
       {card.rewards.map((reward) => (
-        <section key={reward.id} className="flex flex-col items-center gap-3 rounded-[1.75rem] bg-clay p-6 text-center text-clay-ink">
-          <GiftIcon size={48} />
-          <h2 className="font-serif text-3xl font-semibold leading-tight">Te ganaste: {reward.label}</h2>
-          <p>
-            Enseña tu código cuando lo quieras pedir.
-            {reward.expiresAt ? ` Vence el ${formatShortDate(toLocalInputValue(new Date(reward.expiresAt), APP_TIME_ZONE).slice(0, 10))}.` : ""}
-          </p>
-        </section>
+        <RewardTicket
+          key={reward.id}
+          title="Te ganaste"
+          label={reward.label}
+          detail="Enseña tu código cuando lo quieras pedir."
+          stub={<p className="px-3">{reward.expiresAt ? `Vence el ${formatShortDate(toLocalInputValue(new Date(reward.expiresAt), APP_TIME_ZONE).slice(0, 10))}` : "No vence"}</p>}
+        />
       ))}
-      <LoyaltyCard card={card} />
+      <LoyaltyCard card={card} back={{ cafeId: card.cafeId, owner, prizes: goals, terms: programTerms(card) }} />
+      <p className="-mt-1 text-center text-sm text-forest">Tócala para voltearla.</p>
       {card.isOpen || card.rewards.length > 0 ? (
         <AppLink
           href={`/tarjetas/${card.slug}/codigo`}

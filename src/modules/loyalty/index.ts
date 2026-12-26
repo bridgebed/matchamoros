@@ -7,4 +7,5 @@ export { MyCode } from "./ui/my-code";
 export { CounterSign } from "./ui/counter-sign";
 export { DeskSummary } from "./ui/desk-summary";
 export { ProgramEditor } from "./ui/program-editor";
+export { RewardTicket } from "./ui/reward-ticket";
 export { StampCounter } from "./ui/stamp-counter";

@@ -1,43 +1,8 @@
 import type { ReactNode } from "react";
 import { GiftIcon } from "@/shared/ui/icons";
 import { cardSlots, type CardColor, type CardStamp } from "../domain";
-
-/** `ink` es el mismo color del fondo, para dibujar encima de un sello lleno. */
-export const COLOR_STYLES: Record<CardColor, { label: string; card: string; ink: string; swatch: string }> = {
-  forest: { label: "Bosque", card: "bg-forest text-paper", ink: "text-forest", swatch: "bg-forest" },
-  clay: { label: "Terracota", card: "bg-clay text-clay-ink", ink: "text-clay", swatch: "bg-clay" },
-  sky: { label: "Cielo", card: "bg-event-ink text-paper", ink: "text-event-ink", swatch: "bg-event-ink" },
-  bean: { label: "Grano", card: "bg-bean text-paper", ink: "text-bean", swatch: "bg-bean" },
-  cream: { label: "Crema", card: "bg-cream text-ink", ink: "text-cream", swatch: "bg-cream" },
-};
-
-const STAMPS: Record<CardStamp, { label: string; shape: string; line?: string }> = {
-  bean: { label: "Grano", shape: "M12 3c4 0 7 4 7 9s-3 9-7 9-7-4-7-9 3-9 7-9Z", line: "M12.5 4c-3.5 5 3.5 11 0 16" },
-  heart: { label: "Corazón", shape: "M12 21 3.5 12.5a5 5 0 0 1 8.5-6 5 5 0 0 1 8.5 6Z" },
-  leaf: { label: "Hoja", shape: "M5 19C4 10 10 4 20 4c0 10-6 16-15 15Z", line: "M5 19 14 10" },
-  cup: { label: "Taza", shape: "M4 7h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM17 8h1.5a3 3 0 0 1 0 6H17v-2h1.5a1 1 0 0 0 0-2H17Z" },
-};
-
-export const STAMP_OPTIONS = Object.entries(STAMPS).map(([value, { label }]) => ({ value: value as CardStamp, label }));
-
-/** La línea del dibujo se recorta de la figura, así funciona sobre cualquier color. */
-export function StampIcon({ stamp, size = 28, className }: { stamp: CardStamp; size?: number; className?: string }) {
-  const { shape, line } = STAMPS[stamp];
-  const maskId = `sello-${stamp}`;
-  return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" className={className}>
-      {line ? (
-        <mask id={maskId}>
-          <path d={shape} fill="white" />
-          <path d={line} fill="none" stroke="black" strokeWidth="1.8" strokeLinecap="round" />
-        </mask>
-      ) : null}
-      <path d={shape} fill="currentColor" mask={line ? `url(#${maskId})` : undefined} />
-    </svg>
-  );
-}
-
-const TILT = ["-rotate-6", "rotate-3", "-rotate-3", "rotate-6"];
+import { CardShadow, COLOR_STYLES, InkStamp, StampIcon } from "./card-art";
+import { FlipCard } from "./flip-card";
 
 export interface CardFace {
   name: string;
@@ -49,41 +14,123 @@ export interface CardFace {
   stamps: number;
 }
 
-/** La tarjeta con sus sellos. `note` reemplaza la frase de la cafetería. */
-export function LoyaltyCard({ card, note }: { card: CardFace; note?: ReactNode }) {
-  const colors = COLOR_STYLES[card.color];
+export interface CardBackSide {
+  /** Con esto se recuerda qué sellos ya vio el cliente. */
+  cafeId: string;
+  owner: string;
+  prizes: { at: number; label: string }[];
+  terms: string[];
+}
+
+/**
+ * La tarjeta de cartulina con sus sellos. `note` reemplaza la frase de la cafetería.
+ * Con `back` es la del cliente: se voltea con el dedo y se ve caer el sello nuevo.
+ * Las medidas van en `cqw`, para que se vea igual en cualquier ancho.
+ */
+export function LoyaltyCard({ card, note, back }: { card: CardFace; note?: ReactNode; back?: CardBackSide }) {
+  const label = `${card.name}: ${card.stamps} de ${card.goal} sellos`;
+  if (back) {
+    return (
+      <FlipCard
+        label={label}
+        cafeId={back.cafeId}
+        stamps={card.stamps}
+        tint={COLOR_STYLES[card.color].tint}
+        front={<Front card={card} note={note} />}
+        back={<Back card={card} side={back} />}
+      />
+    );
+  }
   return (
-    <section
-      aria-label={`${card.name}: ${card.stamps} de ${card.goal} sellos`}
-      className={`flex flex-col gap-4 rounded-[1.75rem] px-5 py-5 shadow-[0_8px_24px_rgb(47_69_53/0.18)] ${colors.card}`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-serif text-2xl font-semibold leading-tight">{card.name}</h2>
-          {(note ?? card.tagline) ? <p className="mt-1 text-sm">{note ?? card.tagline}</p> : null}
-        </div>
-        <p className="shrink-0 whitespace-nowrap pt-1 font-extrabold">
-          {card.stamps} de {card.goal}
-        </p>
+    <section aria-label={label} className="relative mx-auto w-full max-w-md">
+      <CardShadow />
+      <div className="relative grid aspect-[1.586]">
+        <Front card={card} note={note} />
       </div>
-      <ol aria-hidden className="grid grid-cols-4 justify-items-center gap-3">
+    </section>
+  );
+}
+
+/** Cara de cartulina: grano, canto y, en la del cliente, el brillo que se mueve al ladearla. */
+function Face({ color, className, children }: { color: CardColor; className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={`cartulina @container relative grid overflow-hidden rounded-[15px] backface-hidden [grid-area:1/1] ${COLOR_STYLES[color].card} ${className ?? ""}`}
+    >
+      <div className="relative flex flex-col px-[5.4cqw] pb-[4.6cqw] pt-[5.2cqw]">{children}</div>
+      <div aria-hidden data-gloss className="pointer-events-none absolute inset-y-0 -left-full w-full bg-linear-105 from-transparent via-white/15 to-transparent" />
+    </div>
+  );
+}
+
+const isLight = (color: CardColor) => color === "clay" || color === "cream";
+/** Letras hundidas en el papel. */
+const pressed = (color: CardColor) =>
+  isLight(color) ? "[text-shadow:0_1px_0_rgb(255_255_255/0.5),0_-1px_0_rgb(0_0_0/0.12)]" : "[text-shadow:0_1px_0_rgb(0_0_0/0.35),0_-1px_0_rgb(255_255_255/0.14)]";
+
+function Front({ card, note }: { card: CardFace; note?: ReactNode }) {
+  const { tint } = COLOR_STYLES[card.color];
+  const columns = card.goal <= 4 ? card.goal : Math.ceil(card.goal / 2);
+  const size = columns > 5 ? "13cqw" : columns > 4 ? "14.6cqw" : "15.8cqw";
+  const tagline = note ?? card.tagline;
+  const wear = Math.max(0, card.stamps / card.goal - 0.4) * 1.5;
+  return (
+    <Face color={card.color}>
+      <div className="flex items-start justify-between gap-[3cqw]">
+        <div className="min-w-0">
+          <h2 className={`font-serif font-semibold leading-tight ${card.name.length > 18 ? "text-[5.6cqw]" : "text-[7.6cqw]"} ${pressed(card.color)}`}>{card.name}</h2>
+          {tagline ? <p className="text-[3.7cqw] leading-snug">{tagline}</p> : null}
+        </div>
+        <span className="grid size-[11cqw] shrink-0 place-items-center rounded-full border-[0.45cqw] border-current">
+          <StampIcon stamp={card.stamp} size="6.6cqw" />
+        </span>
+      </div>
+      <ol aria-hidden className="mt-[2cqw] grid flex-1 content-evenly justify-items-center gap-x-[1.6cqw] gap-y-[3cqw]" style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
         {cardSlots(card).map((slot) => (
           <li
             key={slot.number}
-            className={`flex size-14 items-center justify-center rounded-full border-2 border-current ${
-              slot.filled ? `bg-current ${TILT[slot.number % TILT.length]}` : "border-dashed"
-            }`}
+            data-slot={slot.number}
+            style={{ width: size, height: size }}
+            className={`relative grid place-items-center rounded-full bg-card text-[4cqw] font-extrabold text-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.24)] ${
+              slot.prize ? "outline-[0.5cqw] outline-offset-[0.8cqw] outline-dashed" : ""
+            } ${isLight(card.color) ? "outline-ink" : "outline-paper"}`}
           >
             {slot.filled ? (
-              <StampIcon stamp={card.stamp} size={32} className={colors.ink} />
+              <InkStamp stamp={card.stamp} seed={slot.number * 100 + card.name.length} className={tint} />
             ) : slot.prize ? (
-              <GiftIcon size={24} />
+              <GiftIcon className="size-1/2 opacity-55" />
             ) : (
-              <span className="text-sm font-extrabold">{slot.number}</span>
+              <span className="opacity-45">{slot.number}</span>
             )}
           </li>
         ))}
       </ol>
-    </section>
+      {/* La esquina se marca con el uso. */}
+      <div
+        aria-hidden
+        style={{ opacity: wear }}
+        className="pointer-events-none absolute bottom-0 right-0 size-[23cqw] bg-[linear-gradient(135deg,transparent_58.5%,rgb(255_255_255/0.45)_59.4%,rgb(0_0_0/0.18)_60.6%,rgb(255_255_255/0.09)_63%,transparent)]"
+      />
+    </Face>
+  );
+}
+
+function Back({ card, side }: { card: CardFace; side: CardBackSide }) {
+  return (
+    <Face color={card.color} className="rotate-y-180">
+      <p className={`font-serif text-[6cqw] font-semibold leading-tight ${pressed(card.color)}`}>{card.name}</p>
+      <ul className="my-[2.4cqw] flex flex-col gap-[1.4cqw] text-[4.1cqw] leading-tight">
+        {side.prizes.map((p) => (
+          <li key={p.at}>
+            <strong>Visita {p.at}:</strong> {p.label}
+          </li>
+        ))}
+        {side.terms.length > 0 ? <li>{side.terms.join(" · ")}</li> : null}
+      </ul>
+      <p className="mt-auto flex -rotate-[0.4deg] items-baseline gap-[2.4cqw] rounded-[1.4cqw] bg-card px-[3cqw] pb-[0.8cqw] pt-[1.4cqw] text-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.2)]">
+        <span className="shrink-0 text-[3.5cqw]">Esta tarjeta es de</span>
+        <span className="min-w-0 -rotate-2 truncate pr-[2cqw] font-hand text-[8.6cqw] font-bold leading-none text-pen">{side.owner}</span>
+      </p>
+    </Face>
   );
 }

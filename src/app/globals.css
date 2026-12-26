@@ -26,6 +26,7 @@
   --color-season: #e4ebcf; /* boleto de temporada */
   --color-season-ink: #55703a;
   --color-bean: #7f3e2c; /* granos de calificación */
+  --color-pen: #2b4a7a; /* tinta de pluma: el nombre escrito en una tarjeta */
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1); /* llega suave, sin rebote */
   --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1); /* rebote ligero, solo en cosas chicas */
   --animate-stamp: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
@@ -129,6 +130,42 @@ body {
 /* Fraunces con el eje SOFT al máximo: letras redondas como las del logo. */
 .font-serif {
   font-variation-settings: "SOFT" 100;
+}
+
+/*
+ * Papel grueso: grano y canto. El elemento debe ser `relative` (o `absolute`), y lo que lleva
+ * encima también. Las texturas son ruido en SVG: no se descarga ninguna imagen.
+ */
+.cartulina::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.34;
+  mix-blend-mode: soft-light;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 .9 0 0 0 -.12'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .06' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.1 0 0 0 -.5'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23a)'/%3E%3C/svg%3E");
+}
+.cartulina::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 0 -2.5px 0 rgb(0 0 0 / 0.18);
+}
+
+/* Las dos partes de un vale: el borde donde se juntan va perforado. */
+.boleto-izq {
+  mask: radial-gradient(circle at 100% 50%, transparent 3.4px, #000 3.9px) 0 0 / 100% 12px;
+}
+.boleto-der {
+  mask: radial-gradient(circle at 0 50%, transparent 3.4px, #000 3.9px) 0 0 / 100% 12px;
 }
 
 /* Mapa del directorio en el celular: los créditos quedan sobre el carrusel y los botones. */
