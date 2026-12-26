@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { formatRelativeDays, formatShortDate, toLocalInputValue } from "@/shared/lib/datetime";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { formatMxn } from "@/shared/lib/money";
 import { Button, Field, StatusMessage, TextInput } from "@/shared/ui/form";
-import { CheckIcon, GiftIcon } from "@/shared/ui/icons";
+import { CheckIcon } from "@/shared/ui/icons";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { findCustomer, giveStamp, redeemReward, undoStamp } from "../actions/desk-actions";
 import { formatCode, parseCode, type CounterCustomer, type GivenStamp, type Reward } from "../domain";
 import { LoyaltyCard } from "./loyalty-card";
+import { RewardTicket } from "./reward-ticket";
 import { Scanner } from "./scanner";
+
+/** Lo que tarda en verse cortado un vale. */
+const CUT_MS = 1100;
 
 type Found = CounterCustomer & { code: string };
 interface LastStamp extends GivenStamp {
@@ -138,6 +142,7 @@ function Customer({
   const reward = card.rewards[0];
   const full = customer.visitsToday >= customer.dailyMax;
   const facts = [
+    ["Lleva", `${card.stamps} de ${card.goal} sellos`],
     ["Sellos de hoy", customer.visitsToday === 0 ? "Ninguno todavía" : `${customer.visitsToday} de ${customer.dailyMax}`],
     ...(card.minPurchase !== null ? [["Compra mínima", formatMxn(card.minPurchase)]] : []),
   ];
@@ -194,22 +199,31 @@ function RewardToGive({
   onGiven: () => void;
 }) {
   const { pending, result, run } = useActionFeedback();
+  const [cut, setCut] = useState(false);
+
+  // Se deja ver el corte antes de quitar el vale; si ya se cerró al cliente, no se vuelve a abrir.
+  const given = useEffectEvent(onGiven);
+  useEffect(() => {
+    if (!cut) return;
+    const done = setTimeout(given, CUT_MS);
+    return () => clearTimeout(done);
+  }, [cut]);
+
   return (
-    <section className="flex flex-col items-center gap-3 rounded-[1.75rem] bg-clay p-6 text-center text-clay-ink">
-      <GiftIcon size={48} />
-      <p className="font-extrabold">Tiene un premio por entregar</p>
-      <h3 className="font-serif text-3xl font-semibold leading-tight">{reward.label}</h3>
-      {reward.expiresAt ? <p className="text-sm">Vence el {formatExpiry(reward.expiresAt)}</p> : null}
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => run(onGive, onGiven)}
-        className="min-h-13 w-full rounded-2xl bg-clay-ink px-4 text-lg font-extrabold text-paper disabled:opacity-60"
-      >
-        {pending ? "Guardando..." : "Ya le di su premio"}
-      </button>
-      {result && !result.ok ? <p role="alert">{result.error}</p> : null}
-    </section>
+    <>
+      <RewardTicket
+        title="Tiene un premio por entregar"
+        label={reward.label}
+        detail={reward.expiresAt ? `Vence el ${formatExpiry(reward.expiresAt)}` : "No vence"}
+        cut={cut}
+        stub={
+          <button type="button" disabled={pending || cut} onClick={() => run(onGive, () => setCut(true))} className="size-full min-h-24 rounded-r-xl px-3 disabled:opacity-60">
+            {pending ? "Cortando..." : "Cortar al entregar"}
+          </button>
+        }
+      />
+      {result && !result.ok ? <StatusMessage ok={false}>{result.error}</StatusMessage> : null}
+    </>
   );
 }
 

@@ -8,7 +8,8 @@ import { Switch } from "@/shared/ui/switch";
 import { useActionFeedback } from "@/shared/ui/use-action-feedback";
 import { saveProgram } from "../actions/desk-actions";
 import { CARD_COLORS, clampMidAt, DEFAULT_PROGRAM, GOAL_MAX, GOAL_MIN, REWARD_DAYS, type ProgramInput } from "../domain";
-import { COLOR_STYLES, LoyaltyCard, STAMP_OPTIONS, StampIcon } from "./loyalty-card";
+import { COLOR_STYLES, STAMP_OPTIONS, StampIcon } from "./card-art";
+import { LoyaltyCard } from "./loyalty-card";
 
 type Draft = Omit<ProgramInput, "minPurchase"> & { minPurchase: string };
 
