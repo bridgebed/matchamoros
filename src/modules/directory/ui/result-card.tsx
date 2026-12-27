@@ -46,7 +46,7 @@ export function ResultCard({
           ) : (
             <NoPhoto cafe={cafe} className="size-18" />
           )}
-          <span className={`flex min-w-0 flex-1 flex-col gap-1.5 ${photo ? "px-1" : "pr-20"}`}>
+          <span className={`flex min-w-0 flex-1 flex-col gap-1.5 ${photo ? "pl-1 pr-26" : "pr-20"}`}>
             <span className="font-serif text-lg font-semibold leading-tight">{cafe.name}</span>
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-forest">
               <span
@@ -72,8 +72,9 @@ export function ResultCard({
         type="button"
         onClick={onShowOnMap}
         aria-label={`Ver ${cafe.name} en el mapa, a ${formatDistance(distanceKm)}`}
+        // Va a la derecha de los datos: con foto, justo debajo de ella (cambia `top` si cambia su alto).
         className={`absolute right-4 flex min-h-10 items-center gap-1 rounded-full bg-paper px-3 text-sm font-extrabold text-forest ${
-          photo ? "top-4 shadow-soft" : "top-7"
+          photo ? "top-47" : "top-7"
         }`}
       >
         <PinIcon size={15} />
