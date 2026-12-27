@@ -173,31 +173,16 @@ body {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4 0 0 0 3.6'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23a)'/%3E%3C/svg%3E");
 }
 
-/* Cinta adhesiva con las puntas cortadas a mano. */
-.cinta {
-  background: rgb(232 207 163 / 0.75);
-  clip-path: polygon(0 0, 3% 25%, 0 50%, 3% 75%, 0 100%, 100% 100%, 97% 75%, 100% 50%, 97% 25%, 100% 0);
+/* Cuerpo y talón de un boleto: una muesca arriba y otra abajo, donde se juntan. */
+.talon-izq,
+.talon-der {
+  --muesca: 100%;
+  mask:
+    radial-gradient(circle at var(--muesca) 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--muesca) 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat;
 }
-
-/* Talón de abajo que se desprende: una muesca de cada lado, del color del fondo. */
-.cupon {
-  clip-path: inset(-0.5rem 0 0);
-}
-.cupon::before,
-.cupon::after {
-  content: "";
-  position: absolute;
-  top: -0.5rem;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 50%;
-  background: var(--color-paper);
-}
-.cupon::before {
-  left: -0.5rem;
-}
-.cupon::after {
-  right: -0.5rem;
+.talon-der {
+  --muesca: 0%;
 }
 
 /* Mapa del directorio en el celular: los créditos quedan sobre el carrusel y los botones. */
