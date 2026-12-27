@@ -12,7 +12,7 @@ import { CafeLink } from "./cafe-link";
 import { NoPhoto } from "./no-photo";
 import { rememberDirectoryPlace } from "./return-place";
 
-/** Tarjeta de una cafetería en la lista del directorio. */
+/** Cafetería en la lista del directorio, como boleto: el cuerpo abre la ficha y el talón, el mapa. */
 export function ResultCard({
   result: { cafe, distanceKm },
   now,
@@ -28,56 +28,49 @@ export function ResultCard({
   const photo = cafe.photos[0];
   const today = scheduleHappenings(cafe.happenings, now, 0)[0];
   const meta = [cafe.neighborhood, priceLevelLabel(cafe.priceLevel)].filter(Boolean).join(" · ");
-  const kind = today ? KIND_COLORS[today.happening.kind.color] : null;
+  const [distance, unit] = formatDistance(distanceKm).split(" ");
   return (
-    <li className={`cartulina relative rounded-2xl bg-card shadow-[0_8px_18px_rgb(47_69_53/0.13)] transition-shadow ${selected ? "ring-2 ring-forest" : ""}`}>
+    <li className={`flex rounded-2xl shadow-[0_8px_18px_rgb(47_69_53/0.13)] transition-shadow ${selected ? "ring-2 ring-forest" : ""}`}>
       <CafeLink
         cafe={cafe}
         onClick={() => rememberDirectoryPlace(cafe.slug)}
-        className="relative flex flex-col rounded-2xl focus-visible:outline-2 focus-visible:outline-forest"
+        className="cartulina talon-izq relative flex min-h-34 min-w-0 flex-1 rounded-l-2xl bg-card focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-forest"
       >
-        <span className={`flex gap-3 p-3 ${photo ? "flex-col" : "items-center"}`}>
+        <span className="relative w-24 shrink-0 overflow-hidden rounded-l-2xl sm:w-28">
           {photo ? (
-            // Foto impresa, pegada con cinta. Unas quedan chuecas para un lado y otras para el otro.
-            <span className={`relative bg-white p-1.5 pb-2 shadow-[0_1px_4px_rgb(47_69_53/0.28)] ${cafe.name.length % 2 ? "rotate-[0.7deg]" : "-rotate-[0.7deg]"}`}>
-              <Photo src={photo.url} sizes="(min-width: 1024px) 416px, 60vw" className="h-36 w-full object-cover" />
-              <span aria-hidden className="cinta absolute -top-2.5 left-1/2 h-5.5 w-18 -translate-x-1/2 -rotate-2" />
-            </span>
+            // Se pide más grande de lo que se ve porque es la que crece hasta ser la portada de la ficha.
+            <Photo src={photo.url} sizes="240px" className="absolute inset-0 size-full object-cover" />
           ) : (
-            <NoPhoto cafe={cafe} className="size-18" />
+            <NoPhoto cafe={cafe} className="absolute inset-0 rounded-none" />
           )}
-          <span className={`flex min-w-0 flex-1 flex-col gap-1.5 ${photo ? "px-1" : "pr-20"}`}>
-            <span className="font-serif text-lg font-semibold leading-tight">{cafe.name}</span>
-            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-forest">
-              <span
-                className={`text-xs font-extrabold ${
-                  state === "open" ? "tinta -rotate-3 rounded-md border-2 border-matcha px-2 py-px text-matcha" : "rounded-full bg-cream px-2.5 py-0.5 text-forest"
-                }`}
-              >
-                {OPEN_STATE_LABELS[state]}
-              </span>
-              {meta}
-            </span>
-          </span>
         </span>
-        {today && kind ? (
-          <span className={`cupon relative block rounded-b-2xl border-t-2 border-dashed border-paper px-4 py-2.5 text-sm font-bold ${kind.fill} ${kind.ink}`}>
-            <span className="block truncate">
-              <NamedIcon icon={today.happening.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" /> Hoy: {today.happening.title}
-            </span>
+        <span className="flex min-w-0 flex-1 flex-col items-start justify-center gap-1.5 py-3.5 pl-3.5 pr-3 text-sm text-forest">
+          <span className="max-w-full wrap-break-word font-serif text-lg font-semibold leading-tight text-ink">{cafe.name}</span>
+          <span
+            className={`text-xs font-extrabold ${
+              state === "open" ? "tinta -rotate-3 rounded-md border-2 border-matcha px-2 py-px text-matcha" : "rounded-full bg-cream px-2.5 py-0.5"
+            }`}
+          >
+            {OPEN_STATE_LABELS[state]}
           </span>
-        ) : null}
+          {meta ? <span>{meta}</span> : null}
+          {today ? (
+            <span className={`line-clamp-2 font-bold ${KIND_COLORS[today.happening.kind.color].ink}`}>
+              <NamedIcon icon={today.happening.kind.icon} size={16} className="mr-1 inline-block align-[-3px]" />
+              Hoy: {today.happening.title}
+            </span>
+          ) : null}
+        </span>
       </CafeLink>
       <button
         type="button"
         onClick={onShowOnMap}
-        aria-label={`Ver ${cafe.name} en el mapa, a ${formatDistance(distanceKm)}`}
-        className={`absolute right-4 flex min-h-10 items-center gap-1 rounded-full bg-paper px-3 text-sm font-extrabold text-forest ${
-          photo ? "top-4 shadow-soft" : "top-7"
-        }`}
+        aria-label={`Ver ${cafe.name} en el mapa, a ${distance} ${unit}`}
+        className="cartulina talon-der relative flex w-19 shrink-0 flex-col items-center justify-center gap-0.5 rounded-r-2xl border-l-2 border-dashed border-paper/60 bg-forest text-sm font-extrabold leading-tight text-paper focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-paper"
       >
-        <PinIcon size={15} />
-        {formatDistance(distanceKm)}
+        <PinIcon size={18} />
+        <span className="font-serif text-2xl font-semibold leading-none">{distance}</span>
+        {unit}
       </button>
     </li>
   );
