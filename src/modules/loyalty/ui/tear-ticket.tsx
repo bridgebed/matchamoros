@@ -67,7 +67,7 @@ export function TearTicket({ cut, onTear, ...ticket }: Omit<ComponentProps<typeo
           onPointerCancel={() => drag.current && settle(false)}
           // Con teclado o lector de pantalla no hay dedo que pasar.
           onClick={(e) => e.detail === 0 && settle(true)}
-          className="group absolute inset-y-0 right-[6.25rem] w-16 translate-x-1/2 cursor-grab touch-none rounded-xl focus-visible:outline-2 focus-visible:outline-forest"
+          className="group absolute inset-y-0 right-[6.25rem] w-11 translate-x-1/2 cursor-grab touch-none rounded-xl focus-visible:outline-2 focus-visible:outline-forest"
         >
           <span aria-hidden className="absolute left-1/2 top-0 -ml-3 size-6 rounded-full border-2 border-paper bg-paper/60 opacity-0 shadow-soft group-active:hidden motion-safe:animate-tear-hint" />
         </button>
