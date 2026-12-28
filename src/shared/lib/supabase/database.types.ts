@@ -206,6 +206,13 @@ export type Database = {
           },
         ];
       };
+      search_stats: {
+        Row: { event: string; on_date: string; term: string; total: number };
+        ComputedFields: never;
+        Insert: { event: string; on_date: string; term: string; total?: number };
+        Update: { event?: string; on_date?: string; term?: string; total?: number };
+        Relationships: [];
+      };
       cafe_styles: {
         Row: {
           cafe_id: string;
@@ -939,6 +946,7 @@ export type Database = {
         Returns: { display_name: string | null; email: string | null; is_lead: boolean; user_id: string }[];
       };
       remove_cafe_member: { Args: { p_cafe_id: string; p_user_id: string }; Returns: undefined };
+      track_search: { Args: { p_event: string; p_term: string }; Returns: undefined };
       track_cafe_event: { Args: { p_cafe_id: string; p_event: string }; Returns: undefined };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       join_loyalty: { Args: { p_cafe_id: string; p_name: string }; Returns: undefined };

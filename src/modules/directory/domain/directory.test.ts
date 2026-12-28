@@ -4,7 +4,7 @@ import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
 import { buildFilters, passesFilters } from "./filters";
 import { directionsLinks, distanceKm, formatDistance } from "./geo";
 import { pickLucky } from "./lucky";
-import { runDirectoryQuery } from "./query";
+import { isEmptySearch, runDirectoryQuery } from "./query";
 import { matchesQuery, normalizeText } from "./search";
 import type { DirectoryCafe } from "./types";
 import { EMPTY_URL_STATE, parseDirectoryParams, serializeDirectoryParams } from "./url-state";
@@ -249,5 +249,22 @@ describe("productos de temporada", () => {
   it("no se adelanta la tarde anterior", () => {
     expect(find(toLocalMoment(new Date("2026-12-16T02:00:00Z"), "America/Matamoros"))).toHaveLength(0);
     expect(find(toLocalMoment(new Date("2026-12-16T06:00:00Z"), "America/Matamoros"))).toHaveLength(1);
+  });
+});
+
+describe("isEmptySearch", () => {
+  const day = (date: string): LocalMoment => ({ ...toLocalMoment(new Date("2026-12-28T18:00:00Z"), "America/Matamoros"), date });
+  const ponche = { name: "Ponche", categoryKey: "especial", tags: [], prices: [], availableFrom: "2026-12-01", availableUntil: "2026-12-31" };
+  const cafes = [cafe({ name: "Casa Lola", menu: [ponche] }), cafe({ name: "Barra Ida", status: "closed" })];
+
+  it("es vacía solo si ninguna cafetería abierta al público lo tiene", () => {
+    expect(isEmptySearch(cafes, "lola", day("2026-12-28"))).toBe(false);
+    expect(isEmptySearch(cafes, "chai", day("2026-12-28"))).toBe(true);
+    expect(isEmptySearch(cafes, "barra ida", day("2026-12-28"))).toBe(true);
+  });
+
+  it("un producto fuera de temporada ya no cuenta como encontrado", () => {
+    expect(isEmptySearch(cafes, "ponche", day("2026-12-28"))).toBe(false);
+    expect(isEmptySearch(cafes, "ponche", day("2027-01-05"))).toBe(true);
   });
 });

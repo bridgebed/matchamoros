@@ -31,7 +31,7 @@ select tests.expect('funciones security definer abiertas al público', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
 ), 'cafe_has_feature cafe_is_visible cafe_ratings handle_new_user is_admin list_loyalty_programs manages_cafe'
-  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open track_cafe_event');
+  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open track_cafe_event track_search');
 
 select tests.expect('funciones security definer abiertas solo con sesión', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
@@ -238,6 +238,33 @@ select tests.denied('encargado', 'no se asigna otra cafetería', $q$insert into 
 select tests.rows(who, 'estadísticas que ve', 'select * from public.cafe_stats', wanted)
 from (values ('encargado', 1), ('encargado de Dos', 0), ('usuario', 0)) v (who, wanted);
 select tests.denied('encargado', 'no infla sus estadísticas', 'update public.cafe_stats set total = 999');
+
+-- Búsquedas: cualquiera suma, nadie más que el administrador las lee ------------------------------
+insert into public.search_stats (on_date, event, term) values (current_date - 5, 'empty', 'chai');
+select tests.rows(who, 'búsquedas que ve', 'select * from public.search_stats', wanted)
+from (values ('admin', 1), ('encargado', 0), ('usuario', 0), ('pendiente', 0), ('cliente', 0)) v (who, wanted);
+select tests.denied('público', 'no lee las búsquedas', 'select * from public.search_stats');
+select tests.denied(who, 'no escribe búsquedas directo', $q$insert into public.search_stats (on_date, event, term) values (current_date, 'empty', 'x y z')$q$)
+from unnest(array['admin', 'usuario', 'cliente', 'público']) who;
+
+create function tests.searches() returns setof public.search_stats language sql stable security definer
+as $$ select * from public.search_stats where on_date > current_date - 3 $$;
+select tests.rows(who, 'su búsqueda ' || label, format('select public.track_search(%L, %L); select * from tests.searches()', event, term), wanted)
+from (values
+  ('público', 'cuenta', 'empty', '  Pan   de Muerto ', 1), ('usuario', 'cuenta', 'empty', 'chai', 1), ('público', 'por filtro cuenta', 'filter', 'bebida-te_matcha', 1),
+  ('admin', 'no cuenta', 'empty', 'chai', 0), ('público', 'con correo no se guarda', 'empty', 'ana@correo.mx', 0),
+  ('público', 'con teléfono no se guarda', 'empty', '868 123 4567', 0), ('público', 'muy larga no se guarda', 'empty', repeat('x', 41), 0),
+  ('público', 'de otro tipo no se guarda', 'otro', 'chai', 0), ('público', 'vacía no se guarda', 'empty', null, 0),
+  ('público', 'con un filtro inválido no se guarda', 'filter', 'hola mundo', 0)
+) v (who, label, event, term, wanted);
+select tests.rows('público', 'repetir una búsqueda suma en el mismo renglón',
+  $q$select public.track_search('empty', 'chai'); select public.track_search('empty', 'Chai'); select * from tests.searches() where total = 2$q$, 1);
+select tests.rows('público', 'no pasa de 200 textos distintos al día',
+  $q$select public.track_search('empty', 'texto ' || g) from generate_series(1, 230) g; select * from tests.searches()$q$, 200);
+insert into public.search_stats (on_date, event, term) values (current_date - 100, 'empty', 'viejo');
+create function tests.old_searches() returns setof public.search_stats language sql stable security definer
+as $$ select * from public.search_stats where term = 'viejo' $$;
+select tests.rows('público', 'al contar se borra lo de hace más de 90 días', $q$select public.track_search('empty', 'chai'); select * from tests.old_searches()$q$, 0);
 
 -- Al bajar de nivel se pierde lo que ese nivel incluía.
 update public.cafe_plans set plan_key = 'basico';
