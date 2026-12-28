@@ -48,17 +48,27 @@ export class SupabaseStyleRepository implements StyleRepository {
   }
 }
 
-/** Archivos de logotipos. Se usa desde el navegador: la imagen sube directo a Storage. */
+/** Nombre nuevo cada vez: el anterior queda en la caché de quien ya lo vio. */
+const newLogoPath = (cafeId: string, extension: string) => `${cafeFolder(cafeId)}logo-${crypto.randomUUID()}.${extension}`;
+
+/** Archivos de logotipos. La imagen sube directo a Storage desde el navegador. */
 export class LogoStorage {
   constructor(private readonly db: AppSupabaseClient) {}
 
   async upload(cafeId: string, image: Blob): Promise<string> {
-    // Nombre nuevo cada vez: el anterior queda en la caché de quien ya lo vio.
-    const path = `${cafeFolder(cafeId)}logo-${crypto.randomUUID()}.${image.type === "image/webp" ? "webp" : "jpg"}`;
+    const path = newLogoPath(cafeId, image.type === "image/webp" ? "webp" : "jpg");
     const { error } = await this.db.storage
       .from(CAFE_PHOTOS_BUCKET)
       .upload(path, image, { contentType: image.type, cacheControl: "31536000", upsert: false });
     if (error) throw toRepositoryError({ message: error.message }, "No se pudo subir el logotipo");
+    return path;
+  }
+
+  /** Copia el logotipo de otra cafetería a la carpeta de esta. */
+  async copy(cafeId: string, from: string): Promise<string> {
+    const path = newLogoPath(cafeId, from.split(".").at(-1) ?? "webp");
+    const { error } = await this.db.storage.from(CAFE_PHOTOS_BUCKET).copy(from, path);
+    if (error) throw toRepositoryError({ message: error.message }, "No se pudo copiar el logotipo");
     return path;
   }
 

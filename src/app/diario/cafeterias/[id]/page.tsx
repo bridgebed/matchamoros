@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
-import { BranchEditor } from "@/modules/brands";
+import { BranchCopier, BranchEditor } from "@/modules/brands";
 import { describeBranches } from "@/modules/brands/domain";
 import { PageEditor, StyleEditor } from "@/modules/cafe-style";
 import { describePage, describeStyle, limitToPlan } from "@/modules/cafe-style/domain";
@@ -241,6 +241,11 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
               {branches ? (
                 <SheetRow title="Sucursales" summary={describeBranches(branches)}>
                   <BranchEditor cafe={cafe} options={branches} />
+                </SheetRow>
+              ) : null}
+              {branches && branches.branches.length > 0 ? (
+                <SheetRow title="Copiar de otra sucursal" summary="Menú, logotipo, estilo y otros datos">
+                  <BranchCopier cafeId={cafe.id} branches={branches.branches} />
                 </SheetRow>
               ) : null}
               {plans && plans.plans.length > 1 ? (

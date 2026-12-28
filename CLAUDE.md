@@ -48,7 +48,7 @@ Módulos en `src/modules/`:
 - `auth`: entrar, solicitar acceso, contraseña.
 - `users`: aprobar cuentas y asignar encargados a las cafeterías.
 - `cafes`: datos, horarios, días especiales, atributos, publicar/ocultar, importador JSON.
-- `brands`: marcas que ligan las sucursales de una misma cafetería.
+- `brands`: marcas que ligan las sucursales de una misma cafetería, y copiar datos de una a otra.
 - `cafe-style`: logotipo, color, frase y página personalizada de la ficha.
 - `plans`: niveles Básico, Plus y Pro, y qué incluye cada uno.
 - `menu`: productos, precios por presentación con historial, importador JSON.
