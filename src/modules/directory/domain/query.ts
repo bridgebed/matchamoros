@@ -19,6 +19,10 @@ export interface DirectoryResult {
   distanceKm: number;
 }
 
+/** Ninguna cafetería tiene ese texto, sin contar filtros ni distancia: lo que falta en el directorio. */
+export const isEmptySearch = (cafes: DirectoryCafe[], text: string, now: LocalMoment) =>
+  !cafes.some((cafe) => cafe.status !== "closed" && matchesQuery(withMenuOn(cafe, now.date), text));
+
 /** Busca, filtra y ordena por cercanía. Función pura: se prueba sin navegador ni base de datos. */
 export function runDirectoryQuery(cafes: DirectoryCafe[], query: DirectoryQuery): DirectoryResult[] {
   return cafes

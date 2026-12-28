@@ -14,3 +14,4 @@ paths:
 - La lista de cafeterías con lo que le falta a cada una es `/diario/cafeterias?falta=horario`: no hagas otra pantalla para lo mismo.
 - `catalogs` edita los datos de referencia (características, categorías del menú, tipos de evento, aspectos y estados de ánimo): alta, orden y borrado. Los íconos que se eligen ahí se pintan con `NamedIcon`.
 - `stats`: `trackCafe()` avisa a `/api/estadisticas`. Se guardan totales por día, sin datos de quien visita. Se cuenta para todas las cafeterías, pero cada una lo ve solo si su nivel lo incluye.
+- `trackSearch()` cuenta en `search_stats` los textos que ninguna cafetería tiene y los filtros usados; solo el administrador los lee. El texto lo escribe cualquiera: pasa por `toCountableSearch` y la base repite esas reglas (`track_search`), pone un tope diario y borra a los 90 días.

@@ -2,7 +2,7 @@
 export { buildFilters, isOpenNow, passesFilters, type FilterSpec } from "./filters";
 export { directionsLinks, distanceKm, formatDistance } from "./geo";
 export { LUCKY_RADIUS_KM, pickLucky } from "./lucky";
-export { runDirectoryQuery, type DirectoryQuery, type DirectoryResult } from "./query";
+export { isEmptySearch, runDirectoryQuery, type DirectoryQuery, type DirectoryResult } from "./query";
 export {
   DISTANCE_OPTIONS_KM,
   EMPTY_URL_STATE,

@@ -21,6 +21,7 @@ import { rememberDirectoryPlace, takeScrollFor } from "./return-place";
 import { useLuckyRoll } from "./use-lucky-roll";
 import { useNow } from "./use-now";
 import { ORIGIN_LABELS, useOrigin } from "./use-origin";
+import { useTrackSearch } from "./use-track-search";
 
 /**
  * Directorio público. En el celular abre en la lista, con búsqueda y filtros fijos arriba,
@@ -74,6 +75,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
     () => runDirectoryQuery(data.cafes, { text, filters: activeFilters, origin, maxKm, now }),
     [data.cafes, text, activeFilters, origin, maxKm, now],
   );
+  useTrackSearch({ cafes: data.cafes, text, activeFilters, now });
   const selected = results.find((r) => r.cafe.id === selectedId) ?? null;
 
   const toggle = (id: string) =>
