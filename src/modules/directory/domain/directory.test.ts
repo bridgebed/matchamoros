@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BRANDING } from "@/modules/cafe-style/domain";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
+import { otherBranches } from "./branches";
 import { buildFilters, passesFilters } from "./filters";
 import { directionsLinks, distanceKm, formatDistance } from "./geo";
 import { pickLucky } from "./lucky";
@@ -32,6 +33,7 @@ const cafe = (over: Partial<DirectoryCafe>): DirectoryCafe => ({
   specialDays: [],
   attributes: {},
   menu: [],
+  brandId: null,
   branding: DEFAULT_BRANDING,
   featured: false,
   photos: [],
@@ -249,5 +251,19 @@ describe("productos de temporada", () => {
   it("no se adelanta la tarde anterior", () => {
     expect(find(toLocalMoment(new Date("2026-12-16T02:00:00Z"), "America/Matamoros"))).toHaveLength(0);
     expect(find(toLocalMoment(new Date("2026-12-16T06:00:00Z"), "America/Matamoros"))).toHaveLength(1);
+  });
+});
+
+describe("otherBranches", () => {
+  const here = cafe({ slug: "aqui", brandId: "m" });
+  const near = cafe({ slug: "cerca", brandId: "m", lat: CENTER.lat + 0.01 });
+  const far = cafe({ slug: "lejos", brandId: "m", lat: CENTER.lat + 0.05 });
+  const single = cafe({ slug: "sola" });
+
+  it("junta las de la misma marca, de la más cercana a la más lejana", () => {
+    expect(otherBranches(here, [far, single, here, near]).map((c) => c.slug)).toEqual(["cerca", "lejos"]);
+  });
+  it("no junta las que no tienen marca", () => {
+    expect(otherBranches(single, [single, cafe({ slug: "otra" })])).toEqual([]);
   });
 });

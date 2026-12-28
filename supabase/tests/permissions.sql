@@ -153,6 +153,30 @@ select tests.rows('admin', 'cambia los niveles', 'update public.plans set sort_o
 select tests.rows('encargado', 'no cambia su nivel', $q$update public.cafe_plans set plan_key = 'basico'$q$, 0);
 select tests.denied('encargado de Dos', 'no se asigna un nivel', $q$insert into public.cafe_plans values (tests.cafe('dos'), 'pro')$q$);
 
+-- Marcas: solo el administrador liga sucursales --------------------------------------------------
+create function tests.link(p_cafe text, p_other text) returns text language sql stable
+as $$ select format('select public.link_cafes(%L, %L, %L);', tests.cafe(p_cafe), tests.cafe(p_other), 'Marca') $$;
+select tests.denied(who, 'no usa ' || q, q)
+from unnest(array['encargado', 'usuario', 'pendiente', 'cliente', 'público']) who,
+  unnest(array[tests.link('uno', 'dos'), $q$select public.unlink_cafe(tests.cafe('uno'))$q$, $q$insert into public.brands (name) values ('x')$q$]) q;
+select tests.rows('admin', 'liga dos cafeterías', tests.link('uno', 'dos') || 'select * from public.cafe_brands', 2);
+select tests.denied('admin', 'no liga una cafetería consigo misma', tests.link('uno', 'uno'), 'P0001');
+select tests.rows('admin', 'ligar dos veces no repite la marca', tests.link('uno', 'dos') || tests.link('dos', 'uno') || 'select * from public.brands', 1);
+select tests.rows('admin', 'al separar una de dos se borra la marca',
+  tests.link('uno', 'dos') || $q$select public.unlink_cafe(tests.cafe('dos')); select 1 from public.brands union all select 1 from public.cafe_brands$q$, 0);
+select tests.rows('admin', 'al ligar dos marcas quedan todas en una', $q$
+  insert into public.cafes (slug, name, location) select s, s, 'SRID=4326;POINT(0 0)' from unnest(array['tres', 'cuatro']) s;$q$
+  || format('select public.link_cafes(%L, (select id from public.cafes where slug = ''tres''), ''A'');', tests.cafe('uno'))
+  || format('select public.link_cafes(%L, (select id from public.cafes where slug = ''cuatro''), ''B'');', tests.cafe('dos'))
+  || tests.link('uno', 'dos') || 'select 1 from public.cafe_brands cb join public.brands b on b.id = cb.brand_id where b.name = ''A''', 4);
+insert into public.brands (name) values ('Marca'), ('Oculta');
+insert into public.cafe_brands (cafe_id, brand_id) select tests.cafe('uno'), id from public.brands where name = 'Marca';
+insert into public.cafe_brands (cafe_id, brand_id) select tests.cafe('dos'), id from public.brands where name = 'Oculta';
+select tests.rows(who, 've solo marcas de lo publicado en ' || t, format('select * from public.%I', t), 1)
+from unnest(array['público', 'cliente', 'usuario', 'encargado']) who, unnest(array['brands', 'cafe_brands']) t;
+select tests.rows(who, 'no cambia ' || t, format('delete from public.%I', t), 0)
+from unnest(array['usuario', 'encargado', 'cliente']) who, unnest(array['brands', 'cafe_brands']) t;
+
 -- Diario: privado hasta para el administrador ----------------------------------------------
 select tests.rows(who, 've de ' || t || ' solo lo suyo', format('select * from public.%I', t), wanted)
 from (values ('usuario', 1), ('otro usuario', 1), ('admin', 0), ('encargado', 0), ('pendiente', 0), ('bloqueado', 0), ('cliente', 0), ('público', 0)) v (who, wanted),

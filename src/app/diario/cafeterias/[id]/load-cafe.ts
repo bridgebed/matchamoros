@@ -1,4 +1,6 @@
 import "server-only";
+import { branchOptions } from "@/modules/brands/domain";
+import { getBrandRepository } from "@/modules/brands/server";
 import { getStyleRepository } from "@/modules/cafe-style/server";
 import { getCafeRepository } from "@/modules/cafes/server";
 import { getHappeningRepository } from "@/modules/happenings/server";
@@ -11,7 +13,7 @@ import { getUserRepository } from "@/modules/users/server";
 
 /** Todo lo que muestra la ficha para editar, en paralelo. `cafe` es `null` si no existe. */
 export async function loadCafeForEditing(id: string, { admin, today }: { admin: boolean; today: string }) {
-  const [cafes, menu, photoRepo, visitRepo, happeningRepo, styles, planRepo, users] = await Promise.all([
+  const [cafes, menu, photoRepo, visitRepo, happeningRepo, styles, planRepo, users, brandRepo] = await Promise.all([
     getCafeRepository(),
     getMenuRepository(),
     getPhotoRepository(),
@@ -20,8 +22,9 @@ export async function loadCafeForEditing(id: string, { admin, today }: { admin: 
     getStyleRepository(),
     getPlanRepository(),
     getUserRepository(),
+    getBrandRepository(),
   ]);
-  const [cafe, definitions, schedules, categories, items, photos, visits, happenings, happeningKinds, savedStyle, plans, dailyStats, team] =
+  const [cafe, definitions, schedules, categories, items, photos, visits, happenings, happeningKinds, savedStyle, plans, dailyStats, team, brands, allCafes] =
     await Promise.all([
       cafes.getById(id),
       cafes.listAttributeDefinitions(),
@@ -36,6 +39,11 @@ export async function loadCafeForEditing(id: string, { admin, today }: { admin: 
       planRepo.load(id),
       loadStats(id, today),
       admin ? [] : users.listTeam(id),
+      // Solo el administrador liga sucursales.
+      admin ? brandRepo.load() : null,
+      admin ? cafes.listForAdmin() : [],
     ]);
-  return { cafe, definitions, schedules, categories, items, photos, visits, happenings, happeningKinds, savedStyle, plans, dailyStats, team };
+  // Sin la migración de marcas (`null`) no se ofrece ligar.
+  const branches = cafe && brands ? branchOptions(cafe, allCafes, brands) : null;
+  return { cafe, definitions, schedules, categories, items, photos, visits, happenings, happeningKinds, savedStyle, plans, dailyStats, team, branches };
 }

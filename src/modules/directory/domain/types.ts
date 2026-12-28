@@ -35,6 +35,8 @@ export interface DirectoryCafe {
   specialDays: SpecialDay[];
   attributes: Record<string, AttributeValue>;
   menu: DirectoryMenuItem[];
+  /** Marca que comparte con sus otras sucursales; null si no está ligada. */
+  brandId: string | null;
   /** Logotipo, color y lo demás de su estilo (el normal si no ha elegido nada). */
   branding: CafeBranding;
   /** Su nivel le da prioridad en las promociones; se avisa con la etiqueta "Destacado". */

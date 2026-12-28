@@ -13,9 +13,11 @@ import { withMenuOn } from "../domain/menu";
 import { describeOpenState, openState } from "../domain/status";
 import type { DirectoryAttribute, DirectoryCafe, DirectoryCategory } from "../domain/types";
 import { DirectionsButton } from "./directions-button";
+import { OtherBranches } from "./other-branches";
 import { ProfileHero } from "./profile-hero";
 import { ProfileMenu, type MenuGroup } from "./profile-menu";
 import { QuickActions } from "./quick-actions";
+import { SectionTitle } from "./section-title";
 
 /** Con cuántos días de anticipación se anuncian los horarios especiales. */
 const SPECIAL_DAYS_HORIZON = 30;
@@ -25,6 +27,7 @@ const MAX_GALLERY = 7;
 /** Ficha pública de una cafetería. `notice` va arriba de todo, `loyalty` invita a su tarjeta de cliente frecuente y `journal` es la franja privada del diario. */
 export function CafeProfile({
   cafe,
+  branches,
   now,
   attributes,
   categories,
@@ -34,6 +37,8 @@ export function CafeProfile({
   journal,
 }: {
   cafe: DirectoryCafe;
+  /** Las demás sucursales de su marca. */
+  branches: DirectoryCafe[];
   now: LocalMoment;
   attributes: DirectoryAttribute[];
   categories: DirectoryCategory[];
@@ -188,6 +193,8 @@ export function CafeProfile({
 
       <QuickActions cafe={cafe} />
 
+      <OtherBranches cafe={cafe} branches={branches} now={now} />
+
       {page.blocks.map((key) => (
         <Fragment key={key}>{blocks[key]}</Fragment>
       ))}
@@ -199,7 +206,6 @@ export function CafeProfile({
   );
 }
 
-const SectionTitle = ({ children }: { children: ReactNode }) => <h2 className="mb-2.5 font-serif text-xl font-semibold">{children}</h2>;
 
 /** Mosaico de fotos: la primera a lo ancho y las demás en pares. */
 function Gallery({ photos, name }: { photos: DirectoryCafe["photos"]; name: string }) {

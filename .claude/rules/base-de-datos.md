@@ -14,6 +14,7 @@ paths:
   - `manages_cafe(id)`: el encargado escribe lo de su cafetería. Una tabla nueva ligada a una cafetería necesita también esta política.
   - `has_access()`: la cuenta está aprobada. `authenticated` incluye cuentas sin aprobar y clientes con tarjeta: una política nueva no debe confiar solo en ese rol.
   - `cafe_has_feature(id, clave)`: el nivel de la cafetería lo incluye.
+- El nivel (`cafe_plans`) y la marca (`cafe_brands`) van en su propia tabla y no en `cafes`: el encargado edita su renglón de `cafes`, así que ahí podría cambiarlos.
 - Una función nueva nace ejecutable por `anon` y `authenticated` (permisos por defecto de `20261216120000_grant_api_roles.sql`). Si no es pública, la migración lleva su `revoke execute` explícito de `public`, `anon` y, si aplica, `authenticated`.
 - Los permisos se prueban en `supabase/tests/permissions.sql`. Una tabla nueva agrega ahí quién la lee y quién la cambia; una función `security definer` nueva se agrega a la lista de las abiertas solo si es a propósito. Se corre con `npm run test:db`.
 - Un guardado que toca varias tablas va en una función de la base, como `save_visit()` o `save_menu_items()`, para que no quede a medias.
