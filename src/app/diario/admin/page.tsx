@@ -35,6 +35,7 @@ async function Panel() {
     <>
       <UsersLink />
       <SharedPhotosLink />
+      <PanelLink href="/diario/admin/estadisticas" title="Estadísticas" summary="Qué completar, qué anunciar y qué busca la gente" />
       <PanelLink href="/diario/admin/insignias" title="Insignias" summary="Las que se ganan en el diario: reglas, fechas y dibujos" />
       <PanelLink href="/diario/admin/niveles" title="Niveles" summary="Qué incluye Básico, Plus y Pro" />
       <AdminOverview cafes={cafes} now={toLocalMoment(new Date(), APP_TIME_ZONE)} />

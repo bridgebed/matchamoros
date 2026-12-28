@@ -19,3 +19,32 @@ export function toCountableSearch(text: string): string | null {
   if (/@|:\/\/|www\./.test(term) || term.replace(/\D/g, "").length > MAX_DIGITS) return null;
   return term;
 }
+
+/** Cuántas veces se buscó un texto o se usó un filtro en un día. */
+export interface DailySearch {
+  event: SearchEvent;
+  term: string;
+  total: number;
+}
+
+export interface TermTotal {
+  term: string;
+  label: string;
+  total: number;
+}
+
+/** Junta los días, de más a menos veces. */
+export function rankTerms(searches: readonly DailySearch[], event: SearchEvent): TermTotal[] {
+  const totals = new Map<string, number>();
+  for (const s of searches) if (s.event === event) totals.set(s.term, (totals.get(s.term) ?? 0) + s.total);
+  return [...totals]
+    .map(([term, total]) => ({ term, label: term, total }))
+    .sort((a, b) => b.total - a.total || a.term.localeCompare(b.term, "es"));
+}
+
+/** Los filtros más usados, con su nombre actual. Se omiten los que ya no existen. */
+export const rankFilters = (searches: readonly DailySearch[], filters: readonly { id: string; label: string }[]): TermTotal[] =>
+  rankTerms(searches, "filter").flatMap((t) => {
+    const filter = filters.find((f) => f.id === t.term);
+    return filter ? [{ ...t, label: filter.label }] : [];
+  });
