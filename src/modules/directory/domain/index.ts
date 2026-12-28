@@ -1,4 +1,5 @@
 // Dominio puro del directorio.
+export { otherBranches } from "./branches";
 export { buildFilters, isOpenNow, passesFilters, type FilterSpec } from "./filters";
 export { directionsLinks, distanceKm, formatDistance } from "./geo";
 export { LUCKY_RADIUS_KM, pickLucky } from "./lucky";

@@ -1,3 +1,4 @@
+import { loadBrands } from "@/modules/brands/server";
 import { DEFAULT_BRANDING, limitToPlan } from "@/modules/cafe-style/domain";
 import { loadBranding } from "@/modules/cafe-style/server";
 import { loadSpecialDays } from "@/modules/cafes/server";
@@ -21,7 +22,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
   async load(): Promise<DirectoryData> {
     // Con un día de margen: el caché dura horas y la fecha exacta se evalúa en el navegador.
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays, branding, plans, ratings] = await Promise.all([
+    const [cafes, items, prices, photos, attributes, categories, happenings, specialDays, branding, plans, ratings, brands] = await Promise.all([
       this.db
         .from("cafes")
         .select(
@@ -76,6 +77,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
       loadBranding(this.db),
       loadPlans(this.db),
       loadCafeRatings(this.db),
+      loadBrands(this.db),
     ]);
 
     for (const r of [cafes, items, prices, photos, attributes, categories, happenings]) {
@@ -118,6 +120,7 @@ export class SupabaseDirectoryRepository implements DirectoryReader {
                 .map((p) => ({ sizeLabel: p.size_label ?? "", priceMxn: Number(p.price_mxn) }))
                 .sort((a, b) => a.priceMxn - b.priceMxn),
             })),
+          brandId: brands?.get(c.id)?.id ?? null,
           branding: limitToPlan(branding.get(c.id) ?? DEFAULT_BRANDING, planOf(plans, c.id)),
           featured: isFeatured(plans, c.id),
           photos: (photos.data ?? [])

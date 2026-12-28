@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackToDirectory, LiveCafeProfile, ProfileCover } from "@/modules/directory";
+import { otherBranches } from "@/modules/directory/domain";
 import { loadDirectory, serverNow } from "@/modules/directory/server";
 import { LoyaltyStrip } from "@/modules/loyalty";
 import { loadLoyaltyPrograms } from "@/modules/loyalty/server";
@@ -74,6 +75,7 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
       <TrackView cafeId={cafe.id} />
       <LiveCafeProfile
         cafe={cafe}
+        branches={otherBranches(cafe, data.cafes)}
         serverNow={serverNow()}
         attributes={data.attributes}
         categories={data.categories}

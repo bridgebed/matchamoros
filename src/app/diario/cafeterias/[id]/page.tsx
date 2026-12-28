@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { BranchEditor } from "@/modules/brands";
+import { describeBranches } from "@/modules/brands/domain";
 import { PageEditor, StyleEditor } from "@/modules/cafe-style";
 import { describePage, describeStyle, limitToPlan } from "@/modules/cafe-style/domain";
 import {
@@ -99,7 +101,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
       </PageShell>
     );
   }
-  const { cafe, definitions, schedules, categories, items, photos, visits, happenings, happeningKinds, savedStyle, plans, dailyStats, team } = result.data;
+  const { cafe, definitions, schedules, categories, items, photos, visits, happenings, happeningKinds, savedStyle, plans, dailyStats, team, branches } = result.data;
   if (!cafe) notFound();
 
   const markedAttributes = definitions.filter((d) => isMarked(cafe.attributes[d.key]));
@@ -236,6 +238,11 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
               <Suspense fallback={null}>
                 <CafeManagersLink cafeId={cafe.id} />
               </Suspense>
+              {branches ? (
+                <SheetRow title="Sucursales" summary={describeBranches(branches)}>
+                  <BranchEditor cafe={cafe} options={branches} />
+                </SheetRow>
+              ) : null}
               {plans && plans.plans.length > 1 ? (
                 <section className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-soft">
                   <PlanPicker cafeId={cafe.id} plans={plans.plans} current={plan.key} />

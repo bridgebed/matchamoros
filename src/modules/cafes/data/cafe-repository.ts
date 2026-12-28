@@ -8,6 +8,7 @@ export interface CafeSummary {
   slug: string;
   name: string;
   neighborhood: string | null;
+  instagram: string | null;
   status: CafeStatus;
   isPublished: boolean;
   lat: number | null;

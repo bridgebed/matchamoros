@@ -47,7 +47,7 @@ export class SupabaseCafeRepository implements CafeRepository {
   async listForAdmin(): Promise<CafeSummary[]> {
     const { data, error } = await this.db
       .from("cafes")
-      .select("id, slug, name, neighborhood, status, is_published, lat, lng, updated_at")
+      .select("id, slug, name, neighborhood, instagram, status, is_published, lat, lng, updated_at")
       .order("name");
     if (error) throw toRepositoryError(error, "No se pudieron cargar las cafeterías");
     return data.map((c) => ({
@@ -55,6 +55,7 @@ export class SupabaseCafeRepository implements CafeRepository {
       slug: c.slug,
       name: c.name,
       neighborhood: c.neighborhood,
+      instagram: c.instagram,
       status: c.status,
       isPublished: c.is_published,
       lat: c.lat,
