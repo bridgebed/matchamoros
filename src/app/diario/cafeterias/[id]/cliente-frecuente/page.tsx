@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { CounterSign, DeskSummary, LoyaltyCard, ProgramEditor } from "@/modules/loyalty";
-import { getLoyaltyRepository } from "@/modules/loyalty/server";
+import { getLoyaltyRepository, isLoyaltyOpen } from "@/modules/loyalty/server";
 import { JOURNAL_HOME } from "@/shared/lib/config";
 import { loadOrError } from "@/shared/lib/errors";
 import { AppLink } from "@/shared/ui/app-link";
@@ -43,9 +43,18 @@ async function Desk({ params }: Pick<PageProps<"/diario/cafeterias/[id]/cliente-
   if (!desk) redirect(JOURNAL_HOME);
 
   const { program, cafe } = desk;
+  const open = await isLoyaltyOpen();
   const editor = <ProgramEditor cafeId={id} cafeName={cafe.name} program={program} campaigns={desk.campaigns} />;
   return (
     <PageShell title="Cliente frecuente" eyebrow={cafe.name} back={back}>
+      {open ? null : (
+        <Card>
+          <p className="font-extrabold">Las tarjetas abren muy pronto.</p>
+          <p className="mt-1 text-forest">
+            {desk.allowed ? "Deja lista la tuya desde ahora. " : ""}Los sellos y el letrero para la barra aparecen aquí cuando abran.
+          </p>
+        </Card>
+      )}
       {desk.allowed ? null : (
         <>
           <Card>
@@ -59,13 +68,15 @@ async function Desk({ params }: Pick<PageProps<"/diario/cafeterias/[id]/cliente-
       )}
       {program ? (
         <>
-          <AppLink
-            href={`/diario/cafeterias/${id}/cliente-frecuente/sellar`}
-            className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-forest text-lg font-extrabold text-paper"
-          >
-            <QrIcon />
-            {desk.allowed ? "Dar un sello" : "Entregar un premio"}
-          </AppLink>
+          {open ? (
+            <AppLink
+              href={`/diario/cafeterias/${id}/cliente-frecuente/sellar`}
+              className="flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-forest text-lg font-extrabold text-paper"
+            >
+              <QrIcon />
+              {desk.allowed ? "Dar un sello" : "Entregar un premio"}
+            </AppLink>
+          ) : null}
           {desk.allowed && !cafe.isVisible ? <p className="text-clay-deep">Los clientes la verán cuando la cafetería esté publicada en el directorio.</p> : null}
           <DeskSummary desk={desk} />
           {desk.allowed ? (
@@ -73,9 +84,11 @@ async function Desk({ params }: Pick<PageProps<"/diario/cafeterias/[id]/cliente-
               <SheetRow title="Tu tarjeta" summary={program.isActive ? `${program.goal} visitas: ${program.reward}` : "En pausa"}>
                 {editor}
               </SheetRow>
-              <SheetRow title="Letrero para la barra" summary="El QR con el que sacan su tarjeta">
-                <CounterSign slug={cafe.slug} cafeName={cafe.name} />
-              </SheetRow>
+              {open ? (
+                <SheetRow title="Letrero para la barra" summary="El QR con el que sacan su tarjeta">
+                  <CounterSign slug={cafe.slug} cafeName={cafe.name} />
+                </SheetRow>
+              ) : null}
             </>
           ) : null}
         </>

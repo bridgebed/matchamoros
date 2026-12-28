@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/shared/lib/motion";
 import { CardShadow, RubberStamp } from "./card-art";
 
@@ -34,6 +34,7 @@ export function FlipCard({
   const tool = useRef<HTMLSpanElement>(null);
   const turn = useRef(0);
   const drag = useRef<{ x: number; y: number; far: number } | null>(null);
+  const entered = useRef(false);
   const [flipped, setFlipped] = useState(false);
 
   /** La posición va directo al estilo: con estado de React, cada movimiento del dedo volvería a pintar la tarjeta. */
@@ -75,13 +76,19 @@ export function FlipCard({
     else pose(0, 0, 600);
   }
 
+  const showFront = useEffectEvent(() => flip());
+
   // Antes de pintar: así el sello nuevo no se alcanza a ver puesto.
   useLayoutEffect(() => {
+    const start = entered.current ? 0 : START_MS;
+    entered.current = true;
     const seen = swapSeenStamps(cafeId, stamps);
     if (seen === null || stamps <= seen || prefersReducedMotion()) return;
     if (!scene.current || !card.current || !tool.current) return;
+    // Volteada, el sello caería sobre el reverso: mejor regresarla para que se vea puesto.
+    if (turn.current % 360 !== 0) return showFront();
     const parts = { scene: scene.current, card: card.current, tool: tool.current };
-    for (let i = 0; seen + i < stamps; i++) dropStamp(parts, seen + i + 1, START_MS + i * NEXT_MS);
+    for (let i = 0; seen + i < stamps; i++) dropStamp(parts, seen + i + 1, start + i * NEXT_MS);
   }, [cafeId, stamps]);
 
   return (
