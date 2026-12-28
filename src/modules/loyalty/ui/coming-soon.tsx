@@ -5,7 +5,7 @@ import { APP_NAME } from "@/shared/lib/config";
 import { AppLink } from "@/shared/ui/app-link";
 import { COLOR_STYLES, RubberStamp } from "./card-art";
 import { LoyaltyCard } from "./loyalty-card";
-import { RewardTicket } from "./reward-ticket";
+import { TearTicket } from "./tear-ticket";
 
 /** Lo que dice el sello según cuántos lleva puestos; al último le toca el vale. */
 const WHISPERS = [
@@ -15,14 +15,22 @@ const WHISPERS = [
   "Tres. Vas a la mitad.",
   "Cuatro. Ya huele a café.",
   "¡Uno más y la llenas!",
-  "¡La llenaste! Toca el sello para empezar otra.",
+  "¡La llenaste! Pasa el dedo por la línea del vale.",
 ];
+const REDEEMED = "Canjeado. ¿Otro? Toca el sello.";
 const GOAL = WHISPERS.length - 1;
 
 /** Anuncio mientras las tarjetas no abren, con una de muestra que sí se voltea y se sella. No guarda nada en la base. */
 export function ComingSoon() {
   const [stamps, setStamps] = useState(0);
+  const [torn, setTorn] = useState(false);
   const full = stamps === GOAL;
+
+  function press() {
+    setTorn(false);
+    setStamps(full ? 0 : stamps + 1);
+  }
+
   return (
     <>
       <section>
@@ -37,7 +45,10 @@ export function ComingSoon() {
       />
 
       {full ? (
-        <RewardTicket
+        <TearTicket
+          cut={torn}
+          onTear={() => setTorn(true)}
+          cutLabel="Canjeado"
           title="Te ganaste"
           label="Un cafecito imaginario"
           detail="Este es de mentiritas. Los de verdad llegan pronto."
@@ -47,12 +58,12 @@ export function ComingSoon() {
 
       <div className="flex items-center justify-between gap-4 pl-1">
         <p role="status" className="font-hand text-2xl leading-tight">
-          {WHISPERS[stamps]}
+          {torn ? REDEEMED : WHISPERS[stamps]}
         </p>
         <button
           type="button"
           aria-label={full ? "Empezar otra tarjeta" : "Poner un sello de muestra"}
-          onClick={() => setStamps(full ? 0 : stamps + 1)}
+          onClick={press}
           className={`shrink-0 rounded-2xl px-3 py-1 transition duration-200 ease-spring active:translate-y-2 motion-reduce:transition-none ${COLOR_STYLES.forest.tint}`}
         >
           <RubberStamp className="w-14" />
