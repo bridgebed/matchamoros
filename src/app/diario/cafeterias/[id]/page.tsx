@@ -76,17 +76,23 @@ export default function EditCafePage({ params, searchParams }: PageProps<"/diari
  * Ficha viva: cómo se verá en el directorio, cuánto le falta y un renglón por cada parte.
  * Cada renglón resume lo capturado, dice qué le falta y abre su editor en una hoja.
  * `?falta=horario` (desde la lista filtrada) abre esa hoja al llegar y regresa a la misma lista.
+ * `?desde=estadisticas` regresa a las estadísticas del panel y, si no se pidió otra hoja, abre las suyas.
  * La usan el administrador y los encargados de la cafetería; estos no ven lo que es del administrador.
  */
 async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeterias/[id]">) {
-  const [{ id }, { falta }] = await Promise.all([params, searchParams]);
+  const [{ id }, { falta, desde }] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
 
   const permission = await loadOrError(() => getCafeRole(id));
   if (permission.error === null && !permission.data) redirect(JOURNAL_HOME);
   const admin = permission.data === "admin";
   const wanted = PROFILE_GAPS.find((g) => g.key === falta);
-  const back = admin ? { href: `/diario/cafeterias${wanted ? `?falta=${wanted.key}` : ""}`, label: "Mis cafeterías" } : { href: JOURNAL_HOME, label: "Mi diario" };
+  const fromStats = admin && desde === "estadisticas";
+  const back = !admin
+    ? { href: JOURNAL_HOME, label: "Mi diario" }
+    : fromStats
+      ? { href: "/diario/admin/estadisticas", label: "Estadísticas" }
+      : { href: `/diario/cafeterias${wanted ? `?falta=${wanted.key}` : ""}`, label: "Mis cafeterías" };
 
   const now = toLocalMoment(new Date(), APP_TIME_ZONE);
   const today = now.date;
@@ -132,7 +138,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
         back={<BackLink href={back.href} label={back.label} />}
         aside={admin ? <PublishSwitch cafeId={cafe.id} isPublished={cafe.isPublished} /> : null}
       >
-        <SheetFlow initialId={wanted && progress.gaps.includes(wanted.key) ? wanted.part : null}>
+        <SheetFlow initialId={wanted ? (progress.gaps.includes(wanted.key) ? wanted.part : null) : fromStats ? "estadisticas" : null}>
           <CafePreviewCard
             name={cafe.name}
             neighborhood={cafe.neighborhood}
@@ -223,7 +229,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
               summary="Su tarjeta, los sellos y los premios"
             />
             {stats ? (
-              <SheetRow title="Estadísticas" summary={describeStats(stats)}>
+              <SheetRow id="estadisticas" title="Estadísticas" summary={describeStats(stats)}>
                 <StatsPanel summary={stats} />
               </SheetRow>
             ) : null}
