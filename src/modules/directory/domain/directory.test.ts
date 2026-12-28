@@ -83,6 +83,20 @@ const f = (id: string) => filters.find((x) => x.id === id)!;
 const query = (over: Partial<Parameters<typeof runDirectoryQuery>[1]> = {}) =>
   runDirectoryQuery(all, { text: "", filters: [], origin: CENTER, maxKm: null, now: wednesday10am, ...over });
 
+describe("otherBranches", () => {
+  const here = cafe({ slug: "aqui", brandId: "m" });
+  const near = cafe({ slug: "cerca", brandId: "m", lat: CENTER.lat + 0.01 });
+  const far = cafe({ slug: "lejos", brandId: "m", lat: CENTER.lat + 0.05 });
+  const single = cafe({ slug: "sola" });
+
+  it("junta las de la misma marca, de la más cercana a la más lejana", () => {
+    expect(otherBranches(here, [far, single, here, near]).map((c) => c.slug)).toEqual(["cerca", "lejos"]);
+  });
+  it("no junta las que no tienen marca", () => {
+    expect(otherBranches(single, [single, cafe({ slug: "otra" })])).toEqual([]);
+  });
+});
+
 describe("geo", () => {
   it("mide distancias reales", () => {
     expect(distanceKm(CENTER, { lat: 25.9017, lng: -97.4975 })).toBeCloseTo(3.6, 1);
@@ -251,19 +265,5 @@ describe("productos de temporada", () => {
   it("no se adelanta la tarde anterior", () => {
     expect(find(toLocalMoment(new Date("2026-12-16T02:00:00Z"), "America/Matamoros"))).toHaveLength(0);
     expect(find(toLocalMoment(new Date("2026-12-16T06:00:00Z"), "America/Matamoros"))).toHaveLength(1);
-  });
-});
-
-describe("otherBranches", () => {
-  const here = cafe({ slug: "aqui", brandId: "m" });
-  const near = cafe({ slug: "cerca", brandId: "m", lat: CENTER.lat + 0.01 });
-  const far = cafe({ slug: "lejos", brandId: "m", lat: CENTER.lat + 0.05 });
-  const single = cafe({ slug: "sola" });
-
-  it("junta las de la misma marca, de la más cercana a la más lejana", () => {
-    expect(otherBranches(here, [far, single, here, near]).map((c) => c.slug)).toEqual(["cerca", "lejos"]);
-  });
-  it("no junta las que no tienen marca", () => {
-    expect(otherBranches(single, [single, cafe({ slug: "otra" })])).toEqual([]);
   });
 });
