@@ -33,7 +33,9 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+        # Con `-h localhost`: al iniciar, la imagen levanta un servidor temporal que solo atiende por
+        # socket y luego lo apaga; sin esto, las pruebas podían arrancar justo antes de ese apagado.
+        options: --health-cmd "pg_isready -h localhost -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       PGHOST: localhost
       PGUSER: postgres
