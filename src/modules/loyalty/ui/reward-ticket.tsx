@@ -17,7 +17,8 @@ export function RewardTicket({
   cutLabel?: string;
 }) {
   return (
-    <section className="grid grid-cols-[1fr_6.25rem] text-clay-ink drop-shadow-[0_6px_10px_rgb(47_69_53/0.22)] motion-safe:animate-drop-in">
+    // Recorta en la orilla de la pantalla: el talón cortado sale de ella y, aunque ya no se ve, dejaría la página más ancha.
+    <section className="-mx-5 grid grid-cols-[1fr_6.25rem] overflow-x-clip px-5 text-clay-ink drop-shadow-[0_6px_10px_rgb(47_69_53/0.22)] motion-safe:animate-drop-in">
       <div className="cartulina boleto-izq relative flex flex-col gap-1 rounded-l-xl bg-clay py-5 pl-5 pr-6">
         <p className={`text-sm font-bold ${cut ? "invisible" : ""}`}>{title}</p>
         <h2 className="font-serif text-2xl font-semibold leading-tight">{label}</h2>
