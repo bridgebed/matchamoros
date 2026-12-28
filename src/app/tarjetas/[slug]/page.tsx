@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { GoogleButton, JoinForm, LoyaltyCard, RewardTicket } from "@/modules/loyalty";
 import { describeProgram, programTerms, visits, type CustomerCard } from "@/modules/loyalty/domain";
-import { getLoyaltyRepository, isGoogleEnabled, loadLoyaltyPrograms } from "@/modules/loyalty/server";
+import { getLoyaltyRepository, isGoogleEnabled, isLoyaltyOpen, loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { formatShortDate, toLocalInputValue } from "@/shared/lib/datetime";
 import { loadOrError } from "@/shared/lib/errors";
@@ -41,6 +42,7 @@ export default function CardPage({ params }: PageProps<"/tarjetas/[slug]">) {
 }
 
 async function CustomerCardScreen({ params }: Pick<PageProps<"/tarjetas/[slug]">, "params">) {
+  if (!(await isLoyaltyOpen())) redirect(BACK.href);
   const { slug } = await params;
   const [programs, google] = await Promise.all([loadLoyaltyPrograms(), isGoogleEnabled()]);
   const { data: auth } = await (await createClient()).auth.getClaims();

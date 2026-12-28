@@ -5,8 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { RepositoryError, type ActionResult } from "@/shared/lib/errors";
 import { createClient } from "@/shared/lib/supabase/server";
+import { isLoyaltyOpen } from "../data";
 import { SupabaseLoyaltyRepository } from "../data/supabase-loyalty-repository";
 import { customerNameSchema } from "../domain";
+
+const NOT_OPEN = "Las tarjetas abren muy pronto. Todavía no se puede sacar una.";
 
 /**
  * Crea la tarjeta. A quien no tiene sesión le abre una sin correo ni contraseña, y solo
@@ -15,6 +18,8 @@ import { customerNameSchema } from "../domain";
 export async function joinProgram(cafeId: string, slug: string, name: string): Promise<ActionResult> {
   const parsed = z.object({ cafeId: z.uuid(), slug: z.string().min(1), name: customerNameSchema }).safeParse({ cafeId, slug, name });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisa tu nombre." };
+
+  if (!(await isLoyaltyOpen())) return { ok: false, error: NOT_OPEN };
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -35,7 +40,7 @@ export async function joinProgram(cafeId: string, slug: string, name: string): P
 }
 
 function signInMessage({ code, status }: { code?: string; status?: number }): string {
-  if (code === "anonymous_provider_disabled") return "Las tarjetas todavía no están activadas. Avísale a la cafetería.";
+  if (code === "anonymous_provider_disabled") return NOT_OPEN;
   if (status === 429) return "Mucha gente está sacando su tarjeta en esta red. Intenta con tus datos móviles o en unos minutos.";
   return "No se pudo crear tu tarjeta. Intenta de nuevo.";
 }

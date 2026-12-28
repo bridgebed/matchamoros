@@ -1,3 +1,4 @@
+export { ComingSoon } from "./ui/coming-soon";
 export { GoogleButton } from "./ui/google-button";
 export { JoinForm } from "./ui/join-form";
 export { LoyaltyCard } from "./ui/loyalty-card";

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signOut } from "@/modules/auth";
-import { GoogleButton, MyCards, ProgramList } from "@/modules/loyalty";
-import { getLoyaltyRepository, isGoogleEnabled, loadLoyaltyPrograms } from "@/modules/loyalty/server";
+import { ComingSoon, GoogleButton, MyCards, ProgramList } from "@/modules/loyalty";
+import { getLoyaltyRepository, isGoogleEnabled, isLoyaltyOpen, loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { loadOrError } from "@/shared/lib/errors";
 import { createClient } from "@/shared/lib/supabase/server";
 import { LoadError } from "@/shared/ui/load-error";
@@ -22,6 +22,7 @@ export default function CardsPage({ searchParams }: PageProps<"/tarjetas">) {
 }
 
 async function Cards({ searchParams }: Pick<PageProps<"/tarjetas">, "searchParams">) {
+  if (!(await isLoyaltyOpen())) return <ComingSoon />;
   const [{ google: googleResult }, programs, google] = await Promise.all([searchParams, loadLoyaltyPrograms(), isGoogleEnabled()]);
   const { data: auth } = await (await createClient()).auth.getClaims();
   const anonymous = auth?.claims.is_anonymous === true;
