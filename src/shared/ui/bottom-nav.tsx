@@ -24,7 +24,10 @@ const isActive = (pathname: string, href: string) =>
  * Vive en el layout raíz para que no se vuelva a crear en cada página y la pastilla pueda deslizarse.
  */
 export function BottomNav() {
-  return <NavBar pathname={usePathname()} />;
+  const pathname = usePathname();
+  // Vercel regenera la portada como "/index". Sin esto, su HTML llega sin sección elegida y, como
+  // React no corrige las clases al hidratar, la pastilla se queda invisible en todas las pantallas.
+  return <NavBar pathname={pathname === "/index" ? "/" : pathname} />;
 }
 
 /**
