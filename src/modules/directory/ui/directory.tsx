@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toLocalMoment, type LocalMoment } from "@/modules/cafes/domain";
+import { SuggestCafe } from "@/modules/suggestions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { Collapse } from "@/shared/ui/collapse";
 import { CrosshairIcon, DiceIcon, ListIcon, MapIcon } from "@/shared/ui/icons";
@@ -206,6 +207,10 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
             ))}
           </ul>
         )}
+        {/* En el celular deja libre lo que tapan los botones flotantes. */}
+        <div className="mb-12 flex flex-col lg:mb-0">
+          <SuggestCafe search={results.length === 0 ? text.trim() : ""} />
+        </div>
       </div>
 
       {/* Mapa: pantalla completa en el celular (vista de mapa); columna fija en escritorio. */}

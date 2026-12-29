@@ -31,7 +31,7 @@ select tests.expect('funciones security definer abiertas al público', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
 ), 'cafe_has_feature cafe_is_visible cafe_ratings handle_new_user is_admin list_loyalty_programs manages_cafe'
-  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open suggest_change track_cafe_event track_search');
+  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open suggest_cafe suggest_change track_cafe_event track_search');
 
 select tests.expect('funciones security definer abiertas solo con sesión', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
@@ -323,6 +323,38 @@ select tests.rows('público', 'no pasa de 40 al día en todo el sitio',
   $q$select public.suggest_change(tests.cafe('uno'), 'other', 'texto ' || g) from generate_series(1, 9) g; select * from tests.suggestions()$q$, 40);
 update public.cafe_suggestions set created_at = now() - interval '100 days', reviewed_at = now() - interval '91 days' where status = 'done';
 select tests.rows('público', 'al mandar una se borran las revisadas hace más de 90 días', tests.suggest('uno', 'closed', null) || 'select * from tests.suggestions()', 2);
+
+-- Cafeterías sugeridas: igual que las sugerencias -----------------------------------------------------
+insert into public.new_cafe_suggestions (name, area, instagram) values ('Café Nube', 'Centro', 'cafe.nube');
+select tests.rows(who, 'cafeterías sugeridas que ve', 'select * from public.new_cafe_suggestions', wanted)
+from (values ('admin', 1), ('encargado', 0), ('usuario', 0), ('pendiente', 0), ('cliente', 0)) v (who, wanted);
+select tests.denied('público', 'no lee las cafeterías sugeridas', 'select * from public.new_cafe_suggestions');
+select tests.rows(who, 'cafeterías sugeridas que revisa', $q$update public.new_cafe_suggestions set status = 'done', reviewed_at = now()$q$, wanted)
+from (values ('admin', 1), ('encargado', 0), ('usuario', 0), ('cliente', 0)) v (who, wanted);
+select tests.denied(who, 'no cambia una cafetería sugerida', $q$update public.new_cafe_suggestions set name = 'xx'$q$)
+from unnest(array['admin', 'encargado', 'público']) who;
+select tests.denied(who, 'no agrega cafeterías sugeridas directo', $q$insert into public.new_cafe_suggestions (name, area) values ('xx', 'xx')$q$)
+from unnest(array['admin', 'usuario', 'cliente', 'público']) who;
+
+create function tests.new_cafes() returns setof public.new_cafe_suggestions language sql stable security definer
+as $$ select * from public.new_cafe_suggestions $$;
+create function tests.suggest_cafe(p_name text, p_area text, p_instagram text) returns text language sql stable
+as $$ select format('select public.suggest_cafe(%L, %L, %L);', p_name, p_area, p_instagram) $$;
+select tests.rows(who, 'sugiere una cafetería', tests.suggest_cafe('  Dos   Lunas ', 'Jardín', ' ') || $q$select * from tests.new_cafes() where name = 'Dos Lunas' and instagram is null$q$, 1)
+from unnest(array['público', 'cliente', 'usuario', 'encargado']) who;
+select tests.rows('público', 'la misma cafetería no se repite, otra zona sí', tests.suggest_cafe('café nube', 'centro', null) || tests.suggest_cafe('Café Nube', 'Jardín', null) || 'select * from tests.new_cafes()', 2);
+select tests.denied('público', 'no sugiere una cafetería ' || label, tests.suggest_cafe(name, area, instagram), code)
+from (values
+  ('con enlace', 'https://x.mx', 'Centro', null, 'P0001'), ('sin nombre', ' ', 'Centro', null, '23514'), ('sin zona', 'Luna', '', null, '23514'),
+  ('con nombre nulo', null, 'Centro', null, '23502'), ('con Instagram inválido', 'Luna', 'Centro', 'a/b', '23514'), ('muy larga', repeat('x', 81), 'Centro', null, '23514')
+) v (label, name, area, instagram, code);
+select tests.rows('público', 'no pasa de 20 cafeterías al día',
+  $q$select public.suggest_cafe('Café ' || g, 'Centro', null) from generate_series(1, 25) g; select * from tests.new_cafes()$q$, 20);
+insert into public.new_cafe_suggestions (name, area, created_at) select 'Vieja ' || g, 'Centro', now() - interval '3 days' from generate_series(1, 38) g;
+select tests.rows('público', 'no pasa de 40 cafeterías sin revisar',
+  $q$select public.suggest_cafe('Café ' || g, 'Centro', null) from generate_series(1, 5) g; select * from tests.new_cafes()$q$, 40);
+update public.new_cafe_suggestions set status = 'done', reviewed_at = now() - interval '91 days' where name like 'Vieja%';
+select tests.rows('público', 'al sugerir otra se borran las revisadas hace más de 90 días', tests.suggest_cafe('Luna', 'Centro', null) || 'select * from tests.new_cafes()', 2);
 
 -- Al bajar de nivel se pierde lo que ese nivel incluía.
 update public.cafe_plans set plan_key = 'basico';

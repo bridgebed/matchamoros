@@ -16,6 +16,10 @@ export type SuggestionTopic = (typeof SUGGESTION_TOPICS)[number]["key"];
 
 export const MAX_SUGGESTION = 300;
 
+/** Las sugerencias las escribe cualquiera: sin enlaces no sirven para anunciarse. */
+export const hasNoLinks = (text: string) => !/:\/\/|www\./i.test(text);
+export const NO_LINKS = "No se pueden mandar enlaces";
+
 /** Lo que manda la gente; la base repite estas reglas (`suggest_change`). */
 export const suggestionSchema = z
   .object({
@@ -24,7 +28,7 @@ export const suggestionSchema = z
       .string()
       .trim()
       .max(MAX_SUGGESTION, `Máximo ${MAX_SUGGESTION} letras`)
-      .refine((m) => !/:\/\/|www\./i.test(m), "No se pueden mandar enlaces"),
+      .refine(hasNoLinks, NO_LINKS),
   })
   .refine((s) => s.topic === "closed" || s.message !== "", { path: ["message"], error: "Cuéntanos qué hay que cambiar" })
   .transform((s) => ({ ...s, message: s.message || null }));
