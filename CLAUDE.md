@@ -32,7 +32,7 @@ Para iterar basta con lint, typecheck y las pruebas del módulo que tocaste; cor
 | --- | --- | --- |
 | Descubrir (inicio) | `(public)/` | `directory` |
 | Directorio: lista, mapa, filtros | `directorio/` | `directory` |
-| Ficha pública | `c/[slug]/` | `directory`, `cafe-style` |
+| Ficha pública | `c/[slug]/` | `directory`, `cafe-style`, `suggestions` |
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal`, `badges` |
 | Lista, alta e importación de cafeterías | `diario/cafeterias/(catalogo)/` | `cafes`, `admin` |
 | Ficha para editar | `diario/cafeterias/[id]/` | `cafes` y casi todos los demás |

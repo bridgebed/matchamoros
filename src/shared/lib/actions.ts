@@ -40,16 +40,23 @@ export function validationError(error: z.ZodError): ActionResult<never> {
   return { ok: false, error: "Revisa los campos marcados.", fieldErrors };
 }
 
-/** Envuelve una acción y convierte errores conocidos en ActionResult (DRY). */
-export async function runAction<T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+/** Acción que cualquiera puede usar, sin sesión: solo convierte errores conocidos en ActionResult. */
+export async function runPublicAction<T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   try {
-    await requireSession();
     return await work();
   } catch (error) {
     if (error instanceof RepositoryError) return { ok: false, error: error.message };
     console.error(error);
     return { ok: false, error: "Algo salió mal. Intenta de nuevo." };
   }
+}
+
+/** Envuelve una acción: revisa la sesión y convierte errores conocidos en ActionResult (DRY). */
+export function runAction<T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  return runPublicAction(async () => {
+    await requireSession();
+    return work();
+  });
 }
 
 /**
