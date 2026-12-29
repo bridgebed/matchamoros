@@ -31,6 +31,11 @@ export const useSheetFlow = () => useContext(SheetFlowContext);
 /** Deja que otra parte de la pantalla abra un `SheetRow`, y recorrer varios de corrido. `initialId` abre uno al llegar. */
 export function SheetFlow({ initialId = null, children }: { initialId?: string | null; children: ReactNode }) {
   const [state, setState] = useState<FlowState>({ ...CLOSED, openId: initialId });
+  // Next conserva la pantalla al salir: si se vuelve a llegar con un enlace que pide una hoja, hay que abrirla otra vez.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- el efecto corre de nuevo cuando la pantalla reaparece
+    if (initialId) setState({ ...CLOSED, openId: initialId });
+  }, [initialId]);
   // Un guardado puede terminar cuando su hoja ya se cerró o se saltó: solo cuenta si sigue abierta.
   const live = useRef(state);
   useEffect(() => {

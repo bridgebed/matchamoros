@@ -1,5 +1,6 @@
 import "server-only";
 import { refresh } from "next/cache";
+import { cache } from "react";
 import { z } from "zod";
 import { invalidateDirectory } from "./cache-tags";
 import { RepositoryError, toRepositoryError, type ActionResult } from "./errors";
@@ -23,13 +24,13 @@ export async function isAdmin(): Promise<boolean> {
 /** Qué puede hacer quien tiene la sesión: solo "admin" y "member" usan el diario. */
 export type Access = "admin" | "member" | "pending" | "blocked";
 
-/** Acceso de la sesión actual; `null` si no hay sesión. */
-export async function getAccess(): Promise<Access | null> {
+/** Acceso de la sesión actual; `null` si no hay sesión. Se pregunta una sola vez por visita. */
+export const getAccess = cache(async (): Promise<Access | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_access");
   if (error) throw toRepositoryError(error, "No se pudo revisar tu acceso");
   return data as Access | null;
-}
+});
 
 export function validationError(error: z.ZodError): ActionResult<never> {
   const fieldErrors: Record<string, string[]> = {};

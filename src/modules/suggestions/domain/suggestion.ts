@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ProfilePart } from "@/modules/cafes/domain";
+import { editCafeHref, type ProfilePart } from "@/modules/cafes/domain";
 import { groupBy } from "@/shared/lib/collections";
 
 /** Sobre qué se puede sugerir; la base acepta los mismos. `part` es la hoja de la ficha donde se corrige y `example`, una ayuda para escribir. */
@@ -63,8 +63,7 @@ export const topicOf = (key: string) => SUGGESTION_TOPICS.find((t) => t.key === 
 
 /** Abre la ficha en la hoja que hay que corregir y regresa a las sugerencias. */
 export function editHref({ cafeId, topic }: Pick<Suggestion, "cafeId" | "topic">): string {
-  const { part } = topicOf(topic);
-  return `/diario/cafeterias/${cafeId}?desde=sugerencias${part ? `&abre=${part}` : ""}`;
+  return editCafeHref(cafeId, "sugerencias", topicOf(topic).part);
 }
 
 /** Juntas por cafetería, en el orden en que vienen. */

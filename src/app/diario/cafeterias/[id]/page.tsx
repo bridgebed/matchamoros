@@ -9,6 +9,7 @@ import { describePage, describeStyle, limitToPlan } from "@/modules/cafe-style/d
 import {
   AttributeChips,
   AttributePicker,
+  BackToProfile,
   CafeBasicsForm,
   CafeContactForm,
   CafeLocationForm,
@@ -19,10 +20,10 @@ import {
   SpecialDaysEditor,
 } from "@/modules/cafes";
 import {
+  EDIT_SHEETS,
   isMarked,
   partStatus,
   PROFILE_GAPS,
-  PROFILE_PARTS,
   profileProgress,
   summarizeCafe,
   toLocalMoment,
@@ -79,7 +80,7 @@ export default function EditCafePage({ params, searchParams }: PageProps<"/diari
  * `?falta=horario` (desde la lista filtrada) abre esa hoja al llegar y regresa a la misma lista.
  * `?abre=horario` abre la hoja de esa parte aunque no le falte nada.
  * `?desde=estadisticas` regresa a las estadísticas del panel y, si no se pidió otra hoja, abre las suyas;
- * `?desde=sugerencias`, a las sugerencias.
+ * `?desde=sugerencias`, a las sugerencias, y `?desde=ficha`, a la ficha pública. Arma estos enlaces con `editCafeHref`.
  * La usan el administrador y los encargados de la cafetería; estos no ven lo que es del administrador.
  */
 async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeterias/[id]">) {
@@ -91,7 +92,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
   const admin = permission.data === "admin";
   const wanted = PROFILE_GAPS.find((g) => g.key === falta);
   const fromStats = admin && desde === "estadisticas";
-  const part = PROFILE_PARTS.find((p) => p === abre);
+  const part = EDIT_SHEETS.find((s) => s === abre);
   const back = !admin
     ? { href: JOURNAL_HOME, label: "Mi diario" }
     : fromStats
@@ -132,6 +133,8 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
   const highlightOptions = markedAttributes
     .filter((d) => d.isFilterable)
     .map((d) => ({ key: d.key, icon: d.icon, label: d.type === "boolean" ? d.label : `${d.label}: ${String(cafe.attributes[d.key])}` }));
+  // Si ya no está publicada, no hay ficha pública a dónde regresar.
+  const fromProfile = desde === "ficha" && cafe.isPublished;
   const plan = planOf(plans, cafe.id);
   const shownStyle = limitToPlan({ ...savedStyle.style, logoUrl: savedStyle.logoUrl }, plan);
   const stats = dailyStats && (admin || includes(plan, "stats")) ? summarizeStats(dailyStats, today) : null;
@@ -142,7 +145,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
       <PageShell
         title={cafe.name}
         eyebrow={[cafe.neighborhood, cafe.city].filter(Boolean).join(" · ") || "Ficha de cafetería"}
-        back={<BackLink href={back.href} label={back.label} />}
+        back={fromProfile ? <BackToProfile slug={cafe.slug} /> : <BackLink href={back.href} label={back.label} />}
         aside={admin ? <PublishSwitch cafeId={cafe.id} isPublished={cafe.isPublished} /> : null}
       >
         <SheetFlow initialId={openFirst}>
@@ -156,7 +159,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
             photoUrl={photos[0]?.url ?? null}
             now={now}
           />
-          {cafe.isPublished ? (
+          {cafe.isPublished ? fromProfile ? null : (
             <AppLink href={`/c/${cafe.slug}`} className="-mt-2 self-start font-bold text-forest underline">
               Ver ficha pública
             </AppLink>
@@ -172,7 +175,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
             <SheetRow title="Horario" summary={summary.schedule} {...info("horario")}>
               <HoursEditor cafeId={cafe.id} initial={cafe.hours} copySources={admin ? schedules : []} />
             </SheetRow>
-            <SheetRow title="Días especiales" summary={summary.specialDays || "Festivos y días que cierra o cambia de horario"}>
+            <SheetRow id="dias-especiales" title="Días especiales" summary={summary.specialDays || "Festivos y días que cierra o cambia de horario"}>
               <SpecialDaysEditor cafeId={cafe.id} initial={upcomingSpecialDays(cafe.specialDays, today)} hours={cafe.hours} today={today} />
             </SheetRow>
             <SheetRow title="Fotos" summary={photos.length ? plural(photos.length, "foto", "fotos") : null} {...info("fotos")}>
@@ -204,7 +207,7 @@ async function CafeEditor({ params, searchParams }: PageProps<"/diario/cafeteria
             </SheetRow>
           </Section>
           <Section title="Para anunciar">
-            <SheetRow title="Eventos y promos" summary={describeCurrent(happenings, now) ?? "Una promo, un evento o algo de temporada"}>
+            <SheetRow id="eventos" title="Eventos y promos" summary={describeCurrent(happenings, now) ?? "Una promo, un evento o algo de temporada"}>
               <HappeningEditor cafeId={cafe.id} items={happenings} kinds={happeningKinds} now={now} />
             </SheetRow>
             {admin ? (
