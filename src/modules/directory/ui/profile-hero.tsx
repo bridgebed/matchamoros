@@ -9,7 +9,7 @@ import { PhotoCover } from "./photo-cover";
  * Arranque de la ficha según su plantilla: portada, logotipo, nombre y frase.
  * `children` es lo que sale igual en todas: si está abierto, calificación y cómo llegar.
  */
-export function ProfileHero({ cafe, back, notice, children }: { cafe: DirectoryCafe; back: ReactNode; notice?: ReactNode; children: ReactNode }) {
+export function ProfileHero({ cafe, back, edit, notice, children }: { cafe: DirectoryCafe; back: ReactNode; edit?: ReactNode; notice?: ReactNode; children: ReactNode }) {
   const { logoUrl, seal, tagline, page } = cafe.branding;
   const hasPhoto = cafe.photos.length > 0;
   const cover = hasPhoto ? <PhotoCover slug={cafe.slug} photos={cafe.photos} name={cafe.name} /> : <EmptyCover seal={seal} />;
@@ -17,7 +17,7 @@ export function ProfileHero({ cafe, back, notice, children }: { cafe: DirectoryC
   if (page.template === "vitrina") {
     return (
       <div className="flex flex-col gap-4">
-        <ProfileCover back={back} tall hasPhoto={hasPhoto}>
+        <ProfileCover back={back} edit={edit} tall hasPhoto={hasPhoto}>
           {cover}
           {/* No tapa la portada: las fotos se siguen deslizando debajo. */}
           <header className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-4 bg-linear-to-t from-black/85 via-black/60 to-transparent px-5 pb-6 pt-28 text-white">
@@ -45,7 +45,7 @@ export function ProfileHero({ cafe, back, notice, children }: { cafe: DirectoryC
             <h1 className="font-serif text-5xl font-semibold leading-none wrap-anywhere">{cafe.name}</h1>
             {tagline ? <p className="font-serif text-xl italic leading-snug">{tagline}</p> : null}
           </header>
-          <BackSlot>{back}</BackSlot>
+          <CornerSlots back={back} edit={edit} />
         </div>
         <Facts notice={notice}>{children}</Facts>
         {hasPhoto ? <div className="relative h-64 overflow-hidden rounded-3xl bg-forest lg:h-80">{cover}</div> : null}
@@ -55,7 +55,7 @@ export function ProfileHero({ cafe, back, notice, children }: { cafe: DirectoryC
 
   return (
     <div>
-      <ProfileCover back={back} hasPhoto={hasPhoto}>{cover}</ProfileCover>
+      <ProfileCover back={back} edit={edit} hasPhoto={hasPhoto}>{cover}</ProfileCover>
       <header className="vt-ficha relative mx-0 -mt-10 flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft lg:mx-6">
         {notice}
         <div className="flex items-center gap-4">
@@ -78,19 +78,22 @@ const Facts = ({ notice, children }: { notice?: ReactNode; children: ReactNode }
   </div>
 );
 
-const BackSlot = ({ children }: { children: ReactNode }) => (
-  <div className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))]">{children}</div>
+const CornerSlots = ({ back, edit }: { back: ReactNode; edit?: ReactNode }) => (
+  <>
+    <div className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))]">{back}</div>
+    <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">{edit}</div>
+  </>
 );
 
-/** Marco de la portada: de borde a borde en el celular, con el botón de regresar flotando encima. `hasPhoto` la une con la foto de la lista (photo-morph). */
-export function ProfileCover({ back, tall = false, hasPhoto = false, children }: { back: ReactNode; tall?: boolean; hasPhoto?: boolean; children?: ReactNode }) {
+/** Marco de la portada: de borde a borde en el celular, con los botones de regresar y editar flotando encima. `hasPhoto` la une con la foto de la lista (photo-morph). */
+export function ProfileCover({ back, edit, tall = false, hasPhoto = false, children }: { back: ReactNode; edit?: ReactNode; tall?: boolean; hasPhoto?: boolean; children?: ReactNode }) {
   return (
     <div
       data-cafe-cover={hasPhoto ? "" : undefined}
       className={`relative -mx-5 overflow-hidden rounded-b-[2rem] bg-forest lg:mx-0 lg:rounded-[2rem] ${tall ? "h-[min(34rem,72svh)]" : "h-72 lg:h-96"}`}
     >
       {children}
-      <BackSlot>{back}</BackSlot>
+      <CornerSlots back={back} edit={edit} />
     </div>
   );
 }

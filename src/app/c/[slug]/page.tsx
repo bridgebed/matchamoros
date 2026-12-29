@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { QuickEditMenu } from "@/modules/cafes";
 import { BackToDirectory, LiveCafeProfile, ProfileCover } from "@/modules/directory";
 import { otherBranches } from "@/modules/directory/domain";
 import { loadDirectory, serverNow } from "@/modules/directory/server";
@@ -10,6 +11,7 @@ import { CafeJournalStrip } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { TrackView } from "@/modules/stats";
 import { SuggestChange } from "@/modules/suggestions";
+import { getCafeRole } from "@/modules/users/server";
 import { getAccess } from "@/shared/lib/actions";
 import { loadOrError } from "@/shared/lib/errors";
 import { DiceIcon } from "@/shared/ui/icons";
@@ -81,6 +83,11 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
         attributes={data.attributes}
         categories={data.categories}
         back={<BackToDirectory iconOnly />}
+        edit={
+          <Suspense fallback={null}>
+            <EditMenu cafe={{ id: cafe.id, name: cafe.name }} />
+          </Suspense>
+        }
         notice={
           suerte ? (
             <p role="status" className="flex items-center gap-2 self-start rounded-full bg-clay px-3.5 py-1.5 text-sm font-extrabold text-clay-ink">
@@ -105,6 +112,12 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
       />
     </>
   );
+}
+
+/** Solo para el administrador y sus encargados; si no se puede revisar el permiso, la ficha pública sigue igual. */
+async function EditMenu({ cafe }: { cafe: { id: string; name: string } }) {
+  const { data: role } = await loadOrError(() => getCafeRole(cafe.id));
+  return role ? <QuickEditMenu cafe={cafe} /> : null;
 }
 
 /** Solo para quien usa el diario; si el diario no carga, la ficha pública sigue igual. */

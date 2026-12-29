@@ -2,9 +2,9 @@ import { AppLink } from "./app-link";
 import { ChevronIcon } from "./icons";
 
 /** Renglón del panel que abre su propia pantalla; `count` resalta lo que espera revisión. */
-export function PanelLink({ href, title, summary, count }: { href: string; title: string; summary: string; count?: number | null }) {
+export function PanelLink({ href, title, summary, count, onClick }: { href: string; title: string; summary: string; count?: number | null; onClick?: () => void }) {
   return (
-    <AppLink href={href} className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
+    <AppLink href={href} onClick={onClick} className="flex min-h-16 items-center gap-3 rounded-3xl bg-card p-4 shadow-soft">
       <span className="flex-1">
         <span className="block font-extrabold">{title}</span>
         <span className="text-sm text-forest">{summary}</span>

@@ -167,6 +167,12 @@ export const StarIcon = (p: IconProps) => (
   </Stroke>
 );
 
+export const MoreIcon = (p: IconProps) => (
+  <Stroke strokeWidth={3} {...p}>
+    <path d="M12 5h.01M12 12h.01M12 19h.01" />
+  </Stroke>
+);
+
 export const PencilIcon = (p: IconProps) => (
   <Stroke {...p}>
     <path d="m4 20 1-4L16 5l3 3L8 19ZM14 7l3 3" />

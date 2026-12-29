@@ -78,7 +78,11 @@ export function Sheet({
       },
       prefersReducedMotion() ? 0 : CLOSE_MS,
     );
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      // Se fue a otra pantalla mientras bajaba: se cierra ya, para que no se asome al regresar.
+      dialog.close();
+    };
   }, [open]);
 
   const controls: SheetControls = {

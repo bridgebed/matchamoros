@@ -5,7 +5,7 @@ import { Photo } from "@/shared/ui/photo";
 import type { DirectoryCafe } from "../domain/types";
 import { loadedPhoto } from "./photo-morph";
 
-/** Portada: las fotos se deslizan de lado y un contador dice en cuál vas. */
+/** Portada: las fotos se deslizan de lado y un contador, entre los botones de las esquinas, dice en cuál vas. */
 export function PhotoCover({ slug, photos, name }: { slug: string; photos: DirectoryCafe["photos"]; name: string }) {
   const [placeholder] = useState(() => loadedPhoto(slug));
   const [current, setCurrent] = useState(0);
@@ -33,7 +33,7 @@ export function PhotoCover({ slug, photos, name }: { slug: string; photos: Direc
         ))}
       </div>
       {photos.length > 1 ? (
-        <p className="pointer-events-none absolute right-4 top-[max(1rem,env(safe-area-inset-top))] rounded-full bg-card px-3 py-2 text-xs font-extrabold text-ink shadow-soft">
+        <p className="pointer-events-none absolute left-1/2 top-[max(1rem,env(safe-area-inset-top))] mt-1.5 -translate-x-1/2 rounded-full bg-card px-3 py-2 text-xs font-extrabold text-ink shadow-soft">
           {current + 1} / {photos.length} fotos
         </p>
       ) : null}

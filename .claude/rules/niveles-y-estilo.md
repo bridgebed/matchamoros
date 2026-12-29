@@ -22,3 +22,4 @@ paths:
 - Calificación, estado y cómo llegar no se pueden ocultar.
 
 **Ficha:** qué le falta se define solo en `src/modules/cafes/domain/profile.ts` (`PROFILE_GAPS`); lo usan la ficha, la lista y el panel.
+- Un enlace que abre una hoja de la ficha se arma con `editCafeHref`; las hojas posibles son `EDIT_SHEETS` y el menú de tres puntos de la ficha pública sale de `QUICK_EDITS` (`src/modules/cafes/domain/edit-links.ts`).

@@ -24,7 +24,7 @@ const SPECIAL_DAYS_HORIZON = 30;
 /** La primera va a lo ancho y las demás en pares: con 7 no queda ninguna sola. */
 const MAX_GALLERY = 7;
 
-/** Ficha pública de una cafetería. `notice` va arriba de todo, `loyalty` invita a su tarjeta de cliente frecuente, `journal` es la franja privada del diario y `suggest`, el botón para sugerir cambios. */
+/** Ficha pública de una cafetería. `edit` es el menú de quien puede editarla, `notice` va arriba de todo, `loyalty` invita a su tarjeta de cliente frecuente, `journal` es la franja privada del diario y `suggest`, el botón para sugerir cambios. */
 export function CafeProfile({
   cafe,
   branches,
@@ -32,6 +32,7 @@ export function CafeProfile({
   attributes,
   categories,
   back,
+  edit,
   notice,
   loyalty,
   journal,
@@ -44,6 +45,7 @@ export function CafeProfile({
   attributes: DirectoryAttribute[];
   categories: DirectoryCategory[];
   back: ReactNode;
+  edit?: ReactNode;
   notice?: ReactNode;
   loyalty?: ReactNode;
   journal?: ReactNode;
@@ -175,7 +177,7 @@ export function CafeProfile({
     <article data-cafe-color={cafe.branding.color} className="flex flex-col gap-5">
       {/* Fijo y de lado a lado: el fondo cubre también lo que queda fuera de la columna. */}
       {page.background === "color" ? <div aria-hidden className="fixed inset-0 -z-10 bg-leaf" /> : null}
-      <ProfileHero cafe={cafe} back={back} notice={notice}>
+      <ProfileHero cafe={cafe} back={back} edit={edit} notice={notice}>
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm">
           <span className={`rounded-full px-2.5 py-1 font-extrabold text-ink ${state === "open" ? "bg-leaf" : "bg-cream"}`}>
             {describeOpenState(cafe, now)}

@@ -61,4 +61,5 @@ export {
   type ProfilePart,
   type ProfileProgress,
 } from "./profile";
+export { EDIT_SHEETS, editCafeHref, type EditSheet } from "./edit-links";
 export { summarizeCafe } from "./summaries";
