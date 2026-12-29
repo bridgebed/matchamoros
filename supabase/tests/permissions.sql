@@ -31,7 +31,7 @@ select tests.expect('funciones security definer abiertas al público', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
 ), 'cafe_has_feature cafe_is_visible cafe_ratings handle_new_user is_admin list_loyalty_programs manages_cafe'
-  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open track_cafe_event track_search');
+  ' manages_cafe_file my_access owns_visit owns_visit_file requests_open suggest_change track_cafe_event track_search');
 
 select tests.expect('funciones security definer abiertas solo con sesión', (
   select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p
@@ -289,6 +289,40 @@ insert into public.search_stats (on_date, event, term) values (current_date - 10
 create function tests.old_searches() returns setof public.search_stats language sql stable security definer
 as $$ select * from public.search_stats where term = 'viejo' $$;
 select tests.rows('público', 'al contar se borra lo de hace más de 90 días', $q$select public.track_search('empty', 'chai'); select * from tests.old_searches()$q$, 0);
+
+-- Sugerencias: cualquiera las manda, solo el administrador las lee ----------------------------------
+insert into public.cafe_suggestions (cafe_id, topic, message) values (tests.cafe('uno'), 'hours', 'Abren a las 8');
+select tests.rows(who, 'sugerencias que ve', 'select * from public.cafe_suggestions', wanted)
+from (values ('admin', 1), ('encargado', 0), ('usuario', 0), ('pendiente', 0), ('cliente', 0)) v (who, wanted);
+select tests.denied('público', 'no lee las sugerencias', 'select * from public.cafe_suggestions');
+select tests.rows(who, 'sugerencias que revisa', $q$update public.cafe_suggestions set status = 'done', reviewed_at = now()$q$, wanted)
+from (values ('admin', 1), ('encargado', 0), ('usuario', 0), ('cliente', 0)) v (who, wanted);
+select tests.denied(who, 'no cambia lo que dice una sugerencia', $q$update public.cafe_suggestions set message = 'x'$q$)
+from unnest(array['admin', 'encargado', 'público']) who;
+select tests.denied(who, 'no agrega sugerencias directo', $q$insert into public.cafe_suggestions (cafe_id, topic) values (tests.cafe('uno'), 'closed')$q$)
+from unnest(array['admin', 'usuario', 'cliente', 'público']) who;
+
+create function tests.suggestions() returns setof public.cafe_suggestions language sql stable security definer
+as $$ select * from public.cafe_suggestions $$;
+create function tests.suggest(p_cafe text, p_topic text, p_message text) returns text language sql stable
+as $$ select format('select public.suggest_change(%L, %L, %L);', tests.cafe(p_cafe), p_topic, p_message) $$;
+select tests.rows(who, 'manda una sugerencia', tests.suggest('uno', 'menu', '  Ya hay matcha  ') || $q$select * from tests.suggestions() where message = 'Ya hay matcha'$q$, 1)
+from unnest(array['público', 'cliente', 'usuario', 'encargado']) who;
+select tests.rows('público', 'avisa que ya cerró sin escribir nada', tests.suggest('uno', 'closed', '  ') || 'select * from tests.suggestions()', 2);
+select tests.rows('público', 'la misma sugerencia no se repite', tests.suggest('uno', 'hours', 'abren a las 8 ') || tests.suggest('uno', 'closed', null) || tests.suggest('uno', 'closed', null) || 'select * from tests.suggestions()', 2);
+select tests.denied('público', 'no manda una sugerencia ' || label, tests.suggest(cafe, topic, message), code)
+from (values
+  ('a una cafetería oculta', 'dos', 'hours', 'x', 'P0001'), ('con enlace', 'uno', 'other', 'mira HTTPS://x.mx', 'P0001'),
+  ('sin texto', 'uno', 'hours', ' ', '23514'), ('muy larga', 'uno', 'other', repeat('x', 301), '23514'), ('de otro tema', 'uno', 'otro', 'x', '23514')
+) v (label, cafe, topic, message, code);
+select tests.rows('público', 'no pasa de 10 sin revisar por cafetería',
+  $q$select public.suggest_change(tests.cafe('uno'), 'other', 'texto ' || g) from generate_series(1, 15) g; select * from tests.suggestions()$q$, 10);
+-- Ya revisadas: no ocupan lugar en su cafetería, pero sí en el tope del día.
+insert into public.cafe_suggestions (cafe_id, topic, message, status, reviewed_at) select tests.cafe('uno'), 'other', 'r' || g, 'done', now() from generate_series(1, 36) g;
+select tests.rows('público', 'no pasa de 40 al día en todo el sitio',
+  $q$select public.suggest_change(tests.cafe('uno'), 'other', 'texto ' || g) from generate_series(1, 9) g; select * from tests.suggestions()$q$, 40);
+update public.cafe_suggestions set created_at = now() - interval '100 days', reviewed_at = now() - interval '91 days' where status = 'done';
+select tests.rows('público', 'al mandar una se borran las revisadas hace más de 90 días', tests.suggest('uno', 'closed', null) || 'select * from tests.suggestions()', 2);
 
 -- Al bajar de nivel se pierde lo que ese nivel incluía.
 update public.cafe_plans set plan_key = 'basico';

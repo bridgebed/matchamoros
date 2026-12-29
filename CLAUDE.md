@@ -40,7 +40,7 @@ Para iterar basta con lint, typecheck y las pruebas del módulo que tocaste; cor
 | Cliente frecuente: diseño y mostrador | `diario/cafeterias/[id]/cliente-frecuente/` | `loyalty` |
 | Cliente frecuente: tarjetas del cliente | `tarjetas/` | `loyalty` |
 | Panel de administración | `diario/admin/` | `admin` |
-| Secciones del panel | `diario/admin/{estadisticas,posts,niveles,catalogos,insignias,usuarios,fotos}/` | `stats`, `posts`, `plans`, `catalogs`, `badges`, `users`, `photos` |
+| Secciones del panel | `diario/admin/{estadisticas,posts,niveles,catalogos,insignias,usuarios,fotos,sugerencias}/` | `stats`, `posts`, `plans`, `catalogs`, `badges`, `users`, `photos`, `suggestions` |
 | Entrar, solicitar acceso y cuenta | `login/`, `auth/`, `diario/cuenta/` | `auth` |
 
 Módulos en `src/modules/`:
@@ -59,6 +59,7 @@ Módulos en `src/modules/`:
 - `loyalty`: tarjeta de cliente frecuente.
 - `posts`: imágenes para Instagram y letrero con QR.
 - `stats`: visitas y toques en cada ficha, comparación entre cafeterías y lo que se busca.
+- `suggestions`: cambios que la gente sugiere para una ficha y su revisión.
 - `admin`: totales del panel y lista de cafeterías con lo que les falta.
 - `catalogs`: edición de los datos de referencia.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.
