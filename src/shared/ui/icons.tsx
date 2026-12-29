@@ -167,6 +167,12 @@ export const StarIcon = (p: IconProps) => (
   </Stroke>
 );
 
+export const PencilIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <path d="m4 20 1-4L16 5l3 3L8 19ZM14 7l3 3" />
+  </Stroke>
+);
+
 export const TrashIcon = (p: IconProps) => (
   <Stroke {...p}>
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />

@@ -9,6 +9,7 @@ import { loadLoyaltyPrograms } from "@/modules/loyalty/server";
 import { CafeJournalStrip } from "@/modules/journal";
 import { getVisitRepository } from "@/modules/journal/server";
 import { TrackView } from "@/modules/stats";
+import { SuggestChange } from "@/modules/suggestions";
 import { getAccess } from "@/shared/lib/actions";
 import { loadOrError } from "@/shared/lib/errors";
 import { DiceIcon } from "@/shared/ui/icons";
@@ -93,6 +94,13 @@ async function Profile({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "p
           <Suspense fallback={null}>
             <OwnJournal cafeId={cafe.id} />
           </Suspense>
+        }
+        suggest={
+          <SuggestChange
+            cafe={{ id: cafe.id, name: cafe.name }}
+            // A una que ya cerró no se le pide nada.
+            missing={{ hours: cafe.status !== "closed" && cafe.hours.length === 0, menu: cafe.status !== "closed" && cafe.menu.length === 0 }}
+          />
         }
       />
     </>
