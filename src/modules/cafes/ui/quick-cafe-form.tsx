@@ -14,9 +14,10 @@ import { useAddressSuggestion } from "./use-address-suggestion";
 /**
  * Alta rápida: solo el pin y el nombre. La dirección se sugiere desde el pin y todo lo
  * demás se llena después, en la ficha. Avisa si ya tienes una cafetería en ese punto.
+ * `suggested` es lo que ya se sabe, si alguien la sugirió.
  */
-export function QuickCafeForm({ existing }: { existing: NearbyCafe[] }) {
-  const [name, setName] = useState("");
+export function QuickCafeForm({ existing, suggested }: { existing: NearbyCafe[]; suggested?: { name: string; instagram: string } }) {
+  const [name, setName] = useState(suggested?.name ?? "");
   const [point, setPoint] = useState<LatLng | null>(null);
   const [missingPin, setMissingPin] = useState(false);
   const { suggestion, loading } = useAddressSuggestion(point);
@@ -61,6 +62,8 @@ export function QuickCafeForm({ existing }: { existing: NearbyCafe[] }) {
       <input type="hidden" name="address" value={suggestion?.address ?? ""} />
       <input type="hidden" name="neighborhood" value={suggestion?.neighborhood ?? ""} />
       <input type="hidden" name="city" value={suggestion?.city ?? "Matamoros"} />
+
+      {suggested?.instagram ? <input type="hidden" name="instagram" value={suggested.instagram} /> : null}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="name" className="font-extrabold">

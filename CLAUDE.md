@@ -31,7 +31,7 @@ Para iterar basta con lint, typecheck y las pruebas del módulo que tocaste; cor
 | Pantalla | Ruta en `src/app/` | Módulo |
 | --- | --- | --- |
 | Descubrir (inicio) | `(public)/` | `directory` |
-| Directorio: lista, mapa, filtros | `directorio/` | `directory` |
+| Directorio: lista, mapa, filtros | `directorio/` | `directory`, `suggestions` |
 | Ficha pública | `c/[slug]/` | `directory`, `cafe-style`, `suggestions` |
 | Diario y visitas | `diario/`, `diario/visitas/` | `journal`, `badges` |
 | Lista, alta e importación de cafeterías | `diario/cafeterias/(catalogo)/` | `cafes`, `admin` |
@@ -59,7 +59,7 @@ Módulos en `src/modules/`:
 - `loyalty`: tarjeta de cliente frecuente.
 - `posts`: imágenes para Instagram y letrero con QR.
 - `stats`: visitas y toques en cada ficha, comparación entre cafeterías y lo que se busca.
-- `suggestions`: cambios que la gente sugiere para una ficha y su revisión.
+- `suggestions`: cambios a una ficha y cafeterías nuevas que sugiere la gente, y su revisión.
 - `admin`: totales del panel y lista de cafeterías con lo que les falta.
 - `catalogs`: edición de los datos de referencia.
 - `directory`: solo lectura; junta el catálogo publicado y filtra, busca y ordena en el navegador.

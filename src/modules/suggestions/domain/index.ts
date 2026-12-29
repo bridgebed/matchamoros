@@ -1,4 +1,5 @@
 // Dominio puro de las sugerencias.
+export { createHref, newCafeSchema, type SuggestedCafe } from "./new-cafe";
 export {
   editHref,
   groupByCafe,

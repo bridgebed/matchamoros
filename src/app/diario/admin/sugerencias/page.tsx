@@ -27,8 +27,13 @@ export default function SuggestionsPage() {
 }
 
 async function PendingSuggestions() {
-  const { data, error } = await loadOrError(async () => ((await isAdmin()) ? (await getSuggestionRepository()).listPending() : null));
+  const { data, error } = await loadOrError(async () => {
+    if (!(await isAdmin())) return null;
+    const repository = await getSuggestionRepository();
+    return Promise.all([repository.listPendingCafes(), repository.listPending()]);
+  });
   if (error !== null) return <LoadError message={error} />;
   if (!data) redirect("/diario");
-  return <SuggestionReview suggestions={data} today={toLocalMoment(new Date(), APP_TIME_ZONE).date} />;
+  const [cafes, changes] = data;
+  return <SuggestionReview cafes={cafes} changes={changes} today={toLocalMoment(new Date(), APP_TIME_ZONE).date} />;
 }
