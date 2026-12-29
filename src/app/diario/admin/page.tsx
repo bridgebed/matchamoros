@@ -5,6 +5,7 @@ import { AdminOverview } from "@/modules/admin";
 import { loadAdminCatalog } from "@/modules/admin/server";
 import { toLocalMoment } from "@/modules/cafes/domain";
 import { SharedPhotosLink } from "@/modules/photos/server";
+import { SuggestionsLink } from "@/modules/suggestions/server";
 import { UsersLink } from "@/modules/users/server";
 import { isAdmin } from "@/shared/lib/actions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
@@ -34,6 +35,7 @@ async function Panel() {
   return (
     <>
       <UsersLink />
+      <SuggestionsLink />
       <SharedPhotosLink />
       <PanelLink href="/diario/admin/estadisticas" title="Estadísticas" summary="Qué completar, qué anunciar y qué busca la gente" />
       <PanelLink href="/diario/admin/insignias" title="Insignias" summary="Las que se ganan en el diario: reglas, fechas y dibujos" />

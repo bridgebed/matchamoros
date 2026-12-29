@@ -3,6 +3,7 @@ paths:
   - "src/modules/admin/**"
   - "src/modules/catalogs/**"
   - "src/modules/stats/**"
+  - "src/modules/suggestions/**"
   - "src/app/diario/admin/**"
   - "src/app/api/estadisticas/**"
 ---
@@ -16,3 +17,4 @@ paths:
 - `stats`: `trackCafe()` avisa a `/api/estadisticas`. Se guardan totales por día, sin datos de quien visita. Se cuenta para todas las cafeterías, pero cada una lo ve solo si su nivel lo incluye.
 - `/diario/admin/estadisticas` compara cafeterías (`buildOverview`): cada bloque debe llevar a una acción y enseña 3; su lista completa va en `estadisticas/cafeterias?lista=`. Con pocas visitas no se señala a nadie: respeta esos mínimos.
 - `trackSearch()` cuenta en `search_stats` los textos que ninguna cafetería tiene y los filtros usados; solo el administrador los lee. El texto lo escribe cualquiera: pasa por `toCountableSearch` y la base repite esas reglas (`track_search`), pone un tope diario y borra a los 90 días.
+- `suggestions` (`cafe_suggestions`): las manda cualquiera, sin cuenta, con `suggest_change()`, que repite las reglas de la app y pone los topes. Solo las lee el administrador: pueden traer quejas, así que el encargado no las ve. Nunca cambian la ficha solas.

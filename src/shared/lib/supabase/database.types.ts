@@ -235,6 +235,45 @@ export type Database = {
           },
         ];
       };
+      cafe_suggestions: {
+        Row: {
+          cafe_id: string;
+          created_at: string;
+          id: string;
+          message: string | null;
+          reviewed_at: string | null;
+          status: string;
+          topic: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cafe_id: string;
+          created_at?: string;
+          id?: string;
+          message?: string | null;
+          reviewed_at?: string | null;
+          status?: string;
+          topic: string;
+        };
+        Update: {
+          cafe_id?: string;
+          created_at?: string;
+          id?: string;
+          message?: string | null;
+          reviewed_at?: string | null;
+          status?: string;
+          topic?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cafe_suggestions_cafe_id_fkey";
+            columns: ["cafe_id"];
+            isOneToOne: false;
+            referencedRelation: "cafes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       search_stats: {
         Row: { event: string; on_date: string; term: string; total: number };
         ComputedFields: never;
@@ -975,6 +1014,7 @@ export type Database = {
         Returns: { display_name: string | null; email: string | null; is_lead: boolean; user_id: string }[];
       };
       remove_cafe_member: { Args: { p_cafe_id: string; p_user_id: string }; Returns: undefined };
+      suggest_change: { Args: { p_cafe_id: string; p_message: string | null; p_topic: string }; Returns: string };
       track_search: { Args: { p_event: string; p_term: string }; Returns: undefined };
       track_cafe_event: { Args: { p_cafe_id: string; p_event: string }; Returns: undefined };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
