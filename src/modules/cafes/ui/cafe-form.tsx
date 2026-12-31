@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { LatLng } from "@/shared/lib/geo";
+import type { SuggestedAddress } from "@/shared/lib/nominatim";
 import { Button, Field, StatusMessage, TextArea, TextInput } from "@/shared/ui/form";
 import { Segmented } from "@/shared/ui/segmented";
 import { SheetFooter, useSheet } from "@/shared/ui/sheet";
@@ -130,7 +131,9 @@ export function CafeLocationForm({ cafe }: { cafe: CafeDetail }) {
     city: cafe.city ?? "Matamoros",
   });
   const [movedTo, setMovedTo] = useState<LatLng | null>(null);
-  const { suggestion } = useAddressSuggestion(movedTo);
+  const [pasted, setPasted] = useState<SuggestedAddress | null>(null);
+  const { suggestion: fromPin } = useAddressSuggestion(movedTo);
+  const suggestion = pasted ?? fromPin;
   const coords = cafe.lat !== null && cafe.lng !== null && hasRealPin(cafe.lat, cafe.lng) ? { lat: cafe.lat, lng: cafe.lng } : null;
 
   // Si moviste el pin, ofrece la dirección del nuevo punto (sin pisar lo que escribiste).
@@ -144,7 +147,13 @@ export function CafeLocationForm({ cafe }: { cafe: CafeDetail }) {
       {(errors) => (
         <>
           <Field label="Pin en el mapa" errors={errors.lat ?? errors.lng}>
-            <LocationField initial={coords} onChange={setMovedTo} />
+            <LocationField
+              initial={coords}
+              onChange={(point, address) => {
+                setMovedTo(point);
+                setPasted(address);
+              }}
+            />
           </Field>
           {offer ? (
             <button
@@ -158,7 +167,7 @@ export function CafeLocationForm({ cafe }: { cafe: CafeDetail }) {
               }
               className="-mt-2 rounded-2xl bg-leaf px-4 py-3 text-left text-sm"
             >
-              <span className="font-extrabold">Usar la dirección del pin:</span> {offer}
+              <span className="font-extrabold">{pasted ? "Usar la dirección que pegaste:" : "Usar la dirección del pin:"}</span> {offer}
             </button>
           ) : null}
 

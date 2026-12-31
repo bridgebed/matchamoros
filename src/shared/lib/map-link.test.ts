@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findUrl, isShortMapLink, parseMapPoint } from "./map-link";
+import { findUrl, isShortMapLink, mapLinkLabel, parseMapPoint } from "./map-link";
 
 describe("parseMapPoint", () => {
   it("lee coordenadas copiadas de Google Maps", () => {
@@ -29,6 +29,21 @@ describe("parseMapPoint", () => {
   it("ignora otros sitios y enlaces sin punto", () => {
     expect(parseMapPoint("https://ejemplo.com/maps/@25.87,-97.50,18z")).toBeNull();
     expect(parseMapPoint("https://maps.google.com/?q=Calle+6+Matamoros&ftid=0x1")).toBeNull();
+  });
+});
+
+describe("mapLinkLabel", () => {
+  const label = (url: string) => mapLinkLabel(new URL(url));
+  it("lee el nombre y la dirección cuando el enlace no trae el punto", () => {
+    const url = "https://www.google.com/maps/place/Tim+Hortons,+Av+Pedro+C%C3%A1rdenas,+87390+Matamoros/data=!4m2!3m1!1s0x866f:0x7d70";
+    expect(parseMapPoint(url)).toBeNull();
+    expect(label(url)).toBe("Tim Hortons, Av Pedro Cárdenas, 87390 Matamoros");
+    expect(label("https://maps.google.com/?q=Caf%C3%A9+Uno,+Calle+6&ftid=0x1")).toBe("Café Uno, Calle 6");
+  });
+
+  it("no confunde unas coordenadas ni otro sitio con un nombre", () => {
+    expect(label("https://maps.google.com/?q=25.87,-97.50")).toBeNull();
+    expect(label("https://ejemplo.com/maps/place/Uno")).toBeNull();
   });
 });
 

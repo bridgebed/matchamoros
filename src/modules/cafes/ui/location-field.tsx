@@ -6,16 +6,25 @@ import type { LatLng } from "@/shared/lib/geo";
 import { loadMapLibre } from "@/shared/lib/map-client";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
 import { applyCozyMapTheme, showStreetDetail } from "@/shared/lib/map-theme";
+import type { SuggestedAddress } from "@/shared/lib/nominatim";
 import { PinIcon } from "@/shared/ui/icons";
 import { CenterPin } from "./map-pin";
-import { PinEditor } from "./pin-editor";
+import { PinEditor, type PastedAddress } from "./pin-editor";
 
 /**
  * Ubicación de la cafetería en un formulario: enseña dónde está el pin y lo acomoda en un mapa
- * a pantalla completa. Envía lat/lng en inputs ocultos y avisa al elegir otro punto.
+ * a pantalla completa. Envía lat/lng en inputs ocultos y avisa al elegir otro punto, con la dirección
+ * si se pegó una de Google Maps.
  */
-export function LocationField({ initial, onChange }: { initial: LatLng | null; onChange?: (point: LatLng) => void }) {
+export function LocationField({
+  initial,
+  onChange,
+}: {
+  initial: LatLng | null;
+  onChange?: (point: LatLng, address: SuggestedAddress | null) => void;
+}) {
   const [point, setPoint] = useState(initial);
+  const [pasted, setPasted] = useState<PastedAddress | null>(null);
   const [editing, setEditing] = useState(false);
 
   return (
@@ -34,7 +43,7 @@ export function LocationField({ initial, onChange }: { initial: LatLng | null; o
           <span className="flex h-full flex-col items-center justify-center gap-1 px-6 pb-12 text-center">
             <PinIcon size={28} className="text-forest" />
             <span className="font-extrabold">Falta el pin</span>
-            <span className="text-sm">Búscala, usa tu ubicación o pega un enlace de Google Maps</span>
+            <span className="text-sm">Búscala, usa tu ubicación o pega la dirección o el enlace de Google Maps</span>
           </span>
         )}
         <span className="absolute inset-x-3 bottom-3 flex min-h-11 items-center justify-center rounded-2xl bg-forest px-4 font-extrabold text-paper shadow-soft">
@@ -46,11 +55,13 @@ export function LocationField({ initial, onChange }: { initial: LatLng | null; o
       {editing ? (
         <PinEditor
           initial={point}
+          initialPasted={pasted}
           onClose={() => setEditing(false)}
-          onConfirm={(next) => {
+          onConfirm={(next, address) => {
             setPoint(next);
+            setPasted(address);
             setEditing(false);
-            onChange?.(next);
+            onChange?.(next, address?.address ?? null);
           }}
         />
       ) : null}

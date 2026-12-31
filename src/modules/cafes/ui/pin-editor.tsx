@@ -6,14 +6,16 @@ import { createPortal } from "react-dom";
 import { DEFAULT_CENTER } from "@/shared/lib/config";
 import { circleRing, distanceKm, type LatLng } from "@/shared/lib/geo";
 import { loadMapLibre } from "@/shared/lib/map-client";
-import { findUrl, googleMapsUrl, parseMapPoint } from "@/shared/lib/map-link";
+import { findUrl, googleMapsUrl, isShortMapLink, mapLinkLabel, parseMapPoint } from "@/shared/lib/map-link";
 import { MAP_STYLE_URL } from "@/shared/lib/map";
 import { applyCozyMapTheme, showStreetDetail } from "@/shared/lib/map-theme";
 import { getMyLocation, LOCATION_ERRORS, refineMyLocation } from "@/shared/lib/my-location";
-import { searchPlaces, type PlaceResult } from "@/shared/lib/nominatim";
+import { searchPlaces, type PlaceResult, type SuggestedAddress } from "@/shared/lib/nominatim";
 import { Button } from "@/shared/ui/form";
 import { ChevronIcon, CloseIcon, CrosshairIcon, SearchIcon } from "@/shared/ui/icons";
 import { resolveMapLink } from "../actions/map-link-action";
+import { parseMapsAddress, type MapsAddress } from "../domain/maps-address";
+import { locateAddress } from "./locate-address";
 import { CenterPin } from "./map-pin";
 import { useAddressSuggestion } from "./use-address-suggestion";
 
@@ -24,6 +26,16 @@ const MAX_ZOOM = 21;
 /** Cuánto mueve cada toque de las flechas: menos de medio metro con el acercamiento al máximo. */
 const NUDGE_PX = 4;
 const ACCURACY_SOURCE = "mi-ubicacion";
+
+const NO_POINT = "Ese enlace no trae el punto ni la dirección. Pega la dirección, o deja el dedo sobre el lugar en Google Maps y copia las coordenadas.";
+
+/** Dirección pegada de Google Maps. Es más completa que la que se saca del pin, así que se prefiere. */
+export interface PastedAddress {
+  address: SuggestedAddress;
+  /** Dónde quedó; si el pin se lleva lejos de ahí, la dirección ya no es la suya. `null` si no se ubicó la cuadra. */
+  near: LatLng | null;
+}
+const PASTED_REACH_KM = 0.5;
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
@@ -43,11 +55,13 @@ const overlayButton = "flex size-12 items-center justify-center rounded-full bg-
  */
 export function PinEditor({
   initial,
+  initialPasted,
   onConfirm,
   onClose,
 }: {
   initial: LatLng | null;
-  onConfirm: (point: LatLng) => void;
+  initialPasted: PastedAddress | null;
+  onConfirm: (point: LatLng, pasted: PastedAddress | null) => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -60,6 +74,7 @@ export function PinEditor({
   const [busy, setBusy] = useState<"search" | "locate" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [places, setPlaces] = useState<PlaceResult[]>([]);
+  const [lastPasted, setPasted] = useState(initialPasted);
   const { suggestion, loading } = useAddressSuggestion(point);
 
   useEffect(() => {
@@ -194,18 +209,20 @@ export function PinEditor({
     setPlaces([]);
     setNotice(null);
 
-    const exact = parseMapPoint(text);
-    if (exact) return foundExact(exact);
+    setPasted(null);
     setBusy("search");
     try {
-      if (findUrl(text)) {
-        const link = await resolveMapLink(text);
-        if (link.ok) foundExact(link.data);
+      const url = findUrl(text);
+      if (url || parseMapPoint(text)) {
+        const link = url && isShortMapLink(url) ? await resolveMapLink(text) : { ok: true as const, data: text };
+        if (link.ok) await openLink(link.data);
         else setNotice(link.error);
+      } else if (parseMapsAddress(text)) {
+        await findAddress(parseMapsAddress(text)!);
       } else {
         const found = await searchPlaces(text);
         setPlaces(found);
-        if (found.length === 0) setNotice("No la encontramos. Prueba solo con la calle y la colonia, o pega el enlace de Google Maps.");
+        if (found.length === 0) setNotice("No la encontramos. Prueba solo con la calle y la colonia, o pega la dirección o el enlace de Google Maps.");
       }
     } catch {
       setNotice("No se pudo buscar. Revisa tu conexión o mueve el mapa a mano.");
@@ -213,12 +230,41 @@ export function PinEditor({
     setBusy(null);
   }
 
-  function foundExact(at: LatLng) {
+  /** Coordenadas o enlace completo: usa su punto y, si no lo trae, la dirección que venga en él. */
+  async function openLink(text: string) {
+    const url = findUrl(text);
+    const label = url && mapLinkLabel(url);
+    const address = label ? parseMapsAddress(label, { named: true }) : null;
+    const exact = parseMapPoint(text);
+    if (exact) foundExact(exact, address);
+    else if (address) await findAddress(address);
+    else setNotice(NO_POINT);
+  }
+
+  async function findAddress(address: MapsAddress) {
+    // Desde antes de buscar: si falla la conexión, la dirección pegada no se pierde.
+    setPasted({ address, near: null });
+    const { point: found, places } = await locateAddress(address);
+    setPasted({ address, near: found });
+    if (found) {
+      goTo(found);
+      setNotice("Esta es la cuadra. Mueve el mapa hasta la entrada.");
+    } else if (places.length > 0) {
+      setPlaces(places);
+    } else {
+      setNotice("Guardamos la dirección, pero esa calle no está en el mapa. Muévelo hasta la entrada.");
+    }
+  }
+
+  function foundExact(at: LatLng, address: SuggestedAddress | null) {
     goTo(at, 19);
+    if (address) setPasted({ address, near: at });
     setNotice("Listo, el pin está en el punto que pegaste. Revisa que sea la entrada.");
   }
 
-  const address = suggestion ? [suggestion.address, suggestion.neighborhood].filter(Boolean).join(", ") : null;
+  const pasted = lastPasted?.near && point && distanceKm(lastPasted.near, point) > PASTED_REACH_KM ? null : lastPasted;
+  const shown = pasted?.address ?? suggestion;
+  const address = shown ? [shown.address, shown.neighborhood].filter(Boolean).join(", ") : null;
   const far = zoom < PRECISE_ZOOM - 1;
 
   return createPortal(
@@ -247,8 +293,8 @@ export function PinEditor({
               type="search"
               enterKeyHint="search"
               autoComplete="off"
-              aria-label="Calle, colonia o enlace de Google Maps"
-              placeholder="Calle o enlace de Google Maps"
+              aria-label="Dirección, calle o enlace de Google Maps"
+              placeholder="Dirección o enlace de Google Maps"
               className="min-h-12 min-w-0 flex-1 rounded-full border border-latte bg-card px-4 text-base focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20"
             />
             <button
@@ -275,7 +321,7 @@ export function PinEditor({
                     onClick={() => {
                       setPlaces([]);
                       goTo(place.point);
-                      setNotice("Estás cerca. Mueve el mapa hasta la entrada.");
+                      setNotice("Esta es la calle. Mueve el mapa hasta la entrada.");
                     }}
                     className="flex min-h-12 w-full flex-col justify-center rounded-2xl px-3 py-2 text-left active:bg-leaf"
                   >
@@ -355,7 +401,7 @@ export function PinEditor({
               </a>
             ) : null}
           </div>
-          <Button disabled={!point || moving} onClick={() => point && onConfirm(point)}>
+          <Button disabled={!point || moving} onClick={() => point && onConfirm(point, pasted)}>
             Usar este punto
           </Button>
         </div>

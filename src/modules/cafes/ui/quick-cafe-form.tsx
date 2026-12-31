@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { formatDistance, type LatLng } from "@/shared/lib/geo";
+import type { SuggestedAddress } from "@/shared/lib/nominatim";
 import { AppLink } from "@/shared/ui/app-link";
 import { StatusMessage } from "@/shared/ui/form";
 import { BeanIcon, PinIcon } from "@/shared/ui/icons";
@@ -19,8 +20,10 @@ import { useAddressSuggestion } from "./use-address-suggestion";
 export function QuickCafeForm({ existing, suggested }: { existing: NearbyCafe[]; suggested?: { name: string; instagram: string } }) {
   const [name, setName] = useState(suggested?.name ?? "");
   const [point, setPoint] = useState<LatLng | null>(null);
+  const [pasted, setPasted] = useState<SuggestedAddress | null>(null);
   const [missingPin, setMissingPin] = useState(false);
-  const { suggestion, loading } = useAddressSuggestion(point);
+  const { suggestion: fromPin, loading } = useAddressSuggestion(point);
+  const suggestion = pasted ?? fromPin;
   const { pending, result, run } = useActionFeedback<{ id: string }>();
   const errors = result && !result.ok ? (result.fieldErrors ?? {}) : {};
   const duplicate = findLikelyDuplicate(name, point, existing);
@@ -41,8 +44,9 @@ export function QuickCafeForm({ existing, suggested }: { existing: NearbyCafe[];
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <LocationField
         initial={null}
-        onChange={(p) => {
+        onChange={(p, address) => {
           setPoint(p);
+          setPasted(address);
           setMissingPin(false);
         }}
       />
@@ -54,7 +58,7 @@ export function QuickCafeForm({ existing, suggested }: { existing: NearbyCafe[];
           <div className="min-w-0">
             <p className="font-extrabold">{placeLine ?? (loading ? "Buscando la dirección..." : "Pin puesto")}</p>
             <p className="text-sm text-forest">
-              {placeLine ? "Dirección sugerida por el pin · puedes corregirla después" : "La dirección la puedes escribir después"}
+              {placeLine ? `${pasted ? "La dirección que pegaste" : "Dirección sugerida por el pin"} · puedes corregirla después` : "La dirección la puedes escribir después"}
             </p>
           </div>
         </div>
