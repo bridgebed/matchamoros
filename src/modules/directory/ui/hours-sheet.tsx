@@ -87,8 +87,8 @@ function HoursEditor({ value, now, countFor, onChange }: HoursEditorProps) {
         label="Que estén abiertas"
         size="sm"
         options={[
-          { value: "all", label: "Todo ese rato" },
           { value: "some", label: "Al menos una parte" },
+          { value: "all", label: "Todo ese rato" },
         ]}
         value={draft.match}
         onChange={(match) => match && setDraft({ ...draft, match })}
