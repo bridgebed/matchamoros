@@ -102,7 +102,10 @@ export function describeHoursOn(cafe: DirectoryCafe, { weekday }: HoursWindow, n
   return ranges.length > 0 ? `${dayLabel(weekday, now)}: ${ranges.map(describeRange).join(", ")}` : null;
 }
 
-/** Para empezar a elegir: dos horas desde la próxima hora en punto; ya de noche, mañana temprano. */
+/**
+ * Para empezar a elegir: dos horas desde la próxima hora en punto; ya de noche, mañana temprano.
+ * Basta que abran un rato: de 7 a 11 también sirve la que cierra a las 10.
+ */
 export function suggestedWindow(now: LocalMoment): HoursWindow {
   const next = Math.ceil(now.minutes / 60);
   const tomorrow = next > 21;
@@ -111,7 +114,7 @@ export function suggestedWindow(now: LocalMoment): HoursWindow {
     weekday: (tomorrow ? (now.weekday + 1) % 7 : now.weekday) as Weekday,
     from: toTime(start * 60),
     to: toTime((start + 2) * 60),
-    match: "all",
+    match: "some",
   };
 }
 

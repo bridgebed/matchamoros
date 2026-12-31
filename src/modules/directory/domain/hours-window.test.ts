@@ -32,6 +32,12 @@ describe("filtro por horas", () => {
     expect(passes(cafe({ specialDays: [{ date: "2027-01-08", ranges: [], note: null }] }))).toBe(true);
   });
 
+  it("con el rango sugerido de 7 a 11 incluye la que cierra a las 10", () => {
+    const window: HoursWindow = { ...suggestedWindow(wednesday), weekday: 5, from: "19:00", to: "23:00" };
+    expect(passes(cafe({}), window)).toBe(true);
+    expect(passes(cafe({}), { ...window, match: "all" })).toBe(false);
+  });
+
   it("deja fuera las cerradas temporalmente y distingue las que no tienen horario", () => {
     expect(passes(cafe({ status: "temporarily_closed" }))).toBe(false);
     expect(passes(cafe({ hours: [] }))).toBe(false);
@@ -59,7 +65,7 @@ describe("filtro por horas", () => {
   });
 
   it("sugiere las próximas dos horas y, ya de noche, mañana temprano", () => {
-    expect(suggestedWindow(wednesday)).toEqual({ weekday: 3, from: "19:00", to: "21:00", match: "all" });
+    expect(suggestedWindow(wednesday)).toEqual({ weekday: 3, from: "19:00", to: "21:00", match: "some" });
     expect(suggestedWindow({ date: "2027-01-02", weekday: 6, minutes: 22 * 60 })).toMatchObject({ weekday: 0, from: "08:00" });
     expect(suggestedWindow({ ...wednesday, minutes: 60 })).toMatchObject({ weekday: 3, from: "07:00" });
   });
