@@ -78,9 +78,14 @@ export function parsePlaces(body: unknown): PlaceResult[] {
 const SEARCH_SPAN = 0.45;
 
 /** "Calle Sexta #120, Centro" → "Calle Sexta, Centro". Conserva los nombres de calle que empiezan con número ("5 de Mayo"). */
-export const withoutHouseNumber = (query: string) => query.replace(/(?<=\S)\s+(?:#|no\.?\s*)?\d+[a-z]?(?=\s*(?:,|$))/gi, "").trim();
+export function withoutHouseNumber(query: string): string {
+  const street = query.replace(/(?<=\S)\s+(?:#|no\.?\s*)?\d+[a-z]?(?=\s*(?:,|$))/gi, "").trim();
+  // En "Calle 6" el número es el nombre.
+  return /^(?:c|calle|av|avenida|blvd|boulevard)\.?(?:,|$)/i.test(street) ? query.trim() : street;
+}
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Espera entre dos consultas seguidas. */
+export const NOMINATIM_PAUSE_MS = 1100;
 
 /**
  * Busca una calle, colonia o lugar en la zona de Matamoros. OpenStreetMap casi no tiene números
@@ -90,11 +95,33 @@ export async function searchPlaces(query: string): Promise<PlaceResult[]> {
   const found = await queryPlaces(query);
   const street = withoutHouseNumber(query);
   if (found.length > 0 || street === query) return found;
-  await pause(1100);
+  await new Promise((resolve) => setTimeout(resolve, NOMINATIM_PAUSE_MS));
   return queryPlaces(street);
 }
 
-async function queryPlaces(query: string): Promise<PlaceResult[]> {
+const queryPlaces = async (query: string) => parsePlaces(await fetchSearch(query, { limit: "8" }));
+
+export interface StreetResult {
+  place: PlaceResult;
+  /** Trazo del tramo en el mapa. */
+  line: LatLng[];
+}
+
+/** Convierte la lista de Nominatim a tramos de calle con su trazo; lo que no es calle se descarta. */
+export function parseStreets(body: unknown): StreetResult[] {
+  if (!Array.isArray(body)) return [];
+  return (body as { category?: string; geojson?: { type?: string; coordinates?: [number, number][] } }[]).flatMap((row) => {
+    const [place] = parsePlaces([row]);
+    if (!place || row.category !== "highway" || row.geojson?.type !== "LineString") return [];
+    return [{ place, line: (row.geojson.coordinates ?? []).map(([lng, lat]) => ({ lat, lng })) }];
+  });
+}
+
+/** Todos los tramos de una calle en la zona de Matamoros. Funciona mejor como "calle, código postal". */
+export const searchStreets = async (query: string) =>
+  parseStreets(await fetchSearch(query, { limit: "40", dedupe: "0", polygon_geojson: "1" }));
+
+async function fetchSearch(query: string, options: Record<string, string>): Promise<unknown> {
   const url = new URL("https://nominatim.openstreetmap.org/search");
   const { lat, lng } = DEFAULT_CENTER;
   url.search = new URLSearchParams({
@@ -102,10 +129,10 @@ async function queryPlaces(query: string): Promise<PlaceResult[]> {
     q: query,
     viewbox: [lng - SEARCH_SPAN, lat + SEARCH_SPAN, lng + SEARCH_SPAN, lat - SEARCH_SPAN].join(","),
     bounded: "1",
-    limit: "8",
+    ...options,
     "accept-language": "es",
   }).toString();
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Nominatim respondió ${response.status}`);
-  return parsePlaces(await response.json());
+  return response.json();
 }

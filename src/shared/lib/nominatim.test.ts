@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseNominatim, parsePlaces, withoutHouseNumber } from "./nominatim";
+import { parseNominatim, parsePlaces, parseStreets, withoutHouseNumber } from "./nominatim";
 
 describe("parseNominatim", () => {
   it("arma calle, número, colonia y ciudad", () => {
@@ -40,11 +40,27 @@ describe("parsePlaces", () => {
   });
 });
 
+describe("parseStreets", () => {
+  it("se queda con las calles y voltea las coordenadas del trazo", () => {
+    const row = { lat: "25.85", lon: "-97.5", display_name: "Avenida Longoria, Matamoros" };
+    const geojson = { type: "LineString", coordinates: [[-97.5, 25.85], [-97.51, 25.86]] };
+    const streets = parseStreets([
+      { ...row, category: "highway", geojson },
+      { ...row, category: "shop", geojson: { type: "Point", coordinates: [-97.5, 25.85] } },
+    ]);
+    expect(streets.map((s) => s.line)).toEqual([[{ lat: 25.85, lng: -97.5 }, { lat: 25.86, lng: -97.51 }]]);
+    expect(parseStreets({ error: "x" })).toEqual([]);
+  });
+});
+
 describe("withoutHouseNumber", () => {
   it("quita el número exterior y respeta el nombre de la calle", () => {
     expect(withoutHouseNumber("Calle Sexta 120")).toBe("Calle Sexta");
     expect(withoutHouseNumber("Calle Sexta #120, Centro")).toBe("Calle Sexta, Centro");
     expect(withoutHouseNumber("5 de Mayo 14b")).toBe("5 de Mayo");
     expect(withoutHouseNumber("Lauro Villar")).toBe("Lauro Villar");
+    expect(withoutHouseNumber("Calle 6 120")).toBe("Calle 6");
+    expect(withoutHouseNumber("Calle 6")).toBe("Calle 6");
+    expect(withoutHouseNumber("C. 6, Centro")).toBe("C. 6, Centro");
   });
 });

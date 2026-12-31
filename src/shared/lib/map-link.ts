@@ -46,5 +46,16 @@ export function parseMapPoint(text: string): LatLng | null {
   return view ? toPoint(view[1], view[2]) : null;
 }
 
+/**
+ * Nombre y dirección que trae un enlace largo de Google Maps. El que comparte el celular
+ * muchas veces no trae el punto, solo este texto: "Café Uno, Calle 6 120, Centro, 87300 ...".
+ */
+export function mapLinkLabel(url: URL): string | null {
+  if (!isGoogleHost(url.hostname)) return null;
+  const place = /\/place\/([^/]+)/.exec(url.pathname)?.[1];
+  const label = place ? decodeURIComponent(place.replaceAll("+", " ")) : url.searchParams.get("q");
+  return label && !parsePair(label) ? label : null;
+}
+
 /** Enlace para revisar un punto en Google Maps, donde también hay satélite y Street View. */
 export const googleMapsUrl = ({ lat, lng }: LatLng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
