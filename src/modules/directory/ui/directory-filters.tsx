@@ -1,7 +1,9 @@
 import { Button } from "@/shared/ui/form";
-import { DiceIcon, SearchIcon, SlidersIcon } from "@/shared/ui/icons";
+import { ClockIcon, DiceIcon, SearchIcon, SlidersIcon } from "@/shared/ui/icons";
 import type { FilterSpec } from "../domain/filters";
+import { HOURS_FILTER } from "../domain/hours-window";
 import { DISTANCE_OPTIONS_KM } from "../domain/url-state";
+import { Chip } from "./chip";
 
 const GROUP_LABELS: Record<FilterSpec["group"], string> = {
   estado: "",
@@ -13,21 +15,6 @@ const GROUP_LABELS: Record<FilterSpec["group"], string> = {
 /** Los que van siempre a la vista; el resto vive en el panel de filtros. */
 export const isQuickFilter = (f: FilterSpec) => f.group === "estado" || f.group === "precio" || f.id === "bebida-matcha";
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`min-h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition ${
-        active ? "bg-forest text-paper" : "bg-card text-ink shadow-soft"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Búsqueda, filtros rápidos y botón del panel; van arriba de la lista y sobre el mapa. */
 export function SearchControls({
   text,
@@ -35,6 +22,8 @@ export function SearchControls({
   quickFilters,
   active,
   onToggle,
+  hoursLabel,
+  onHours,
   panelCount,
   showFilters,
   onToggleFilters,
@@ -46,6 +35,9 @@ export function SearchControls({
   quickFilters: FilterSpec[];
   active: Set<string>;
   onToggle: (id: string) => void;
+  /** El rango de horas elegido ("Vie 7 a 9 p.m."), o null. */
+  hoursLabel: string | null;
+  onHours: () => void;
   panelCount: number;
   showFilters: boolean;
   onToggleFilters: () => void;
@@ -89,6 +81,18 @@ export function SearchControls({
         </Button>
       </div>
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Filtros rápidos">
+        {/* Va hasta el inicio: es el único que abre una hoja y su texto cambia. */}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onHours}
+          className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold transition ${
+            hoursLabel ? "bg-forest text-paper" : "bg-card text-ink shadow-soft"
+          }`}
+        >
+          <ClockIcon size={16} />
+          {hoursLabel ?? HOURS_FILTER.label}
+        </button>
         {quickFilters.map((f) => (
           <Chip key={f.id} active={active.has(f.id)} onClick={() => onToggle(f.id)}>
             {f.label}
@@ -105,6 +109,7 @@ export function FilterPanel({
   onToggle,
   maxKm,
   onMaxKm,
+  canClear,
   onClear,
 }: {
   moreFilters: FilterSpec[];
@@ -112,6 +117,7 @@ export function FilterPanel({
   onToggle: (id: string) => void;
   maxKm: number | null;
   onMaxKm: (km: number | null) => void;
+  canClear: boolean;
   onClear: () => void;
 }) {
   const groups = (["bebida", "amenidad"] as const).map((g) => ({ group: g, specs: moreFilters.filter((f) => f.group === g) }));
@@ -144,7 +150,7 @@ export function FilterPanel({
           ))}
         </div>
       </fieldset>
-      {active.size > 0 || maxKm !== null ? (
+      {canClear ? (
         <Button variant="ghost" onClick={onClear} className="self-start">
           Quitar filtros
         </Button>

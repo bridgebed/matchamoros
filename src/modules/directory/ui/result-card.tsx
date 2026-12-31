@@ -16,11 +16,14 @@ import { rememberDirectoryPlace } from "./return-place";
 export function ResultCard({
   result: { cafe, distanceKm },
   now,
+  hoursNote,
   selected,
   onShowOnMap,
 }: {
   result: DirectoryResult;
   now: LocalMoment;
+  /** Su horario del día que se está filtrando. */
+  hoursNote: string | null;
   selected: boolean;
   onShowOnMap: () => void;
 }) {
@@ -53,6 +56,7 @@ export function ResultCard({
           >
             {OPEN_STATE_LABELS[state]}
           </span>
+          {hoursNote ? <span className="font-bold">{hoursNote}</span> : null}
           {meta ? <span>{meta}</span> : null}
           {today ? (
             <span className={`line-clamp-2 font-bold ${KIND_COLORS[today.happening.kind.color].ink}`}>

@@ -2,6 +2,7 @@
 export { otherBranches } from "./branches";
 export { buildFilters, isOpenNow, passesFilters, type FilterSpec } from "./filters";
 export { directionsLinks, distanceKm, formatDistance } from "./geo";
+export { HOURS_FILTER } from "./hours-window";
 export { LUCKY_RADIUS_KM, pickLucky } from "./lucky";
 export { isEmptySearch, runDirectoryQuery, type DirectoryQuery, type DirectoryResult } from "./query";
 export {

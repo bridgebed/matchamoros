@@ -71,7 +71,7 @@ export function toLocalMoment(date: Date, timeZone: string): LocalMoment {
 }
 
 /** Turnos que empiezan `offset` días después del momento. Un día especial sustituye al horario semanal. */
-function rangesOn(shifts: readonly OpeningShift[], special: readonly SpecialDay[], moment: LocalMoment, offset: number) {
+export function rangesOn(shifts: readonly OpeningShift[], special: readonly SpecialDay[], moment: LocalMoment, offset: number) {
   if (special.length > 0) {
     const date = addDays(moment.date, offset);
     const day = special.find((s) => s.date === date);

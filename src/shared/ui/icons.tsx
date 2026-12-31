@@ -56,6 +56,13 @@ export const SearchIcon = (p: IconProps) => (
   </Stroke>
 );
 
+export const ClockIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 8v4l3 2" />
+  </Stroke>
+);
+
 export const PlusIcon = (p: IconProps) => (
   <Stroke strokeWidth={2.5} {...p}>
     <path d="M12 5v14M5 12h14" />
