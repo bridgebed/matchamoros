@@ -5,7 +5,18 @@ import { formatTime, parseTime, type LocalMoment } from "@/modules/cafes/domain"
 import { Button, Field, Select } from "@/shared/ui/form";
 import { Segmented } from "@/shared/ui/segmented";
 import { Sheet, SheetFooter } from "@/shared/ui/sheet";
-import { dayLabel, endTimes, moveStart, START_TIMES, suggestedWindow, upcomingWeekdays, type HoursWindow } from "../domain/hours-window";
+import {
+  chooseDayPart,
+  DAY_PARTS,
+  dayLabel,
+  endTimes,
+  isDayPart,
+  moveStart,
+  START_TIMES,
+  suggestedWindow,
+  upcomingWeekdays,
+  type HoursWindow,
+} from "../domain/hours-window";
 import { Chip } from "./chip";
 
 interface HoursEditorProps {
@@ -37,6 +48,16 @@ function HoursEditor({ value, now, countFor, onChange }: HoursEditorProps) {
           {upcomingWeekdays(now).map((weekday) => (
             <Chip key={weekday} active={draft.weekday === weekday} onClick={() => setDraft({ ...draft, weekday })}>
               {dayLabel(weekday, now)}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 font-semibold">Hora</legend>
+        <div className="flex flex-wrap gap-2">
+          {DAY_PARTS.map((part) => (
+            <Chip key={part.label} active={isDayPart(draft, part)} onClick={() => setDraft(chooseDayPart(draft, part, now))}>
+              {part.label}
             </Chip>
           ))}
         </div>

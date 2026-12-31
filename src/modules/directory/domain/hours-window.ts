@@ -64,8 +64,32 @@ export function dayLabel(weekday: Weekday, now: LocalMoment): string {
 /** Los siete días que se pueden elegir, desde hoy. */
 export const upcomingWeekdays = (now: LocalMoment) => Array.from({ length: 7 }, (_, i) => ((now.weekday + i) % 7) as Weekday);
 
-/** "Vie 7 a 9 p.m." o "Hoy 11:30 a.m. a 1 p.m.". */
-export function describeWindow({ weekday, from, to }: HoursWindow, now: LocalMoment): string {
+export interface DayPart {
+  label: string;
+  from: string;
+  to: string;
+}
+
+/** Para no elegir horas: los mismos cortes del día que el saludo (`greetingFor`). */
+export const DAY_PARTS: readonly DayPart[] = [
+  { label: "En la mañana", from: "07:00", to: "12:00" },
+  { label: "En la tarde", from: "12:00", to: "19:00" },
+  { label: "En la noche", from: "19:00", to: "23:00" },
+];
+
+export const isDayPart = (window: HoursWindow, part: DayPart) => window.from === part.from && window.to === part.to;
+
+/** Elige una parte del día; basta que abran un rato. Si la de hoy ya pasó, es la de mañana. */
+export function chooseDayPart(window: HoursWindow, { from, to }: DayPart, now: LocalMoment): HoursWindow {
+  const isOver = window.weekday === now.weekday && parseTime(to) <= now.minutes;
+  return { weekday: isOver ? (((now.weekday + 1) % 7) as Weekday) : window.weekday, from, to, match: "some" };
+}
+
+/** "Vie 7 a 9 p.m.", "Hoy 11:30 a.m. a 1 p.m." o "Vie en la tarde". */
+export function describeWindow(window: HoursWindow, now: LocalMoment): string {
+  const { weekday, from, to } = window;
+  const part = DAY_PARTS.find((p) => isDayPart(window, p));
+  if (part) return `${dayLabel(weekday, now)} ${part.label.toLowerCase()}`;
   const [start, startSuffix] = formatTime(from).replace(":00", "").split(" ");
   const [end, endSuffix] = formatTime(to).replace(":00", "").split(" ");
   const first = startSuffix === endSuffix && parseTime(from) < parseTime(to) ? start : `${start} ${startSuffix}`;

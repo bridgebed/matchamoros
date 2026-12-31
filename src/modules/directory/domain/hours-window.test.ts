@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { LocalMoment } from "@/modules/cafes/domain";
 import {
+  chooseDayPart,
+  DAY_PARTS,
   describeHoursOn,
   describeWindow,
   endTimes,
@@ -43,6 +45,17 @@ describe("filtro por horas", () => {
     expect(describeWindow({ ...fridayNight, weekday: 4, from: "21:00", to: "00:00" }, wednesday)).toBe("Mañana 9 p.m. a 12 a.m.");
     expect(describeHoursOn(cafe({}), fridayNight, wednesday)).toBe("Vie: 8:00 a.m. – 10:00 p.m.");
     expect(describeHoursOn(cafe({ hours: [] }), fridayNight, wednesday)).toBeNull();
+  });
+
+  it("elige mañana, tarde o noche, y pasa al día siguiente si la de hoy ya terminó", () => {
+    const [morning, afternoon, night] = DAY_PARTS;
+    const today: HoursWindow = { ...fridayNight, weekday: 3 };
+    // Son las 6:34 p.m. del miércoles.
+    expect(chooseDayPart(today, morning, wednesday)).toEqual({ weekday: 4, from: "07:00", to: "12:00", match: "some" });
+    expect(chooseDayPart(today, afternoon, wednesday).weekday).toBe(3);
+    expect(chooseDayPart(today, night, wednesday).weekday).toBe(3);
+    expect(chooseDayPart(fridayNight, morning, wednesday).weekday).toBe(5);
+    expect(describeWindow(chooseDayPart(fridayNight, afternoon, wednesday), wednesday)).toBe("Vie en la tarde");
   });
 
   it("sugiere las próximas dos horas y, ya de noche, mañana temprano", () => {
