@@ -30,8 +30,10 @@ const happeningTodayFilter: FilterSpec = {
 
 const PRICE_LABELS = ["$", "$$", "$$$", "$$$$"];
 
+export const OPEN_NOW_ID = "abierto";
+
 const openNowFilter: FilterSpec = {
-  id: "abierto",
+  id: OPEN_NOW_ID,
   label: "Abierto ahora",
   group: "estado",
   test: (cafe, ctx) => isOpenNow(cafe, ctx.now),

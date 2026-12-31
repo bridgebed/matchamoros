@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { toLocalMoment } from "@/modules/cafes/domain";
-import { buildFilters } from "@/modules/directory/domain";
+import { buildFilters, HOURS_FILTER } from "@/modules/directory/domain";
 import { loadDirectory } from "@/modules/directory/server";
 import { SearchTerms } from "@/modules/stats";
 import { rankFilters, rankTerms, STATS_DAYS } from "@/modules/stats/domain";
@@ -36,7 +36,7 @@ async function Searches() {
   if (!searches) return <LoadError message="La base de datos no está al día. Aplica la migración 20261228000000_search_stats.sql." />;
   const missing = rankTerms(searches, "empty");
   // El directorio sabe cómo se llama hoy cada filtro.
-  const filters = rankFilters(searches, buildFilters(directory.categories, directory.attributes));
+  const filters = rankFilters(searches, [HOURS_FILTER, ...buildFilters(directory.categories, directory.attributes)]);
   return (
     <>
       <p className="text-sm text-forest">Últimos {STATS_DAYS} días. No se sabe quién buscó.</p>

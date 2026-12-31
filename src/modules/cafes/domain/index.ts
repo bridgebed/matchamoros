@@ -7,6 +7,7 @@ export {
   isOpenAtMoment,
   nextOpening,
   parseTime,
+  rangesOn,
   specialDayOn,
   toLocalMoment,
   type LocalMoment,
@@ -15,6 +16,7 @@ export {
   type SpecialDay,
   type Weekday,
 } from "./hours";
+export { isOpenDuring } from "./open-during";
 export {
   describeSpecialDay,
   holidaySuggestions,

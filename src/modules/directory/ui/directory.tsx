@@ -7,13 +7,15 @@ import { SuggestCafe } from "@/modules/suggestions";
 import { APP_TIME_ZONE } from "@/shared/lib/config";
 import { Collapse } from "@/shared/ui/collapse";
 import { CrosshairIcon, DiceIcon, ListIcon, MapIcon } from "@/shared/ui/icons";
-import { buildFilters } from "../domain/filters";
+import { buildFilters, OPEN_NOW_ID } from "../domain/filters";
+import { describeHoursOn, describeWindow, hoursFilter, lacksHours, type HoursWindow } from "../domain/hours-window";
 import { LUCKY_RADIUS_KM, pickLucky } from "../domain/lucky";
 import { runDirectoryQuery } from "../domain/query";
 import type { DirectoryData } from "../domain/types";
 import { parseDirectoryParams, serializeDirectoryParams, type DirectoryView } from "../domain/url-state";
 import { FilterPanel, isQuickFilter, SearchControls } from "./directory-filters";
 import { DirectoryMap } from "./directory-map";
+import { HoursSheet } from "./hours-sheet";
 import { LocationRow } from "./location-row";
 import { MapCarousel } from "./map-carousel";
 import { MapPreviewCard } from "./map-preview-card";
@@ -38,6 +40,8 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
   const filters = useMemo(() => buildFilters(data.categories, data.attributes), [data]);
   const [text, setText] = useState(initialState.text);
   const [active, setActive] = useState<Set<string>>(() => new Set(initialState.filterIds));
+  const [hours, setHours] = useState<HoursWindow | null>(initialState.hours);
+  const [choosingHours, setChoosingHours] = useState(false);
   const [maxKm, setMaxKm] = useState<number | null>(initialState.maxKm);
   const [view, setView] = useState<DirectoryView>(initialState.view);
   // Si vienes con filtros del panel ya puestos, el panel abre para que los veas.
@@ -52,9 +56,9 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
 
   // La búsqueda, los filtros y la vista viven en la dirección, para volver a ellos desde una ficha.
   useEffect(() => {
-    const query = serializeDirectoryParams({ text, filterIds: [...active], maxKm, view });
+    const query = serializeDirectoryParams({ text, filterIds: [...active], hours, maxKm, view });
     if (query !== window.location.search) window.history.replaceState(null, "", window.location.pathname + query);
-  }, [text, active, maxKm, view]);
+  }, [text, active, hours, maxKm, view]);
 
   // Si regresas de una ficha, vuelves a la misma altura de la página.
   useEffect(() => {
@@ -72,20 +76,42 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
   }, [luckMessage]);
 
   const activeFilters = useMemo(() => filters.filter((f) => active.has(f.id)), [filters, active]);
-  const results = useMemo(
-    () => runDirectoryQuery(data.cafes, { text, filters: activeFilters, origin, maxKm, now }),
+  const search = useCallback(
+    (window: HoursWindow | null) =>
+      runDirectoryQuery(data.cafes, {
+        text,
+        filters: window ? [...activeFilters, hoursFilter(window)] : activeFilters,
+        origin,
+        maxKm,
+        now,
+      }),
     [data.cafes, text, activeFilters, origin, maxKm, now],
   );
-  useTrackSearch({ cafes: data.cafes, text, activeFilters, now });
+  const results = useMemo(() => search(hours), [search, hours]);
+  // Las que quizá sí abren a esa hora, pero no tienen horario capturado.
+  const withoutHours = useMemo(
+    () => (hours ? search(null).filter((r) => lacksHours(r.cafe, hours, now)).length : 0),
+    [search, hours, now],
+  );
+  useTrackSearch({ cafes: data.cafes, text, activeFilters, byHours: hours !== null, now });
   const selected = results.find((r) => r.cafe.id === selectedId) ?? null;
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (id === OPEN_NOW_ID) setHours(null);
     setActive((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
+
+  // "Abierto ahora" y un horario elegido se sustituyen: juntos casi siempre dejarían la lista vacía.
+  function changeHours(next: HoursWindow | null) {
+    setHours(next);
+    if (next) setActive((prev) => new Set([...prev].filter((id) => id !== OPEN_NOW_ID)));
+    setChoosingHours(false);
+  }
 
   const select = useCallback((id: string) => setSelectedId(id), []);
   const deselect = useCallback(() => setSelectedId(null), []);
@@ -118,7 +144,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
 
   function feelingLucky() {
     const radius = maxKm ?? LUCKY_RADIUS_KM;
-    const pick = pickLucky(results, toLocalMoment(new Date(), APP_TIME_ZONE), radius);
+    const pick = pickLucky(results, hours ? null : toLocalMoment(new Date(), APP_TIME_ZONE), radius);
     if (pick.ok) {
       setLuckMessage(null);
       rememberDirectoryPlace(pick.result.cafe.slug);
@@ -144,6 +170,8 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
       quickFilters={quickFilters}
       active={active}
       onToggle={toggle}
+      hoursLabel={hours && describeWindow(hours, now)}
+      onHours={() => setChoosingHours(true)}
       panelCount={panelCount}
       showFilters={showFilters}
       onToggleFilters={() => setShowFilters((v) => !v)}
@@ -158,8 +186,10 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
       onToggle={toggle}
       maxKm={maxKm}
       onMaxKm={setMaxKm}
+      canClear={active.size > 0 || hours !== null || maxKm !== null}
       onClear={() => {
         setActive(new Set());
+        setHours(null);
         setMaxKm(null);
       }}
     />
@@ -192,6 +222,12 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
           message={geoMessage}
         />
 
+        {withoutHours > 0 ? (
+          <p className="text-sm text-forest">
+            {withoutHours === 1 ? "1 cafetería no aparece" : `${withoutHours} cafeterías no aparecen`} porque aún no tenemos su horario.
+          </p>
+        ) : null}
+
         {results.length === 0 ? (
           <p className="rounded-3xl bg-cream p-4">Nada por aquí con esos filtros. Prueba con menos.</p>
         ) : (
@@ -201,6 +237,7 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
                 key={r.cafe.id}
                 result={r}
                 now={now}
+                hoursNote={hours && describeHoursOn(r.cafe, hours, now)}
                 selected={r.cafe.id === selectedId}
                 onShowOnMap={() => showOnMap(r.cafe.id)}
               />
@@ -310,6 +347,15 @@ export function Directory({ data, serverNow }: { data: DirectoryData; serverNow:
           <DiceIcon size={28} className={rolling ? "animate-roll" : undefined} />
         </button>
       </div>
+
+      <HoursSheet
+        open={choosingHours}
+        value={hours}
+        now={now}
+        countFor={(window) => search(window).length}
+        onChange={changeHours}
+        onClose={() => setChoosingHours(false)}
+      />
 
       {luckMessage ? (
         <p

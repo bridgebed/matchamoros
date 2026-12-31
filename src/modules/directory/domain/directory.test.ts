@@ -164,6 +164,11 @@ describe("Voy a tener suerte", () => {
     expect(pickLucky(results, wednesday10am, 3, () => 0).ok && "pilea").toBe("pilea");
   });
 
+  it("con otro horario ya filtrado no pide que esté abierta ahora", () => {
+    expect(pickLucky(query({ text: "pilea" }), null).ok).toBe(true);
+    expect(pickLucky(query({ text: "pilea" }), wednesday11pm).ok).toBe(false);
+  });
+
   it("explica por qué no hay suerte", () => {
     expect(pickLucky(query(), wednesday11pm)).toEqual({ ok: false, reason: "none-open" });
     expect(pickLucky(query({ text: "warbler" }), wednesday10am, 1)).toEqual({ ok: false, reason: "none-near" });
@@ -228,6 +233,7 @@ describe("estado del directorio en la dirección", () => {
     expect(parseDirectoryParams({ q: "matcha", f: "abierto,precio-2,,abierto", km: "3" })).toEqual({
       text: "matcha",
       filterIds: ["abierto", "precio-2"],
+      hours: null,
       maxKm: 3,
       view: "lista",
     });
@@ -239,11 +245,12 @@ describe("estado del directorio en la dirección", () => {
 
   it("escribe solo lo que hay, en orden estable, y se lee de vuelta igual", () => {
     expect(serializeDirectoryParams(EMPTY_URL_STATE)).toBe("");
-    const query = serializeDirectoryParams({ text: " café ñ ", filterIds: ["precio-2", "abierto"], maxKm: 5, view: "mapa" });
+    const query = serializeDirectoryParams({ text: " café ñ ", filterIds: ["precio-2", "abierto"], hours: null, maxKm: 5, view: "mapa" });
     expect(query).toBe("?q=caf%C3%A9+%C3%B1&f=abierto%2Cprecio-2&km=5&vista=mapa");
     expect(parseDirectoryParams(Object.fromEntries(new URLSearchParams(query)))).toEqual({
       text: "café ñ",
       filterIds: ["abierto", "precio-2"],
+      hours: null,
       maxKm: 5,
       view: "mapa",
     });
